@@ -1,6 +1,6 @@
-# Método Agamenón v2: Framework de Ingeniería de Software Asistida por IA
+# Método Agamenón v2.1: Framework de Ingeniería de Software Asistida por IA
 
-> **Propósito:** El **Método Agamenón** es un marco de trabajo científicamente optimizado para maximizar el envío de software funcional a producción (*Time-to-Market*) mediante uso intensivo de IA. Elimina el desperdicio de tokens de OpenSpec, evita la deriva de contexto en ejecuciones desatendidas y permite a un creador no-programador dirigir la ingeniería de software con rigor profesional y control total en **bucle cerrado**.
+> **Propósito:** El **Método Agamenón** es un marco de trabajo científicamente optimizado para maximizar el envío de software funcional a producción (*Time-to-Market*) mediante uso intensivo de IA. Elimina el desperdicio de tokens de OpenSpec, evita la deriva de contexto en ejecuciones desatendidas y permite a un creador no-programador dirigir la ingeniería de software con rigor profesional, control total en **bucle cerrado** y una **Matriz de Acción & Remediación** ante fricciones.
 
 ---
 
@@ -20,19 +20,28 @@ El Método Agamenón sintetiza hallazgos clave de la investigación en productiv
 
 ## ⚖️ 2. Reglas e Invariantes Absolutas
 
-No importa el tamaño del proyecto o el modelo de IA utilizado, estas 5 reglas son **no-negociables**:
-
 1. **Verificación Autónoma Obligatoria (`Verify`):** Ninguna tarea se da por terminada si no ejecuta y pasa un comando automático por consola (`npm test`, `curl`, `build check`).
-2. **Cercado de Alcance (Fencing):** Ninguna Micro-Spec puede modificar más de 5 archivos a la vez ni alterar archivos marcados como intocables.
+2. **Cercado de Alcance (Fencing):** Ninguna Micro-Spec puede modificar más de 5 archivos a la vez ni alterar archivos intocables.
 3. **Cero Tolerancia a Credenciales Expuestas:** Claves API y contraseñas siempre van en `.env`, nunca en código fuente.
 4. **Única Fuente de Verdad:** Solo existe un Roadmap Maestro. Queda prohibido crear sub-planes o documentación flotante.
-5. **Autocorrección Continua en Bucle Cerrado:** Al finalizar la Fase 3, se evalúan obligatoriamente los disparadores de fricción. Si hubo alucinaciones o fallos en `Verify`, la IA invoca automáticamente la Fase Meta y micro-actualiza el método.
+5. **Autocorrección Continua & Matriz de Acción:** Al finalizar la Fase 3, se evalúan obligatoriamente los **6 disparadores de fricción**. Si se activa alguno, la IA ejecuta la Matriz de Acción (Camino A Seguir Inmediato) y aplica la micro-mejora en las plantillas/prompts.
 
 ---
 
-## 📁 3. Estructura Estándar de Carpetas en Cada Proyecto (`docs/agamenon/`)
+## 🛑 3. Los 6 Disparadores de Fricción & Matriz de Acción
 
-En todo proyecto nuevo gestionado con el Método Agamenón, la Fase 00 crea automáticamente la siguiente estructura en la raíz:
+| Disparador Activado | Camino A Seguir Inmediato | Micro-Ajuste en el Método |
+| :--- | :--- | :--- |
+| **1. Exceso de Alcance** | Revertir archivos intocables y dividir en 2 Micro-Specs. | Non-Goal de archivos y ajustar Fencing en Fase 2. |
+| **2. Verify Fallido** | Analizar log completo de error y corregir la causa raíz real. | Clarificar sintaxis de Verify o agregar variables de entorno. |
+| **3. Intervención Humana** | Pausar programación y confirmar contrato con el usuario. | Incorporar el concepto confuso al Glosario o Invariantes. |
+| **4. Violación Invariante** | Eliminar credencial de código y mover a `.env`. | Reforzar Invariante de seguridad en Fase 1 y Prompts. |
+| **5. Deriva Sintáctica** | Revertir inconsistencias de nombrado y re-leer convenciones. | Especificar regla de nombrado explícita en Invariantes. |
+| **6. Parche Superficial** | Revertir parche (no tragar excepciones) y arreglar causa raíz. | Añadir Invariante "Cero Parches Superficiales" en Fase 1. |
+
+---
+
+## 📁 4. Estructura Estándar de Carpetas en Cada Proyecto (`docs/agamenon/`)
 
 ```
 [TU_PROYECTO]/
@@ -41,8 +50,6 @@ En todo proyecto nuevo gestionado con el Método Agamenón, la Fase 00 crea auto
  │         ├── 01-roadmap-maestro.md         <-- Mapa Estratégico Vivo (Living Document)
  │         ├── 00-investigacion-fase0.md     <-- Registro de Fase 0 (Glosario y Viabilidad)
  │         ├── specs/                        <-- Micro-Specs atómicas archivadas
- │         │    ├── SPEC-F1.1-login.md
- │         │    └── SPEC-F1.2-dashboard.md
  │         └── logs/                         <-- Registro de auditoría y feedback
  │              └── metodo-improvements.md
  └── metodo-agamenon/                        <-- Paquete de plantillas y prompts maestros
@@ -50,7 +57,7 @@ En todo proyecto nuevo gestionado con el Método Agamenón, la Fase 00 crea auto
 
 ---
 
-## 🔄 4. Ciclo de Vida del Método Agamenón (Bucle Cerrado)
+## 🔄 5. Ciclo de Vida del Método Agamenón (Bucle Cerrado con Auditoría de 6 Disparadores)
 
 ```
 [ FASE 00: INIT ]                        ──> 00-init-estructura-de-proyecto.md
@@ -65,11 +72,11 @@ En todo proyecto nuevo gestionado con el Método Agamenón, la Fase 00 crea auto
 [ FASE 2: EJECUCIÓN MICRO-SPEC JIT ]      ──> 03-fase-2-micro-spec-atomica.md
    │  Output: 1 Feature en Prod + Test Verify en verde.
    ▼
-[ FASE 3: GIT, DEPLOY & EVALUACIÓN ]     ──> 04-fase-3-git-politica-y-despliegue.md
-   │  Output: Commit semántico + Push + Smoke Test + AUDITORÍA DE FEEDBACK
+[ FASE 3: GIT, DEPLOY & AUDITORÍA ]      ──> 04-fase-3-git-politica-y-despliegue.md
+   │  Output: Commit semántico + Push + Smoke Test + AUDITORÍA DE LOS 6 DISPARADORES
    │                                                         │
-   │                                            ¿Hubo fricción / error?
+   │                                            ¿Se activó algún disparador (1-6)?
    │                                            ├──────> SÍ ──> [ FASE META: AUTOCORRECCIÓN ]
-   │                                            │               (Modifica plantilla/prompt)
+   │                                            │               (Ejecuta Matriz de Acción)
    └────────────────────────────────────────────┴──────> NO ──> [ FIN DE LA SESIÓN ]
 ```
