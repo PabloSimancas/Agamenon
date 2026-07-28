@@ -1,48 +1,39 @@
 # Guía de Meta-Conocimiento: Creación Científica de Apps para Creadores No-Ingenieros
 
-> **¿Qué es este documento?** Es tu **Manual de Bolsillo**. Explica cómo se conecta la ciencia de desarrollo de software (Dominio -> Usuario -> Código) con tus 3 plantillas, y te entrega los **Prompts de Activación** exactos para que la IA aplique la ingeniería por ti.
+> **¿Qué es este documento?** Es tu **Manual de Bolsillo**. Define cómo conectar la ciencia de desarrollo de software (Dominio -> Usuario -> Código) con tus 3 plantillas, garantizando que **NO se caiga en duplicación de planes ni en cascadas complejas**. Contiene los Prompts de Activación exactos alineados a las salidas esperadas (*Outputs*).
 
 ---
 
-## 1. El Pipeline Científico (Cómo piensa la IA por ti)
+## 1. El Pipeline Científico y las Salidas Esperadas (Outputs)
 
 ```
-[ PASO A: DOMINIO (DDD) ]  ──>  Descubrir las carpetas/módulos del negocio.
-         │
-         ▼
-[ PASO B: USUARIO (USM) ]  ──>  Mapear los pasos cronológicos que da el usuario.
-         │
-         ▼
-[ PASO C: CÓDIGO (FDD) ]   ──>  Traducir cada paso a una instrucción atómica de 1 página.
+[ FASE 0: INVESTIGACIÓN Y APRENDIZAJE ] ──> 00-fase-0-investigacion-y-aprendizaje.md
+   │  Output: Stack Elegido + Glosario Aprendido + Visto Bueno (GO / NO-GO).
+   ▼
+[ FASE 1: ROADMAP MAESTRO VIVO ]        ──> 01-fase-1-roadmap-maestro-vivo.md
+   │  Output: ÚNICO mapa estratégico (Invariantes + Módulos DDD + Inventario FDD).
+   ▼
+[ FASE 2: EJECUCIÓN MICRO-SPEC JIT ]     ──> 02-fase-2-micro-spec-atomica.md
+      Output: 1 Feature en Producción + Test 'Verify' en verde + Log en Fase 1.
 ```
 
 ---
 
-## 2. Mapa de Conexión con tus 3 Plantillas del Método Agamenón
+## 2. Prompts de Activación Alineados a las Salidas Esperadas
 
-| Etapa Científica | ¿Qué significa para el negocio? | ¿En cuál de tus 3 plantillas se aplica? | Prompt de Activación para la IA |
-| :--- | :--- | :--- | :--- |
-| **1. Dominio (DDD)** | Organizar la app en 3 o 4 grandes áreas independientes (ej: Usuarios, Menú, Pagos). | `00-fase-0-investigacion-y-aprendizaje.md` & `01-fase-1-roadmap-maestro-vivo.md`. | **Prompt 1** |
-| **2. Usuario (USM)** | Secuenciar la experiencia del usuario paso a paso en el tiempo. | `01-fase-1-roadmap-maestro-vivo.md` (Sección 4 - Inventario). | **Prompt 2** |
-| **3. Código (FDD)** | Convertir 1 paso del usuario en una instrucción atómica ejecutable por la IA en 20 min. | `02-fase-2-micro-spec-atomica.md`. | **Prompt 3** |
+### 🎙️ Prompt Fase 0: Investigación & Viabilidad (Pura Exploración)
+> *"Actúa como Consultor Técnico de Viabilidad. Analiza la solución propuesta en `00-fase-0-investigacion-y-aprendizaje.md` y ayúdame a: 1. Elegir los mejores servicios externos (base de datos, auth, pagos), 2. Explicarme los términos técnicos raros con analogías sencillas para llenar mi Glosario, y 3. Confirmar la viabilidad del proyecto (GO / NO-GO). NO estructures módulos ni tareas aún."*
 
----
+### 🎙️ Prompt Fase 1: Estructuración Estratégica (En 1 solo paso unificado)
+> *"Actúa como Arquitecto de Software experto en DDD + USM + FDD. Toma la solución y el stack técnico aprobados en la Fase 0 y genera directamente el Roadmap Maestro en `01-fase-1-roadmap-maestro-vivo.md`. Define los 3-4 Módulos del negocio y construye la lista completa de Micro-Features escritas estrictamente en sintaxis FDD (`<Acción>` `<Resultado>` `<Conector>` `<Objeto>`)."*
 
-## 3. Prompts de Activación (Copia y Pega)
-
-### 🎙️ Prompt 1: Para Descubrir el Dominio (Fase 0 y Fase 1)
-> *"Actúa como Arquitecto de Software experto en Domain-Driven Design (DDD). Lee la idea de mi proyecto en `00-fase-0-investigacion-y-aprendizaje.md` y divídela en 3 a 4 Módulos de Negocio independientes y bien delimitados. Explícame el propósito de cada módulo en español sencillo."*
-
-### 🎙️ Prompt 2: Para Mapear el Viaje del Usuario (Fase 1)
-> *"Actúa como Diseñador de Producto experto en User Story Mapping (USM). Toma el Módulo [Nombre del Módulo] y dame la secuencia cronológica ordenada de pasos que da el usuario desde que inicia la interacción hasta que obtiene el resultado."*
-
-### 🎙️ Prompt 3: Para Redactar la Micro-Spec (Fase 2)
-> *"Actúa como Ingeniero experto en Feature-Driven Development (FDD). Toma el paso [Nombre del Paso] y tradúcelo a la sintaxis FDD: `<Acción>` `el/la <Resultado>` `<conector>` `un/una <Objeto>`. Luego, usa esa sintaxis para llenar la plantilla `02-fase-2-micro-spec-atomica.md` definiendo el alcance en menos de 5 archivos y especificando el comando de verificación `Verify`."*
+### 🎙️ Prompt Fase 2: Ejecución Atómica (1 Tarea en 20 minutos)
+> *"Actúa como Ingeniero FDD. Toma la Feature [ID Feature] de la Fase 1 y genera la Micro-Spec de 1 página en `02-fase-2-micro-spec-atomica.md` definiendo el alcance (máximo 5 archivos) y el comando de auto-prueba `Verify`."*
 
 ---
 
-## 4. Las 3 Reglas de Oro del Creador No-Ingeniero
+## 3. Las 3 Reglas de Oro para Mantener el Método Limpio
 
-1. **Nunca programes sin un `Verify` automático:** Si la IA no puede ejecutar un comando en consola para demostrar que funciona, la tarea no ha terminado.
-2. **Si el prompt se vuelve complejo, divide la feature:** Si la IA empieza a dudar o la Micro-Spec requiere tocar más de 5 archivos, aplica la fórmula FDD para recortar la feature a la mitad.
-3. **Aprende en la Fase 0:** Usa el glosario de `00-fase-0-investigacion-y-aprendizaje.md` para preguntarle a la IA cada término técnico nuevo que aparezca.
+1. **La Fase 0 NUNCA programa ni hace planes:** La Fase 0 solo investiga, aprende y aprueba la viabilidad.
+2. **Existe UN SOLO mapa (El Roadmap Maestro):** Queda prohibido crear sub-planes, planes por módulo o planes secundarios. Todas las tareas viven en la Sección 4 del Roadmap Maestro.
+3. **No hay Feature sin `Verify`:** Si la IA no ejecuta un comando automático en consola para demostrar que funciona, la Micro-Spec no está terminada.
