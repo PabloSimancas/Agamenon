@@ -1,12 +1,11 @@
-# Documento de Investigación y Aprendizaje (Fase 0): [Nombre del Proyecto / Idea]
+# Fase 0: Investigación, Glosario y Viabilidad Técnica
 
-> **¿Qué es este documento? (Concepto):** Es tu espacio de exploración previa y viabilidad. NO se programa ni se diseña la arquitectura aquí. Se usa para entender el problema, aprender la jerga técnica necesaria con la IA y seleccionar los mejores servicios externos antes de comprometerse al proyecto.
+> **Ubicación en el Proyecto:** `docs/agamenon/00-investigacion-fase0.md`  
+> **¿Qué es esta fase? (Concepto):** Espacio de exploración previa. NO se programa ni se diseña la arquitectura aquí. Se usa para entender el problema, aprender la jerga técnica necesaria con la IA y seleccionar los mejores servicios externos antes de comprometerse al proyecto.
 
 ---
 
 ## 1. Definición del Problema y Solución Básica
-> **Concepto:** Explica en tus propias palabras qué dolor o necesidad existe y la idea básica para resolverlo.
-
 - **El Problema / Necesidad:** <Describe el problema en lenguaje coloquial>
 - **El Usuario Objetivo:** <Quién usará la aplicación>
 - **La Solución Básica:** <Resumen de la aplicación en 2 o 3 frases>
@@ -20,13 +19,10 @@
 | :--- | :--- | :--- |
 | **ej: JWT (JSON Web Token)** | Como un carnet digital con sello de agua que el usuario lleva en el bolsillo. | Para recordar quién inició sesión sin pedir contraseña en cada clic. |
 | **ej: Webhook** | Un timbre telefónico automático entre dos sistemas. | Para que Stripe nos avise al instante cuando un usuario paga. |
-| **[Término 3]** | <Explicación sencilla> | <Utilidad en la app> |
 
 ---
 
 ## 3. Selección de Stack Técnico y Servicios Externos
-> **Concepto:** Con ayuda de la IA, elige las herramientas existentes (APIs, bases de datos, servicios cloud) para NO reinventar la rueda.
-
 | Necesidad de la App | Servicio Elegido | ¿Es Gratis / Accesible? | Notas de Integración |
 | :--- | :--- | :--- | :--- |
 | **Base de Datos & Auth** | Supabase / Firebase | Sí (Tier gratuito) | Maneja tablas y login fácilmente |
@@ -36,8 +32,7 @@
 ---
 
 ## 4. Evaluación de Viabilidad y Decisión (GO / NO-GO)
-
 - [ ] **Viabilidad Técnica:** ¿La IA y los servicios elegidos pueden resolver la necesidad sin complejidad excesiva? (SÍ / NO)
 - [ ] **Viabilidad Financiera:** ¿Los costos de herramientas se mantienen dentro del presupuesto? (SÍ / NO)
 
-> **SALIDA ESPERADA DE LA FASE 0:** Si la decisión es **GO (Aprobado)**, se toma la solución y el stack técnico elegido y se pasa directamente a la **Fase 1 (`01-fase-1-roadmap-maestro-vivo.md`)** para construir el mapa estratégico.
+> **SALIDA ESPERADA DE LA FASE 0:** Si la decisión es **GO (Aprobado)**, se toma la solución y el stack técnico elegido y se pasa directamente a la **Fase 1 (`docs/agamenon/01-roadmap-maestro.md`)**.

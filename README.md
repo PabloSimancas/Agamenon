@@ -1,35 +1,72 @@
-# Método Agamenón: Framework de Desarrollo con IA para Creadores No-Ingenieros
+# Método Agamenón v2: Framework de Ingeniería de Software Asistida por IA
 
-> **Visión General:** El **Método Agamenón** es un marco de trabajo científicamente optimizado para maximizar la velocidad de envío de productos funcionales a producción (*Time-to-Market*) utilizando uso intensivo de IA. Elimina la burocracia de tokens de OpenSpec, evita la deriva de contexto en ejecuciones desatendidas y permite a un fundador no-programador dirigir la ingeniería de software con rigor y control total.
+> **Propósito:** El **Método Agamenón** es un marco de trabajo científicamente optimizado para maximizar el envío de software funcional a producción (*Time-to-Market*) mediante uso intensivo de IA. Elimina el desperdicio de tokens de OpenSpec, evita la deriva de contexto en ejecuciones desatendidas y permite a un creador no-programador dirigir la ingeniería de software con rigor profesional y control total.
 
 ---
 
-## 🏛️ Estructura de las 3 Fases del Método Agamenón
+## 🏛️ 1. Fundamentación Científica y Principios Lean
+
+El Método Agamenón sintetiza hallazgos clave de la investigación en productividad de software y desarrollo asistido por IA (2024–2026):
+
+1. **Ley de Little ($\text{Lead Time} = \text{WIP} / \text{Throughput}$):** Reducir el Trabajo en Proceso (*WIP*) disminuye drásticamente el tiempo de entrega. El Método Agamenón impone un límite estricto de **1 sola Micro-Spec activa a la vez**.
+2. **Impuesto a la Verificación (METR / AI Dev Studies):** Generar diffs masivos de código aumenta la fatiga cognitiva y frena la productividad hasta en un 4.6x durante la revisión humana. Agamenón limita cada cambio a $\le 5$ archivos y delega la prueba a comandos mecánicos (`Verify`).
+3. **Overhead de Tokens de OpenSpec vs. JIT Micro-Specs:** Los frameworks con múltiples capas documentales gastan entre 60% y 80% de tokens en metadocumentación. Agamenón utiliza un **Roadmap Maestro Vivo** único y **Micro-Specs Just-In-Time (JIT)** atómicas.
+4. **Trinomio de Descomposición (DDD + USM + FDD):**
+   - **Domain-Driven Design (DDD):** Descubre las áreas del negocio (Módulos).
+   - **User Story Mapping (USM):** Secuencia el viaje del usuario en el tiempo.
+   - **Feature-Driven Development (FDD):** Traduce cada paso a la sintaxis atómica: `<Acción>` `el/la <Resultado>` `<conector>` `un/una <Objeto>`.
+
+---
+
+## ⚖️ 2. Reglas e Invariantes Absolutas
+
+No importa el tamaño del proyecto o el modelo de IA utilizado, estas 5 reglas son **no-negociables**:
+
+1. **Verificación Autónoma Obligatoria (`Verify`):** Ninguna tarea se da por terminada si no ejecuta y pasa un comando automático por consola (`npm test`, `curl`, `build check`).
+2. **Cercado de Alcance (Fencing):** Ninguna Micro-Spec puede modificar más de 5 archivos a la vez ni alterar archivos marcados como intocables.
+3. **Cero Tolerancia a Credenciales Expuestas:** Claves API y contraseñas siempre van en `.env`, nunca en código fuente.
+4. **Única Fuente de Verdad:** Solo existe un Roadmap Maestro. Queda prohibido crear sub-planes o documentación flotante.
+5. **Autocorrección Continua:** Ante cualquier fallo repetido o alucinación, el agente ejecuta una micro-actualización sobre las plantillas o prompts del método.
+
+---
+
+## 📁 3. Estructura Estándar de Carpetas en Cada Proyecto (`docs/agamenon/`)
+
+En todo proyecto nuevo gestionado con el Método Agamenón, la Fase 00 crea automáticamente la siguiente estructura en la raíz:
 
 ```
-[ FASE 0: INVESTIGACIÓN Y APRENDIZAJE ] ──> 00-fase-0-investigacion-y-aprendizaje.md
-   │  (Entender la idea, glosario técnico en español, viabilidad y elecciones externas)
-   ▼
-[ FASE 1: ROADMAP MAESTRO VIVO ]        ──> 01-fase-1-roadmap-maestro-vivo.md
-   │  (Única fuente de verdad: Filosofía, Invariantes, Módulos DDD e Inventario FDD)
-   ▼
-[ FASE 2: EJECUCIÓN MICRO-SPEC JIT ]     ──> 02-fase-2-micro-spec-atomica.md
-      (Instrucción atómica de 1 página + Auto-verificación CLI + Git + Log)
+[TU_PROYECTO]/
+ ├── docs/
+ │    └── agamenon/
+ │         ├── 01-roadmap-maestro.md         <-- Mapa Estratégico Vivo (Living Document)
+ │         ├── 00-investigacion-fase0.md     <-- Registro de Fase 0 (Glosario y Viabilidad)
+ │         ├── specs/                        <-- Micro-Specs atómicas archivadas
+ │         │    ├── SPEC-F1.1-login.md
+ │         │    └── SPEC-F1.2-dashboard.md
+ │         └── logs/                         <-- Registro de auditoría y feedback
+ └── metodo-agamenon/                        <-- Paquete de plantillas y prompts maestros
 ```
 
 ---
 
-## 📘 Archivos Incluidos en este Paquete
+## 🔄 4. Ciclo de Vida del Método Agamenón (Las 5 Fases)
 
-1. **`00-fase-0-investigacion-y-aprendizaje.md`**: Plantilla previa para aprender conceptos técnicos mientras exploras la viabilidad del proyecto con la IA.
-2. **`01-fase-1-roadmap-maestro-vivo.md`**: El Mapa Maestro del proyecto (Living Document).
-3. **`02-fase-2-micro-spec-atomica.md`**: Plantilla de 1 página para ejecutar features en 20 minutos con auto-prueba.
-4. **`03-guia-meta-conocimiento-cientifico.md`**: Manual de Bolsillo con los 3 Prompts de Activación (DDD, USM, FDD) para dirigir la IA sin saber programar.
-
----
-
-## 🚀 Guía de Inicio Rápido
-
-1. **Inicia en la Fase 0:** Copia `00-fase-0-investigacion-y-aprendizaje.md` a la carpeta de tu nuevo proyecto y conversa con la IA para definir la solución y llenar el glosario.
-2. **Construye tu Roadmap Maestro (Fase 1):** Copia `01-fase-1-roadmap-maestro-vivo.md` y usa el **Prompt 1** y **Prompt 2** de la guía para definir tus módulos y lista de tareas FDD.
-3. **Ejecuta Feature por Feature (Fase 2):** Copia `02-fase-2-micro-spec-atomica.md` para cada tarea de 20 min. Deja que la IA programe, ejecute el comando `Verify` por consola, haga commit en Git y actualice la memoria en el Roadmap Maestro.
+```
+[ FASE 00: INIT ]                       ──> 00-init-estructura-de-proyecto.md
+   │  Crea la carpeta docs/agamenon/ en la raíz del proyecto.
+   ▼
+[ FASE 0: INVESTIGACIÓN Y APRENDIZAJE ] ──> 01-fase-0-investigacion-y-aprendizaje.md
+   │  Output: Stack Elegido + Glosario Aprendido + Visto Bueno (GO/NO-GO).
+   ▼
+[ FASE 1: ROADMAP MAESTRO VIVO ]        ──> 02-fase-1-roadmap-maestro-vivo.md
+   │  Output: Living Document con Invariantes, Módulos DDD e Inventario FDD.
+   ▼
+[ FASE 2: EJECUCIÓN MICRO-SPEC JIT ]     ──> 03-fase-2-micro-spec-atomica.md
+   │  Output: 1 Feature en Prod + Test Verify en verde + Log en Fase 1.
+   ▼
+[ FASE 3: GIT & DESPLIEGUE AUTOMÁTICO ] ──> 04-fase-3-git-politica-y-despliegue.md
+   │  Output: Commit semántico + Git Push + Verificación post-deploy.
+   ▼
+[ FASE META: FEEDBACK & AUTOCORRECCIÓN ]──> 05-fase-meta-retroalimentacion-y-autocorreccion.md
+      Output: Micro-comprobación y micro-actualización de plantillas ante fricción.
+```
