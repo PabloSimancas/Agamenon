@@ -1,6 +1,7 @@
 # Fase 0: Investigación, Glosario y Viabilidad Técnica
 
-> **Ubicación en el Proyecto:** `docs/agamenon/00-investigacion-fase0.md`  
+> **Ubicación Activa:** `docs/agamenon/00-investigacion-fase0.md`  
+> **Ubicación de Archivado:** `docs/agamenon/research/archive/RESEARCH-F0-[nombre].md`  
 > **¿Qué es esta fase? (Concepto):** Espacio de exploración previa. NO se programa ni se diseña la arquitectura aquí. Se usa para entender el problema, aprender la jerga técnica necesaria con la IA y seleccionar los mejores servicios externos antes de comprometerse al proyecto.
 
 ---
@@ -35,4 +36,9 @@
 - [ ] **Viabilidad Técnica:** ¿La IA y los servicios elegidos pueden resolver la necesidad sin complejidad excesiva? (SÍ / NO)
 - [ ] **Viabilidad Financiera:** ¿Los costos de herramientas se mantienen dentro del presupuesto? (SÍ / NO)
 
-> **SALIDA ESPERADA DE LA FASE 0:** Si la decisión es **GO (Aprobado)**, se toma la solución y el stack técnico elegido y se pasa directamente a la **Fase 1 (`docs/agamenon/01-roadmap-maestro.md`)**.
+---
+
+## 5. Protocolo de Archivado de la Fase 0
+Cuando la decisión sea **GO (Aprobado)**:
+1. Copiar este archivo completado a `docs/agamenon/research/archive/RESEARCH-F0-[nombre_proyecto].md`.
+2. Volcar la solución y stack técnico aprobados en la **Fase 1 (`docs/agamenon/01-roadmap-maestro.md`)**.

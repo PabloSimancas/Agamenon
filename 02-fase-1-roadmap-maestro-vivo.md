@@ -1,7 +1,8 @@
-# Fase 1: Roadmap Maestro Vivo (Living Document)
+# Fase 1: Roadmap Maestro Vivo (Living Document / Índice Vivo)
 
-> **Ubicación en el Proyecto:** `docs/agamenon/01-roadmap-maestro.md`  
-> **¿Qué es este documento? (Concepto):** Es la **Única Fuente de Verdad** del proyecto. Es el mapa estratégico unificado. En un solo paso consolidado, establece la Filosofía, las Reglas Intocables, los Módulos del negocio (DDD) y la lista completa de Micro-Features FDD. No existen sub-planes ni planes secundarios.
+> **Ubicación Activa (NUNCA SE ARCHIVA):** `docs/agamenon/01-roadmap-maestro.md`  
+> **Ubicación de Planes Específicos Archivados:** `docs/agamenon/plans/archive/PLAN-F1-[modulo].md`  
+> **¿Qué es este documento? (Concepto):** Es la **Única Fuente de Verdad** del proyecto. Es el mapa estratégico unificado (Living Document). En un solo paso consolidado, establece la Filosofía, las Reglas Intocables, los Módulos del negocio (DDD) y la lista completa de Micro-Features FDD.
 
 ---
 
@@ -41,8 +42,8 @@
 
 ---
 
-## 4. Inventario Vivo de Micro-Features FDD (Nivel 3)
-> Sintaxis FDD: **`<Acción>` `el/la <Resultado>` `<conector>` `un/una <Objeto>`**
+## 4. Inventario Vivo de Micro-Features FDD (Nivel 3 - ÍNDICE VIVO)
+> **Instrucción para la IA:** Para saber qué tarea sigue, lee únicamente esta sección. Toma la primera casilla desmarcada `[ ]`. Al completar la feature en Fase 3, cámbiala a `[x]` agregando el enlace a `specs/archive/`.
 
 ### Módulo 1: Usuarios & Autenticación
 - [ ] **Feature 1.1:** `<Crear>` `el token JWT de acceso` `para` `un Usuario`  

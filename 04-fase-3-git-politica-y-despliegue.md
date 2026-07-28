@@ -1,6 +1,6 @@
 # Fase 3: Política de Git, Despliegue, Archivado y Auditoría de Feedback
 
-> **¿Qué es esta fase? (Concepto):** Es el protocolo obligatorio de cierre post-verificación. Una vez que la prueba `Verify` de la Fase 2 pasa en verde, esta fase rige cómo se archiva la Micro-Spec, se empaqueta el cambio en Git, se actualiza el Índice Vivo en el Roadmap Maestro, se realiza el despliegue y **se evalúan obligatoriamente los 6 disparadores de autocorrección**.
+> **¿Qué es esta fase? (Concepto):** Es el protocolo obligatorio de cierre post-verificación. Una vez que la prueba `Verify` de la Fase 2 pasa en verde, esta fase rige cómo se archiva la Micro-Spec desde `specs/active/` a `specs/archive/`, se empaqueta el cambio en Git, se actualiza el Índice Vivo en el Roadmap Maestro, se realiza el despliegue y **se evalúan obligatoriamente los 6 disparadores de autocorrección**.
 
 ---
 
@@ -50,7 +50,7 @@ Una vez que la prueba `Verify` de la Micro-Spec está en VERDE:
 
    ---
    - **Si las 6 son NO:** Fin de la sesión.
-   - **Si cualquiera es SÍ:** Invocar **inmediatamente la Fase Meta (`05-fase-meta...md`)**, aplicar la corrección de Instancia o Sistema según corresponda, y registrar el log.
+   - **Si cualquiera es SÍ:** Invocar **inmediatamente la Fase Meta (`05-fase-meta...md`)**, aplicar la corrección Nivel 1 (Instancia) o Nivel 2 (Sistema) según corresponda, y registrar el log.
 
 ---
 
