@@ -1,8 +1,9 @@
-# Fase 2: Micro-Spec Atómica JIT: [ID Feature] - <Acción> <Resultado> <Conector> <Objeto>
+# Fase 2: Micro-Spec Atómica JIT: [ID Feature XXX-YYY-ZZZ] - <Acción> <Resultado> <Conector> <Objeto>
 
-> **Ubicación de Creación:** `docs/agamenon/specs/active/SPEC-[ID]-feature.md`  
-> **Regla de Ocupación:** MÁXIMO 1 ARCHIVO en la carpeta `specs/active/` al mismo tiempo.  
-> **¿Qué es este documento? (Concepto):** Unidad atómica de trabajo para 1 sesión de 15 a 30 minutos con la IA. Es una especificación táctica de 1 sola página para que la IA programe, auto-verifique el código y marque la tarea como terminada.
+> **Nomenclatura Activa:** `docs/agamenon/XXX-YYY-ZZZ-spec-[nombre].md` (ej: `001-001-001-spec-login.md`)  
+> **Ubicación de Archivado:** `docs/agamenon/archive/XXX-YYY-ZZZ-spec-[nombre].md`  
+> **Regla de Ocupación:** MÁXIMO 1 ARCHIVO de Micro-Spec en progreso en la raíz de `docs/agamenon/` al mismo tiempo.  
+> **¿Qué es este documento? (Concepto):** Especificación táctica de 1 sola página para que la IA programe durante 15-30 min, auto-verifique el código y marque la tarea como terminada.
 
 ---
 
@@ -44,4 +45,4 @@
 ---
 
 ## 5. Transición a Fase 3 (Archivado y Git)
-Al pasar la prueba `Verify`, se procede a la **Fase 3 (`04-fase-3-git-politica-y-despliegue.md`)** para mover este archivo a `docs/agamenon/specs/archive/`, realizar el commit semántico y actualizar el Índice Vivo en el Roadmap Maestro.
+Al pasar la prueba `Verify`, se procede a la **Fase 3 (`04-fase-3-git-politica-y-despliegue.md`)** para mover este archivo a `docs/agamenon/archive/XXX-YYY-ZZZ-spec-[nombre].md`, realizar el commit semántico y actualizar el Índice Vivo en el Roadmap Maestro.

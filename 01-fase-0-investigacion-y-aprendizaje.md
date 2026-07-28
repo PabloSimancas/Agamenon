@@ -1,7 +1,7 @@
 # Fase 0: Investigación, Glosario y Viabilidad Técnica
 
-> **Ubicación Activa:** `docs/agamenon/00-investigacion-fase0.md`  
-> **Ubicación de Archivado:** `docs/agamenon/research/archive/RESEARCH-F0-[nombre].md`  
+> **Nomenclatura Activa:** `docs/agamenon/XXX-investigacion-[nombre].md` (ej: `001-investigacion-auth.md`)  
+> **Nomenclatura Archivado:** `docs/agamenon/archive/XXX-investigacion-[nombre].md`  
 > **¿Qué es esta fase? (Concepto):** Espacio de exploración previa. NO se programa ni se diseña la arquitectura aquí. Se usa para entender el problema, aprender la jerga técnica necesaria con la IA y seleccionar los mejores servicios externos antes de comprometerse al proyecto.
 
 ---
@@ -40,5 +40,5 @@
 
 ## 5. Protocolo de Archivado de la Fase 0
 Cuando la decisión sea **GO (Aprobado)**:
-1. Copiar este archivo completado a `docs/agamenon/research/archive/RESEARCH-F0-[nombre_proyecto].md`.
+1. Mover este archivo desde `docs/agamenon/XXX-investigacion-[nombre].md` a `docs/agamenon/archive/XXX-investigacion-[nombre].md`.
 2. Volcar la solución y stack técnico aprobados en la **Fase 1 (`docs/agamenon/01-roadmap-maestro.md`)**.

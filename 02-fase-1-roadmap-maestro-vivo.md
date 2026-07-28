@@ -1,8 +1,8 @@
 # Fase 1: Roadmap Maestro Vivo (Living Document / Índice Vivo)
 
 > **Ubicación Activa (NUNCA SE ARCHIVA):** `docs/agamenon/01-roadmap-maestro.md`  
-> **Ubicación de Planes Específicos Archivados:** `docs/agamenon/plans/archive/PLAN-F1-[modulo].md`  
-> **¿Qué es este documento? (Concepto):** Es la **Única Fuente de Verdad** del proyecto. Es el mapa estratégico unificado (Living Document). En un solo paso consolidado, establece la Filosofía, las Reglas Intocables, los Módulos del negocio (DDD) y la lista completa de Micro-Features FDD.
+> **Nomenclatura de Planes Específicos Archivados:** `docs/agamenon/archive/XXX-YYY-plan-[nombre].md`  
+> **¿Qué es este documento? (Concepto):** Es la **Única Fuente de Verdad** del proyecto. Es el mapa estratégico unificado. En un solo paso consolidado, establece la Filosofía, las Reglas Intocables, los Módulos del negocio (DDD) y la lista completa de Micro-Features FDD numeradas con prefijos jerárquicos.
 
 ---
 
@@ -31,24 +31,24 @@
 ## 3. Módulos del Dominio (DDD) y Decisiones en Cuarentena
 
 ### Módulos Principales
-1. **Módulo 1 (Usuarios & Autenticación):** Registro, login y perfil.
-2. **Módulo 2 (Core del Negocio):** Funcionalidad principal del producto.
-3. **Módulo 3 (Pagos y Facturación):** Cobros y suscripciones.
+1. **Módulo 001-001 (Usuarios & Autenticación):** Registro, login y perfil.
+2. **Módulo 001-002 (Core del Negocio):** Funcionalidad principal del producto.
+3. **Módulo 001-003 (Pagos y Facturación):** Cobros y suscripciones.
 
 ### Cuarentena de Decisiones Abiertas
 | Duda / Decisión Abierta | Módulo que Frena | Estado / Nota de Resolución |
 | :--- | :--- | :--- |
-| *ej: ¿Pago único o recurrente?* | Módulo 3 (Pagos) | **Pendiente:** Definir antes de iniciar Módulo 3. |
+| *ej: ¿Pago único o recurrente?* | Módulo 001-003 (Pagos) | **Pendiente:** Definir antes de iniciar Módulo 001-003. |
 
 ---
 
 ## 4. Inventario Vivo de Micro-Features FDD (Nivel 3 - ÍNDICE VIVO)
-> **Instrucción para la IA:** Para saber qué tarea sigue, lee únicamente esta sección. Toma la primera casilla desmarcada `[ ]`. Al completar la feature en Fase 3, cámbiala a `[x]` agregando el enlace a `specs/archive/`.
+> **Instrucción para la IA:** Para saber qué tarea sigue, lee únicamente esta sección. Toma la primera casilla desmarcada `[ ]`. Al completar la feature en Fase 3, cámbiala a `[x]` agregando el enlace a `archive/XXX-YYY-ZZZ-spec-[nombre].md`.
 
-### Módulo 1: Usuarios & Autenticación
-- [ ] **Feature 1.1:** `<Crear>` `el token JWT de acceso` `para` `un Usuario`  
+### Módulo 001-001: Usuarios & Autenticación
+- [ ] **Feature 001-001-001:** `<Crear>` `el token JWT de acceso` `para` `un Usuario`  
   - *Escenario:* `CUANDO un usuario ingrese credenciales válidas ENTONCES responder token JWT y HTTP 200`.
-- [ ] **Feature 1.2:** `<Renderizar>` `el formulario de Login` `en` `el Frontend`
+- [ ] **Feature 001-001-002:** `<Renderizar>` `el formulario de Login` `en` `el Frontend`
 
 ---
 
@@ -56,4 +56,4 @@
 
 | Fecha | Commit ID | Feature ID | Decisión Técnica / Memoria Registrada |
 | :--- | :--- | :--- | :--- |
-| *2026-07-28* | `0ad6094` | `F1.1` | Se configuró expiración de token JWT a 7 días y almacenamiento en LocalStorage. |
+| *2026-07-28* | `0ad6094` | `001-001-001` | Se configuró expiración de token JWT a 7 días y almacenamiento en LocalStorage. |
