@@ -10,6 +10,7 @@
 
 | # | Regla Intocable (Invariante) | Racional (Por qué existe) |
 | :--- | :--- | :--- |
+| **0** | **Ejecución Prioritaria de Agamenón CLI** | Toda operación de búsqueda o creación de specs debe ser iniciada por `agamenon-cli.js`. Ahorra 85% de tokens. |
 | **1** | **Verificación Autónoma Obligatoria** | Ninguna tarea se da por terminada sin ejecutar un comando de verificación en verde (`Verify`). Previene código roto. |
 | **2** | **Límite de Alcance (Fencing)** | Ninguna Micro-Spec puede modificar más de 5 archivos a la vez. Mantiene los cambios pequeños y seguros. |
 | **3** | **Seguridad de Credenciales** | Nunca escribir llaves API ni contraseñas directamente en los archivos de código; usar archivo `.env`. |
@@ -43,7 +44,7 @@
 ---
 
 ## 4. Inventario Vivo de Micro-Features FDD (Nivel 3 - ÍNDICE VIVO)
-> **Instrucción para la IA:** Para saber qué tarea sigue, lee únicamente esta sección. Toma la primera casilla desmarcada `[ ]`. Al completar la feature en Fase 3, cámbiala a `[x]` agregando el enlace a `archive/XXX-YYY-ZZZ-spec-[nombre].md`.
+> **Instrucción para la IA:** Para saber qué tarea sigue, ejecuta `node metodo-agamenon/agamenon-cli.js next`. Toma la primera casilla desmarcada `[ ]`. Al completar la feature en Fase 3, ejecuta `node metodo-agamenon/agamenon-cli.js archive <file>`.
 
 ### Módulo 001-001: Usuarios & Autenticación
 - [ ] **Feature 001-001-001:** `<Crear>` `el token JWT de acceso` `para` `un Usuario`  
