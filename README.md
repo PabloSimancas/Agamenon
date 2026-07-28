@@ -1,6 +1,6 @@
-# Método Agamenón v2.1: Framework de Ingeniería de Software Asistida por IA
+# Método Agamenón v2.2: Framework de Ingeniería de Software Asistida por IA
 
-> **Propósito:** El **Método Agamenón** es un marco de trabajo científicamente optimizado para maximizar el envío de software funcional a producción (*Time-to-Market*) mediante uso intensivo de IA. Elimina el desperdicio de tokens de OpenSpec, evita la deriva de contexto en ejecuciones desatendidas y permite a un creador no-programador dirigir la ingeniería de software con rigor profesional, control total en **bucle cerrado** y una **Matriz de Acción & Remediación** ante fricciones.
+> **Propósito:** El **Método Agamenón** es un marco de trabajo científicamente optimizado para maximizar el envío de software funcional a producción (*Time-to-Market*) mediante uso intensivo de IA. Elimina el desperdicio de tokens de OpenSpec, evita la deriva de contexto en ejecuciones desatendidas y permite a un creador no-programador dirigir la ingeniería de software con rigor profesional, **Índice Vivo Único**, **Archivado Automático de Specs (`specs/active/` vs `specs/archive/`)** y **Feedback Doble Nivel (Instancia vs Sistema)**.
 
 ---
 
@@ -8,9 +8,9 @@
 
 El Método Agamenón sintetiza hallazgos clave de la investigación en productividad de software y desarrollo asistido por IA (2024–2026):
 
-1. **Ley de Little ($\text{Lead Time} = \text{WIP} / \text{Throughput}$):** Reducir el Trabajo en Proceso (*WIP*) disminuye drásticamente el tiempo de entrega. El Método Agamenón impone un límite estricto de **1 sola Micro-Spec activa a la vez**.
+1. **Ley de Little ($\text{Lead Time} = \text{WIP} / \text{Throughput}$):** Reducir el Trabajo en Proceso (*WIP*) disminuye drásticamente el tiempo de entrega. El Método Agamenón impone un límite estricto de **1 sola Micro-Spec activa a la vez en `specs/active/`**.
 2. **Impuesto a la Verificación (METR / AI Dev Studies):** Generar diffs masivos de código aumenta la fatiga cognitiva y frena la productividad hasta en un 4.6x durante la revisión humana. Agamenón limita cada cambio a $\le 5$ archivos y delega la prueba a comandos mecánicos (`Verify`).
-3. **Overhead de Tokens de OpenSpec vs. JIT Micro-Specs:** Los frameworks con múltiples capas documentales gastan entre 60% y 80% de tokens en metadocumentación. Agamenón utiliza un **Roadmap Maestro Vivo** único y **Micro-Specs Just-In-Time (JIT)** atómicas.
+3. **Consulta de Tokens Eficiente mediante Índice Vivo:** En lugar de buscar entre decenas de archivos antiguos, la IA consulta **ÚNICAMENTE la Sección 4 del `01-roadmap-maestro.md`** (menos de 20 líneas de contexto) para saber cuál es la siguiente casilla pendiente `[ ]`.
 4. **Trinomio de Descomposición (DDD + USM + FDD):**
    - **Domain-Driven Design (DDD):** Descubre las áreas del negocio (Módulos).
    - **User Story Mapping (USM):** Secuencia el viaje del usuario en el tiempo.
@@ -23,60 +23,53 @@ El Método Agamenón sintetiza hallazgos clave de la investigación en productiv
 1. **Verificación Autónoma Obligatoria (`Verify`):** Ninguna tarea se da por terminada si no ejecuta y pasa un comando automático por consola (`npm test`, `curl`, `build check`).
 2. **Cercado de Alcance (Fencing):** Ninguna Micro-Spec puede modificar más de 5 archivos a la vez ni alterar archivos intocables.
 3. **Cero Tolerancia a Credenciales Expuestas:** Claves API y contraseñas siempre van en `.env`, nunca en código fuente.
-4. **Única Fuente de Verdad:** Solo existe un Roadmap Maestro. Queda prohibido crear sub-planes o documentación flotante.
-5. **Autocorrección Continua & Matriz de Acción:** Al finalizar la Fase 3, se evalúan obligatoriamente los **6 disparadores de fricción**. Si se activa alguno, la IA ejecuta la Matriz de Acción (Camino A Seguir Inmediato) y aplica la micro-mejora en las plantillas/prompts.
+4. **Índice Vivo Central:** El `01-roadmap-maestro.md` es la Única Fuente de Verdad. Todas las Micro-Specs completadas se archivan en `specs/archive/` y se enlazan desde el Roadmap.
+5. **Feedback Doble Nivel:** Distinción explícita entre corregir el proyecto local (**Nivel 1 Instancia** en `docs/agamenon/`) y mejorar el framework general (**Nivel 2 Sistema** en `metodo-agamenon/`).
 
 ---
 
-## 🛑 3. Los 6 Disparadores de Fricción & Matriz de Acción
-
-| Disparador Activado | Camino A Seguir Inmediato | Micro-Ajuste en el Método |
-| :--- | :--- | :--- |
-| **1. Exceso de Alcance** | Revertir archivos intocables y dividir en 2 Micro-Specs. | Non-Goal de archivos y ajustar Fencing en Fase 2. |
-| **2. Verify Fallido** | Analizar log completo de error y corregir la causa raíz real. | Clarificar sintaxis de Verify o agregar variables de entorno. |
-| **3. Intervención Humana** | Pausar programación y confirmar contrato con el usuario. | Incorporar el concepto confuso al Glosario o Invariantes. |
-| **4. Violación Invariante** | Eliminar credencial de código y mover a `.env`. | Reforzar Invariante de seguridad en Fase 1 y Prompts. |
-| **5. Deriva Sintáctica** | Revertir inconsistencias de nombrado y re-leer convenciones. | Especificar regla de nombrado explícita en Invariantes. |
-| **6. Parche Superficial** | Revertir parche (no tragar excepciones) y arreglar causa raíz. | Añadir Invariante "Cero Parches Superficiales" en Fase 1. |
-
----
-
-## 📁 4. Estructura Estándar de Carpetas en Cada Proyecto (`docs/agamenon/`)
+## 📁 3. Estructura Estándar de Carpetas en Cada Proyecto (`docs/agamenon/`)
 
 ```
 [TU_PROYECTO]/
  ├── docs/
  │    └── agamenon/
- │         ├── 01-roadmap-maestro.md         <-- Mapa Estratégico Vivo (Living Document)
+ │         ├── 01-roadmap-maestro.md         <-- EL ÍNDICE VIVO ÚNICO (Solo lees esto para saber qué sigue)
  │         ├── 00-investigacion-fase0.md     <-- Registro de Fase 0 (Glosario y Viabilidad)
- │         ├── specs/                        <-- Micro-Specs atómicas archivadas
- │         └── logs/                         <-- Registro de auditoría y feedback
- │              └── metodo-improvements.md
+ │         ├── specs/
+ │         │    ├── active/                  <-- MÁXIMO 1 ARCHIVO AQUÍ (La Micro-Spec en progreso)
+ │         │    │    └── SPEC-F1.2-dashboard.md
+ │         │    └── archive/                 <-- Micro-Specs completadas y archivadas
+ │         │         ├── SPEC-F1.1-login.md
+ │         │         └── SPEC-F0.1-viabilidad.md
+ │         └── logs/
+ │              ├── metodo-improvements.md   <-- Log de mejoras del método (Sistema)
+ │              └── execution-memory.md      <-- Log de memoria de decisiones (Instancia)
  └── metodo-agamenon/                        <-- Paquete de plantillas y prompts maestros
 ```
 
 ---
 
-## 🔄 5. Ciclo de Vida del Método Agamenón (Bucle Cerrado con Auditoría de 6 Disparadores)
+## 🔄 4. Ciclo de Vida del Método Agamenón (Bucle Cerrado con Archivado & Feedback Doble Nivel)
 
 ```
 [ FASE 00: INIT ]                        ──> 00-init-estructura-de-proyecto.md
-   │  Crea la carpeta docs/agamenon/ en la raíz del proyecto.
+   │  Crea la carpeta docs/agamenon/specs/active/ y specs/archive/.
    ▼
 [ FASE 0: INVESTIGACIÓN Y APRENDIZAJE ]  ──> 01-fase-0-investigacion-y-aprendizaje.md
    │  Output: Stack Elegido + Glosario Aprendido + Visto Bueno (GO/NO-GO).
    ▼
-[ FASE 1: ROADMAP MAESTRO VIVO ]         ──> 02-fase-1-roadmap-maestro-vivo.md
+[ FASE 1: ROADMAP MAESTRO / ÍNDICE VIVO] ──> 02-fase-1-roadmap-maestro-vivo.md
    │  Output: Living Document con Invariantes, Módulos DDD e Inventario FDD.
    ▼
 [ FASE 2: EJECUCIÓN MICRO-SPEC JIT ]      ──> 03-fase-2-micro-spec-atomica.md
-   │  Output: 1 Feature en Prod + Test Verify en verde.
+   │  Toma la 1ra casilla [ ] del Índice Vivo → Crea spec en specs/active/ → Test Verify en VERDE.
    ▼
-[ FASE 3: GIT, DEPLOY & AUDITORÍA ]      ──> 04-fase-3-git-politica-y-despliegue.md
-   │  Output: Commit semántico + Push + Smoke Test + AUDITORÍA DE LOS 6 DISPARADORES
-   │                                                         │
-   │                                            ¿Se activó algún disparador (1-6)?
-   │                                            ├──────> SÍ ──> [ FASE META: AUTOCORRECCIÓN ]
-   │                                            │               (Ejecuta Matriz de Acción)
-   └────────────────────────────────────────────┴──────> NO ──> [ FIN DE LA SESIÓN ]
+[ FASE 3: GIT, ARCHIVADO & AUDITORÍA ]   ──> 04-fase-3-git-politica-y-despliegue.md
+   │  Mueve spec de active/ a archive/ → Commit semántico → Marca [x] en Índice Vivo → AUDITORÍA 6 DISPARADORES
+   │                                                                                           │
+   │                                                                              ¿Fricción detectada?
+   │                                                                              ├─> SÍ ─> [ FASE META ]
+   │                                                                              │         (Evalúa Nivel 1 o Nivel 2)
+   └──────────────────────────────────────────────────────────────────────────────┴─> NO ─> [ FIN DE LA SESIÓN ]
 ```

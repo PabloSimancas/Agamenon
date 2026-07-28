@@ -1,6 +1,7 @@
 # Fase 2: Micro-Spec Atómica JIT: [ID Feature] - <Acción> <Resultado> <Conector> <Objeto>
 
-> **Ubicación en el Proyecto:** `docs/agamenon/specs/SPEC-[ID]-feature.md`  
+> **Ubicación de Creación:** `docs/agamenon/specs/active/SPEC-[ID]-feature.md`  
+> **Regla de Ocupación:** MÁXIMO 1 ARCHIVO en la carpeta `specs/active/` al mismo tiempo.  
 > **¿Qué es este documento? (Concepto):** Unidad atómica de trabajo para 1 sesión de 15 a 30 minutos con la IA. Es una especificación táctica de 1 sola página para que la IA programe, auto-verifique el código y marque la tarea como terminada.
 
 ---
@@ -42,5 +43,5 @@
 
 ---
 
-## 5. Transición a Fase 3 (Cierre y Git)
-Al pasar la prueba `Verify`, se procede a la **Fase 3 (`04-fase-3-git-politica-y-despliegue.md`)** para realizar el commit semántico, la actualización del Roadmap Maestro y el despliegue.
+## 5. Transición a Fase 3 (Archivado y Git)
+Al pasar la prueba `Verify`, se procede a la **Fase 3 (`04-fase-3-git-politica-y-despliegue.md`)** para mover este archivo a `docs/agamenon/specs/archive/`, realizar el commit semántico y actualizar el Índice Vivo en el Roadmap Maestro.
