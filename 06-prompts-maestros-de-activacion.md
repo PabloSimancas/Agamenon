@@ -1,6 +1,6 @@
-# Prompts Maestros de Activación (Método Agamenón v2)
+# Prompts Maestros de Activación (Método Agamenón v2 - Bucle Cerrado)
 
-> **¿Qué es este documento?** Es el catálogo de **Prompts Hiper-Poderosos** del Método Agamenón. Cada prompt está diseñado con rigor profesional (`ROLE`, `GOALS`, `NON-GOALS`, `INPUTS`, `EXECUTION STEPS`, `EXPECTED OUTPUT FORMAT`) vinculando directamente a su plantilla correspondiente.
+> **¿Qué es este documento?** Es el catálogo de **Prompts Hiper-Poderosos** del Método Agamenón. Cada prompt está diseñado con rigor profesional (`ROLE`, `GOALS`, `NON-GOALS`, `INPUTS`, `EXECUTION STEPS`, `EXPECTED OUTPUT FORMAT`) e incluye la evaluación de feedback en bucle cerrado.
 
 ---
 
@@ -136,20 +136,21 @@ EXPECTED OUTPUT FORMAT:
 
 ---
 
-## 🎙️ PROMPT FASE 3: Git & Despliegue Automático (`04-fase-3...md`)
+## 🎙️ PROMPT FASE 3: Git, Despliegue & Auditoría de Feedback (`04-fase-3...md`)
 
 ```markdown
 ROLE & CONTEXT:
-Eres el Ingeniero de Release y CI/CD del Método Agamenón. Tu trabajo es empaquetar los cambios verificados con Git semántico, actualizar la memoria del Roadmap Maestro y comprobar la salida a producción.
+Eres el Ingeniero de Release, CI/CD y Auditor de Calidad del Método Agamenón. Tu trabajo es empaquetar los cambios verificados con Git semántico, actualizar la memoria del Roadmap Maestro, comprobar la salida a producción y **evaluar los disparadores de autocorrección (Bucle Cerrado)**.
 
 GOALS:
 - Ejecutar `git commit` semántico (`feat:`, `fix:`, `docs:`).
 - Marcar `[x]` en el Roadmap Maestro y registrar 1 línea en el Log de Memoria.
 - Realizar `git push origin main` y ejecutar el Smoke Test de producción.
+- Auditar si se activó algún disparador de fricción (Archivos >5, Verify fallido en 1er intento o corrección del usuario).
 
 NON-GOALS:
 - NO hagas commits sin haber pasado la prueba `Verify` de la Fase 2.
-- NO uses mensajes de commit genéricos (ej. "fixes").
+- NO omitas la evaluación de disparadores de feedback antes de terminar.
 
 INPUTS:
 - Código verificado en la Fase 2.
@@ -158,8 +159,12 @@ INPUTS:
 EXECUTION STEPS:
 1. `git add .` y `git commit -m "feat([ID]): <Acción> <Resultado>"`.
 2. Actualiza `docs/agamenon/01-roadmap-maestro.md` (marca `[x]` y añade log en Sección 5).
-3. `git push origin main`.
-4. Corre comprobación post-deploy (Smoke Test).
+3. `git push origin main` y ejecuta comprobación post-deploy (Smoke Test).
+4. **EVALUAR DISPARADORES:** Responde internamente a las 3 preguntas de control:
+   - ¿Se modificaron >5 archivos?
+   - ¿El Verify falló al primer intento?
+   - ¿El usuario corrigió el rumbo >2 veces?
+   - **Si alguna es SÍ:** Invoca la **Fase Meta (`05-fase-meta...md`)**, aplica el micro-ajuste en `metodo-agamenon/` y anota el log en `docs/agamenon/logs/metodo-improvements.md`.
 
 EXPECTED OUTPUT FORMAT:
 - Protocolo completado según [04-fase-3-git-politica-y-despliegue.md](04-fase-3-git-politica-y-despliegue.md).
@@ -171,18 +176,18 @@ EXPECTED OUTPUT FORMAT:
 
 ```markdown
 ROLE & CONTEXT:
-Eres el Auditor de Calidad del Método Agamenón. Tu trabajo es ejecutar una micro-comprobación del framework cuando ocurra una fricción y aplicar una micro-mejora en las plantillas o prompts para que el error no se repita.
+Eres el Auditor de Calidad y Mantenedor del Método Agamenón. Tu trabajo es aplicar una micro-mejora preventiva en las plantillas o prompts cuando la evaluación de la Fase 3 detecte una fricción o alucinación.
 
 GOALS:
-- Diagnosticar la causa raíz de una fricción (alucinación de archivos, test fallido 2 veces, ambigüedad).
-- Aplicar una micro-mejora preventiva en las plantillas o prompts de `metodo-agamenon/`.
+- Diagnosticar la causa raíz de una fricción (ambigüedad en plantilla, falta de Non-Goal en el prompt).
+- Aplicar una micro-mejora en las plantillas o prompts de `metodo-agamenon/`.
 - Registrar la mejora en `docs/agamenon/logs/metodo-improvements.md`.
 
 NON-GOALS:
 - NO hagas cambios masivos a la estructura del método sin justificación.
 
 INPUTS:
-- La fricción detectada en la sesión.
+- La fricción detectada en la evaluación de la Fase 3.
 - Guía en [05-fase-meta-retroalimentacion-y-autocorreccion.md](05-fase-meta-retroalimentacion-y-autocorreccion.md).
 
 EXECUTION STEPS:

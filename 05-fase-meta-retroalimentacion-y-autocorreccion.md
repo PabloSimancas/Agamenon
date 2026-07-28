@@ -1,35 +1,33 @@
 # Fase Meta: Micro-Comprobaciones y Autocorrección del Método Agamenón
 
-> **¿Qué es esta fase? (Concepto):** Es el mecanismo de **Retroalimentación Continua (Feedback Loop)**. Asegura que el Método Agamenón no sea rígido ni estático, sino que se auto-corrija y evolucione orgánicamente cada vez que se detecte una fricción o alucinación durante el desarrollo.
+> **¿Qué es esta fase? (Concepto):** Es el mecanismo de **Retroalimentación Continua (Bucle Cerrado)**. Se invoca automáticamente desde la **Fase 3** o cuando se detecte una fricción durante el desarrollo. Asegura que el Método Agamenón no sea rígido, sino que se auto-corrija y evolucione orgánicamente.
 
 ---
 
-## 1. Cuándo Se Activa la Micro-Comprobación del Método
+## 1. Disparadores de Invocación Automática
 
-La IA o el usuario activarán la Micro-Comprobación del Método Agamenón ante cualquiera de estos 4 disparadores:
+Esta fase se activa inmediatamente cuando la evaluación post-ejecución de la Fase 3 detecta cualquiera de estos 4 eventos:
 
-1. **Alucinación de Alcance:** La IA intentó modificar archivos fuera de la lista de Fencing de la Micro-Spec.
-2. **Prueba `Verify` Fallida por Segunda Vez:** El comando de auto-prueba falló 2 veces seguidas debido a una especificación ambigua.
-3. **Omisión de Invariante:** Se violó una regla no-negociable del Roadmap Maestro (ej: credencial expuesta).
-4. **Fricción de Flujo:** El usuario tuvo que hacer más de 2 correcciones manuales en una sesión de 20 minutos.
+1. **Exceso de Alcance (Fencing Violado):** La IA intentó modificar más de 5 archivos o tocar un archivo intocable.
+2. **Prueba `Verify` Fallida:** El comando de auto-prueba falló en el primer intento debido a una especificación ambigua.
+3. **Violación de Invariante:** Se omitió una regla no-negociable del Roadmap Maestro (ej: credencial expuesta).
+4. **Intervención Humana:** El usuario tuvo que hacer más de 2 correcciones manuales en una sesión de 20 minutos.
 
 ---
 
 ## 2. Algoritmo de Micro-Autocorrección (Paso a Paso)
 
-Cuando se active un disparador, la IA debe pausar la sesión y ejecutar estas 3 micro-acciones:
+Cuando se activa la Fase Meta, la IA debe realizar estas 3 micro-acciones:
 
-1. **Identificar la Causa Raíz (Micro-Diagnóstico):**  
-   - *¿La plantilla era ambigua?*
-   - *¿El Prompt Maestro carecía de un Non-Goal explícito?*
-   - *¿El tamaño de la feature sobrepasó los 5 archivos?*
+1. **Micro-Diagnóstico (Causa Raíz):**  
+   - Identificar si la falla fue causada por ambigüedad en la plantilla, falta de un Non-Goal en el prompt maestro o mal dimensionamiento de la feature.
 
-2. **Micro-Actualización de la Plantilla / Prompt:**  
-   - Editar la plantilla o prompt afectado en `metodo-agamenon/` agregando una regla preventiva o aclaración en español sencillo.
-   - *Ejemplo de Micro-Ajuste:* Agregar a `03-fase-2...md` la instrucción: *"Si el endpoint requiere auth, incluir la cabecera `Authorization: Bearer <token>` en el Verify"*.
+2. **Micro-Actualización Directa:**  
+   - Modificar la plantilla o prompt afectado dentro de `metodo-agamenon/` agregando la regla preventiva o aclaración en español sencillo.
+   - *Ejemplo:* Añadir a `03-fase-2...md`: *"Si el comando Verify requiere un puerto específico, usar variable de entorno `PORT`."*
 
 3. **Registro en el Log de Autocorrección:**  
-   Anotar la mejora realizada en el archivo `docs/agamenon/logs/metodo-improvements.md`.
+   - Guardar la micro-mejora realizada en `docs/agamenon/logs/metodo-improvements.md`.
 
 ---
 
