@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
 /**
- * Agamenón CLI v3.0 - Script de Ultra-Ahorro de Tokens
+ * Agamenón CLI v3.1 - Script de Ultra-Ahorro de Tokens e Inyección de Protocolo SDD
  * Ejecuta tareas mecánicas de disco en 0 tokens del LLM:
- * - init: Crea la estructura docs/agamenon/ y carpetas.
+ * - init: Crea la estructura docs/agamenon/, e inyecta la regla de protocolo SDD en GEMINI.md, CLAUDE.md, etc.
  * - next: Lee 01-roadmap-maestro.md, halla la primera casilla [ ], y crea XXX-YYY-ZZZ-spec-[nombre].md.
  * - archive <filename>: Mueve la spec completada a archive/ y marca [x] en el Roadmap Maestro.
- * - filter <command>: Corre un comando terminal y filtra logs devolviendo solo las últimas 20 líneas.
+ * - filter <command>: Corre un comando terminal y filtra logs devolviendo solo las últimas 25 líneas.
  */
 
 const fs = require('fs');
@@ -23,10 +23,70 @@ const templateDir = path.join(rootDir, 'metodo-agamenon');
 const command = process.argv[2];
 const subArg = process.argv[3];
 
+const AGAMENON_PROTOCOL_RULE = `
+---
+
+<RULE[metodo_agamenon_protocol]>
+PROTOCOLO Y DISPARADORES AUTOMÁTICOS DEL MÉTODO AGAMENÓN (v3.0):
+Este proyecto se gestiona bajo el Método Agamenón, un Sistema de Desarrollo Guiado por Especificaciones (Spec-Driven Development System - SDD) impulsado por IA.
+
+1. ¿CÓMO SE DISPARA CADA FASE? (RECONOCIMIENTO AUTOMÁTICO DE INTENCIÓN):
+   La IA debe detectar lo que el usuario dice en el chat y activar la fase correspondiente automáticamente:
+   - Si el usuario comparte una idea o proyecto nuevo:
+     ──> Activa FASE 0 (Investigación). Llena \`docs/agamenon/001-investigacion-inicial.md\` y el Glosario.
+   - Si el usuario aprueba la viabilidad (GO):
+     ──> Activa FASE 1 (Roadmap Maestro). Crea \`docs/agamenon/01-roadmap-maestro.md\` (Índice Vivo).
+   - Si el usuario pide "avanzar", "siguiente feature" o usa \`@agamenon-next\`:
+     ──> Activa FASE 2 y 3 (Ejecución Autónoma JIT). La IA ejecuta mecánicamente:
+         1. \`node metodo-agamenon/agamenon-cli.js next\` (Crea la Micro-Spec en 0 tokens)
+         2. Programa el código delimitado (Fencing ≤ 5 archivos)
+         3. \`node metodo-agamenon/agamenon-cli.js filter "<comando>"\` (Prueba Verify)
+         4. \`node metodo-agamenon/agamenon-cli.js archive <archivo>\` (Archiva y actualiza Roadmap)
+         5. Hace \`git commit\` semántico y \`git push\`
+   - Si ocurre un fallo en pruebas o fricción recurrente:
+     ──> Activa FASE META (Autocorrección). Aplica la Matriz de Acción en \`metodo-agamenon/05-fase-meta...md\`.
+
+2. NAVEGADOR JUST-IN-TIME (DÓNDE IR EN CADA MOMENTO):
+   - Para saber la siguiente tarea pendiente \`[ ]\`: Consulta \`docs/agamenon/01-roadmap-maestro.md\` (Sección 4).
+   - Para ver la Micro-Spec activa: Abre \`docs/agamenon/XXX-YYY-ZZZ-spec-[nombre].md\`.
+   - Para consultar prompts y plantillas del sistema: Lee \`metodo-agamenon/06-prompts-maestros-de-activacion.md\`.
+
+3. LAS 5 INVARIANTES INNEGOCIABLES:
+   1. CLI Primero (Usar \`agamenon-cli.js\` en 0 tokens antes de tocar archivos de plan)
+   2. Verificación Autónoma Obligatoria (\`Verify\` en verde antes de dar por terminada una tarea)
+   3. Cercado de Alcance (Fencing ≤ 5 archivos modificados por spec)
+   4. Cero Credenciales en Código (Usar \`.env\` e incluirlos en \`.gitignore\`)
+   5. Única Fuente de Verdad (El Roadmap Maestro \`01-roadmap-maestro.md\` manda)
+</RULE[metodo_agamenon_protocol]>
+`;
+
 function ensureDir(dirPath) {
     if (!fs.existsSync(dirPath)) {
         fs.mkdirSync(dirPath, { recursive: true });
         console.log(`[Agamenón CLI] Carpeta creada: ${path.relative(rootDir, dirPath)}`);
+    }
+}
+
+function injectProtocolRule() {
+    const targetFiles = ['GEMINI.md', 'CLAUDE.md', 'AGENTS.md', '.cursorrules'];
+    let injectedAny = false;
+
+    for (const file of targetFiles) {
+        const filePath = path.join(rootDir, file);
+        if (fs.existsSync(filePath)) {
+            const content = fs.readFileSync(filePath, 'utf8');
+            if (!content.includes('<RULE[metodo_agamenon_protocol]>')) {
+                fs.appendFileSync(filePath, AGAMENON_PROTOCOL_RULE, 'utf8');
+                console.log(`[Agamenón CLI] Inyectado protocolo SDD en: ${file}`);
+            }
+            injectedAny = true;
+        }
+    }
+
+    if (!injectedAny) {
+        const geminiPath = path.join(rootDir, 'GEMINI.md');
+        fs.writeFileSync(geminiPath, `# Reglas del Proyecto\n${AGAMENON_PROTOCOL_RULE}`, 'utf8');
+        console.log(`[Agamenón CLI] Creado e inyectado protocolo SDD en: GEMINI.md`);
     }
 }
 
@@ -50,7 +110,9 @@ switch (command) {
             console.log(`[Agamenón CLI] Creado: docs/agamenon/01-roadmap-maestro.md`);
         }
 
-        console.log('[Agamenón CLI] Inicialización completada con éxito en 0 tokens.');
+        injectProtocolRule();
+
+        console.log('[Agamenón CLI] Inicialización e inyección de protocolo SDD completadas en 0 tokens.');
         break;
 
     case 'next':
@@ -117,10 +179,9 @@ switch (command) {
         fs.renameSync(srcFile, destFile);
         console.log(`[Agamenón CLI] Archivado: ${subArg} -> docs/agamenon/archive/${subArg}`);
 
-        // Marcar [x] en el Roadmap Maestro
         if (fs.existsSync(roadmapPath)) {
             let rmContent = fs.readFileSync(roadmapPath, 'utf8');
-            const fileId = subArg.substring(0, 11); // ID tipo 001-001-001
+            const fileId = subArg.substring(0, 11);
             rmContent = rmContent.replace(
                 new RegExp(`- \\[ \\] \\*\\*Feature ${fileId}\\*\\*`),
                 `- [x] **Feature ${fileId}** ([specs/archive/${subArg}](archive/${subArg}))`
@@ -156,8 +217,8 @@ switch (command) {
 
     default:
         console.log(`
-Uso de Agamenón CLI v3.0 (Ultra-Ahorro de Tokens):
-  node metodo-agamenon/agamenon-cli.js init           -> Inicializa la carpeta docs/agamenon/ en 0 tokens.
+Uso de Agamenón CLI v3.1 (Ultra-Ahorro de Tokens e Inyección SDD):
+  node metodo-agamenon/agamenon-cli.js init           -> Inicializa carpetas e inyecta reglas SDD en 0 tokens.
   node metodo-agamenon/agamenon-cli.js next           -> Busca la 1ra tarea [ ] y crea la Micro-Spec en 0 tokens.
   node metodo-agamenon/agamenon-cli.js archive <file> -> Archiva la spec completada y marca [x] en el Roadmap.
   node metodo-agamenon/agamenon-cli.js filter "<cmd>" -> Ejecuta y filtra comandos Verify a max 25 líneas.
