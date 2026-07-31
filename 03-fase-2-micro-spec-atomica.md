@@ -2,7 +2,8 @@
 
 > **Nomenclatura Activa:** `docs/agamenon/XXX-YYY-ZZZ-spec-[nombre].md` (ej: `001-001-001-spec-login.md`)  
 > **Ubicación de Archivado:** `docs/agamenon/archive/XXX-YYY-ZZZ-spec-[nombre].md`  
-> **Regla de Ocupación:** MÁXIMO 1 ARCHIVO de Micro-Spec en progreso en la raíz de `docs/agamenon/` al mismo tiempo.  
+> **Linaje obligatorio:** cada spec pertenece a un `XXX-investigacion-*` y un `XXX-YYY-plan-*` declarados en el Master Roadmap.
+> **Regla de Ocupación:** MÁXIMO 1 Micro-Spec reclamada por owner. Un loop secuencial admite un claim; un loop `parallel="true"` puede admitir varios owners.
 > **¿Qué es este documento? (Concepto):** Especificación táctica de 1 sola página para que la IA programe durante 15-30 min, auto-verifique el código y marque la tarea como terminada.
 
 ---
@@ -44,5 +45,5 @@
 
 ---
 
-## 5. Transición a Fase 3 (Archivado y Git)
-Al pasar la prueba `Verify`, se procede a la **Fase 3 (`04-fase-3-git-politica-y-despliegue.md`)** para mover este archivo a `docs/agamenon/archive/XXX-YYY-ZZZ-spec-[nombre].md`, realizar el commit semántico y actualizar el Índice Vivo en el Roadmap Maestro.
+## 5. Transición a Fase 3
+La implementación debe comenzar con `node metodo-agamenon/agamenon-cli.js plan apply --id <feature> --owner <agente> --json`, que entrega el paquete de contexto Investigación→Plan→Spec. Al pasar `Verify`, si pertenece a un loop reemplazar su memoria con `memory set --loop <id>`; una spec independiente sólo promueve al estado global decisiones realmente transversales. Después archivar usando el mismo owner del claim. Si existe runner de plan, ejecutar `plan checkpoint --id <feature>` y obedecer literalmente `CONTINUE`, `CLEAR_REQUIRED`, `SOFT_RESET` o `PLAN_COMPLETE`. Git sólo se ejecuta si el usuario lo solicitó.

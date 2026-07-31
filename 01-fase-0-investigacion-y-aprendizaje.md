@@ -1,7 +1,7 @@
 # Fase 0: Investigación, Glosario y Viabilidad Técnica
 
 > **Nomenclatura Activa:** `docs/agamenon/XXX-investigacion-[nombre].md` (ej: `001-investigacion-auth.md`)  
-> **Nomenclatura Archivado:** `docs/agamenon/archive/XXX-investigacion-[nombre].md`  
+> **Naturaleza:** contexto padre permanente de uno o más planes; sólo se archivan snapshots o investigaciones sustituidas.
 > **¿Qué es esta fase? (Concepto):** Espacio de exploración previa. NO se programa ni se diseña la arquitectura aquí. Se usa para entender el problema, aprender la jerga técnica necesaria con la IA y seleccionar los mejores servicios externos antes de comprometerse al proyecto.
 
 ---
@@ -38,7 +38,9 @@
 
 ---
 
-## 5. Protocolo de Archivado de la Fase 0
+## 5. Transición al Plan
 Cuando la decisión sea **GO (Aprobado)**:
-1. Mover este archivo desde `docs/agamenon/XXX-investigacion-[nombre].md` a `docs/agamenon/archive/XXX-investigacion-[nombre].md`.
-2. Volcar la solución y stack técnico aprobados en la **Fase 1 (`docs/agamenon/01-roadmap-maestro.md`)**.
+1. Mantener esta investigación como contexto padre.
+2. Crear uno o más planes `XXX-YYY-plan-[nombre].md` vinculados a su ID de investigación.
+3. Registrar en el Master Roadmap únicamente el índice, dependencias, orden y vínculo Investigación→Plan→Spec.
+4. No duplicar toda la investigación dentro del roadmap ni convertir el roadmap en el plan concreto.

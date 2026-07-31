@@ -1,92 +1,261 @@
-# Método Agamenón v3.0: Framework de Ingeniería de Software Asistida por IA
+# Método Agamenón v4.4
 
-> **Propósito:** El **Método Agamenón** es un marco de trabajo científicamente optimizado para maximizar el envío de software funcional a producción (*Time-to-Market*) mediante uso intensivo de IA. Elimina el desperdicio de tokens de OpenSpec, evita la deriva de contexto en ejecuciones desatendidas y permite a un creador no-programador dirigir la ingeniería de software con rigor profesional, **Estructura Plana con Prefijos Jerárquicos NUMÉRICOS** (`XXX-YYY-ZZZ`), **Agamenón CLI (0 tokens en I/O de disco)** y **Ahorro de Tokens del 85%**.
+Agamenón es un router de trabajo para agentes de programación. Su objetivo no es producir más documentos: es aplicar la **menor ceremonia que reduzca el riesgo neto** y cerrar cada cambio con evidencia ejecutable.
 
----
+## El cambio central
 
-## 🏛️ 1. Fundamentación Científica y Principios Lean
+La versión anterior aplicaba un flujo único y confiaba en que una regla extensa dentro de algún archivo de agente activaría el método. Eso fallaba por cuatro razones:
 
-El Método Agamenón sintetiza hallazgos clave de la investigación en productividad de software y desarrollo asistido por IA (2024–2026):
+1. `init` actualizaba sólo los archivos de agente que ya existían; encontrar uno impedía crear los otros.
+2. `gemini.md` en minúsculas no es portable a sistemas sensibles a mayúsculas.
+3. “Detectar automáticamente” era una expectativa probabilística sin diagnóstico ni prueba de instalación.
+4. El flujo completo añadía coste incluso a cambios triviales y mezclaba cierre técnico con `commit/push`.
 
-1. **Ley de Little ($\text{Lead Time} = \text{WIP} / \text{Throughput}$):** Reducir el Trabajo en Proceso (*WIP*) disminuye drásticamente el tiempo de entrega. El Método Agamenón impone un límite estricto de **1 sola Micro-Spec activa a la vez**.
-2. **Impuesto a la Verificación (METR / AI Dev Studies):** Generar diffs masivos de código aumenta la fatiga cognitiva y frena la productividad hasta en un 4.6x durante la revisión humana. Agamenón limita cada cambio a $\le 5$ archivos y delega la prueba a comandos mecánicos (`Verify`).
-3. **Optimización de Contexto & Agamenón CLI (85% Ahorro de Tokens):** Mediante la CLI local `agamenon-cli.js` (Node.js sin dependencias), la inicialización de carpetas, búsqueda de tareas pendientes, creación de plantillas y filtrado de logs de terminal se realizan **en 0 tokens del LLM**.
-4. **Trinomio de Descomposición (DDD + USM + FDD):**
-   - **Domain-Driven Design (DDD):** Descubre las áreas del negocio (Módulos `XXX-YYY`).
-   - **User Story Mapping (USM):** Secuencia el viaje del usuario en el tiempo.
-   - **Feature-Driven Development (FDD):** Traduce cada paso a la sintaxis atómica `XXX-YYY-ZZZ`: `<Acción>` `el/la <Resultado>` `<conector>` `un/una <Objeto>`.
+v4 instala el mismo kernel breve en `AGENTS.md`, `CLAUDE.md` y `GEMINI.md`, permite comprobarlo con `doctor` y enruta por riesgo.
 
----
+## Jerarquía canónica de artefactos
 
-## ⚡ 2. Agamenón CLI & Quick-Triggers (Uso Ultra-Rápido)
+La investigación es el contexto padre permanente; no se convierte en un plan por accidente ni se archiva automáticamente al alcanzar `GO`.
+
+```text
+Investigación → Plan concreto → Micro-Spec → implementación/Verify
+```
+
+El `Master Roadmap` (`01-roadmap-maestro.md`) es únicamente el índice global y el scheduler. No es el plan concreto de ningún agente. El comando `plan` es el runner; tampoco es un artefacto de plan.
+
+La jerarquía se expresa con IDs y metadatos, sin carpetas globales `plans/` o `specs/`:
+
+```text
+docs/agamenon/
+├── 01-roadmap-maestro.md
+├── 001-investigacion-nombre.md
+├── 001-001-plan-nombre.md
+├── 001-001-001-spec-nombre.md
+├── archive/
+└── logs/
+```
+
+Cada feature del roadmap debe declarar `investigation` y `plan`. `doctor` rechaza referencias huérfanas o cruzadas.
+
+## Router: NONE, DIRECT, MICRO y FULL
+
+| Ruta | Úsala cuando | Artefactos | Cierre |
+|---|---|---|---|
+| `NONE` | Preguntar, explicar, revisar o diagnosticar sin pedir cambios | Ninguno | Respuesta sustentada |
+| `DIRECT` | Cambio claro, local, reversible, bajo riesgo, normalmente ≤2 archivos | Ninguno | Edición + Verify estrecho |
+| `MICRO` | 3–5 archivos, varios pasos o aceptación que conviene fijar | Una micro-spec por owner | Implementación + Verify + archivo |
+| `FULL` | Proyecto/feature nueva, transversalidad, alta incertidumbre, seguridad, datos, migraciones o API pública | Investigación selectiva + roadmap + micro-spec | Gates proporcionales al riesgo |
+
+Los conteos de archivos son **heurísticas, no evidencia científica ni límites rígidos**. Seguridad, irreversibilidad e incertidumbre dominan al tamaño. Si un cambio crece o falla dos veces por la misma causa, escala una ruta; si el riesgo desaparece, evita conservar ceremonia.
+
+Overrides inequívocos:
+
+```text
+@agamenon off
+@agamenon direct
+@agamenon micro
+@agamenon full
+```
+
+## Instalación ligera e idempotente
 
 ```bash
-# Inicializar proyecto (0 tokens)
+# Instala/actualiza triggers y carpetas mínimas; no crea roadmap
 node metodo-agamenon/agamenon-cli.js init
 
-# Buscar 1ra tarea [ ] y crear Micro-Spec (0 tokens)
-node metodo-agamenon/agamenon-cli.js next
+# Diagnostica carga, capitalización, duplicados y WIP
+node metodo-agamenon/agamenon-cli.js doctor
 
-# Filtrar salida de prueba mecánica (Ahorra ~10k tokens)
+# Sólo para un proyecto que necesita el flujo completo
+node metodo-agamenon/agamenon-cli.js init --full
+```
+
+Después de `init`, inicia una sesión nueva del agente: Codex y Gemini construyen su contexto de instrucciones al arrancar o recargar la sesión.
+
+`init` reemplaza un bloque administrado entre marcadores y conserva el resto de cada archivo. Repetirlo con el mismo estado produce los mismos bytes. También migra el bloque XML legado sin duplicarlo.
+
+## Uso operativo
+
+El agente normalmente clasifica con la tabla anterior. Para probar una decisión de forma mecánica:
+
+```bash
+node metodo-agamenon/agamenon-cli.js route --files 1 --risk low
+node metodo-agamenon/agamenon-cli.js route --files 4
+node metodo-agamenon/agamenon-cli.js route --risk high
+node metodo-agamenon/agamenon-cli.js route --kind review
+```
+
+### Dos topologías de ejecución dentro del Master Roadmap
+
+- **Spec independiente:** no comparte continuidad material con otra spec.
+- **Loop inline:** agrupa specs relacionadas, dependencias y una cápsula reemplazable. No crea una capa documental adicional.
+
+Cada feature usa un comentario mecánico:
+
+```markdown
+- [ ] **Feature 001-001-001:** Crear token <!-- AGAMENON:ITEM {"loop":"auth","priority":10,"deps":[],"owner":null} -->
+```
+
+Estados: `[ ]` lista, `[~]` reclamada y `[x]` terminada.
+
+### Selección y concurrencia
+
+Todo agente usa un owner estable:
+
+```bash
+# Inspeccionar loops
+node metodo-agamenon/agamenon-cli.js loop list
+
+# Selección explícita preferida
+node metodo-agamenon/agamenon-cli.js next --id 001-001-001 --owner agent-auth
+
+# Siguiente elegible dentro de un loop
+node metodo-agamenon/agamenon-cli.js next --loop auth --owner agent-auth
+
+# Automático deliberado: prioridad ascendente y luego orden del plan
+node metodo-agamenon/agamenon-cli.js next --auto --owner agent-auth
+```
+
+`next` sin selector sólo avanza si existe una candidata única. Con varias, las lista y termina con código 2 sin mutar el plan.
+
+Para reservar antes de crear la spec:
+
+```bash
+node metodo-agamenon/agamenon-cli.js claim --id 001-001-001 --owner agent-auth
+node metodo-agamenon/agamenon-cli.js release --id 001-001-001 --owner agent-auth
+```
+
+Un owner sólo puede mantener un claim. Un loop secuencial admite un claim; `parallel="true"` permite distintos owners, respetando dependencias y WIP por owner. En un loop paralelo la cápsula se actualiza en la barrera, cuando no queda ningún claim, para evitar *lost updates*. Las escrituras usan `.agamenon.lock` y reemplazo atómico.
+
+### Flujo de una spec dentro de loop
+
+```bash
+# Carga únicamente la cápsula del loop
+node metodo-agamenon/agamenon-cli.js memory show --loop auth
+
+# Reclama una tarea elegible y crea/reutiliza su spec
+node metodo-agamenon/agamenon-cli.js next --loop auth --owner agent-auth
+
+# Ejecuta la prueba y limita la salida transferida al contexto
 node metodo-agamenon/agamenon-cli.js filter "npm test"
 
-# Archivar spec completada y marcar [x] en el Roadmap (0 tokens)
-node metodo-agamenon/agamenon-cli.js archive 001-001-001-spec-login.md
+# Reemplaza sólo la memoria del loop
+node metodo-agamenon/agamenon-cli.js memory set --loop auth --owner agent-auth \
+  --goal "Completar autenticación" \
+  --next "001-001-002" \
+  --produced "AuthService ya emite access tokens" \
+  --decision "Refresh tokens se almacenan como hash" \
+  --risk-item "Falta validar rotación concurrente" \
+  --file-item "src/auth/AuthService.js" \
+  --verify "npm test -- auth"
+
+# Sólo después de Verify verde
+node metodo-agamenon/agamenon-cli.js archive 001-001-001-spec-login.md --owner agent-auth
 ```
 
----
+`memory set` conserva intactas las demás cápsulas y secciones. No guarda fechas, transcripciones ni logs; Git ya proporciona historial. `archive` valida ownership, nunca sobrescribe conflictos y puede repetirse si la spec ya estaba archivada.
 
-## 🔢 3. Nomenclatura por Prefijos Jerárquicos NUMÉRICOS
+## Runner secuencial de todo el plan
 
-- **Fase 0 (Investigación):** `XXX-investigacion-[nombre].md` (ej: `001-investigacion-auth.md`)
-- **Fase 1 (Plan / Módulo):** `XXX-YYY-plan-[nombre].md` (ej: `001-001-plan-usuarios.md`)
-- **Fase 2 (Micro-Spec):** `XXX-YYY-ZZZ-spec-[nombre].md` (ej: `001-001-001-spec-login.md`)
+El runner termina cada unidad antes de avanzar: un loop completo cuenta como una unidad y cada spec independiente como otra. Dentro del loop respeta dependencias y prioridad; entre unidades respeta el orden del Master Roadmap.
 
----
+### Política hard: aislamiento real asistido
 
-## 📁 4. Estructura Estándar de Carpetas del Proyecto (`docs/agamenon/`)
+```bash
+node metodo-agamenon/agamenon-cli.js plan configure \
+  --mode hard --boundary loop --owner runner-main
 
-```
-[TU_PROYECTO]/
- └── docs/
-      └── agamenon/
-           ├── 01-roadmap-maestro.md              <-- ÍNDICE VIVO ÚNICO (Fuente de Verdad)
-           │
-           │── [ACTIVOS EN PROGRESO (Plano)]
-           ├── 001-investigacion-auth.md          <-- Fase 0 activa
-           ├── 001-001-plan-usuarios.md           <-- Fase 1 activa
-           ├── 001-001-001-spec-login.md          <-- Fase 2 activa (Micro-Spec actual)
-           │
-           ├── archive/                           <-- ARCHIVADOS (Plano y ordenado por ID)
-           │    ├── 001-investigacion-auth.md
-           │    ├── 001-001-plan-usuarios.md
-           │    └── 001-001-001-spec-login.md
-           │
-           └── logs/                              <-- REGISTROS Y AUDITORÍA
-                ├── metodo-improvements.md        <-- Log de mejoras del método (Sistema)
-                └── execution-memory.md           <-- Log de memoria del proyecto (Instancia)
+node metodo-agamenon/agamenon-cli.js plan next
+# plan apply --id <feature> --owner <agente> --json
+# implementar → Verify → memory set → archive
+node metodo-agamenon/agamenon-cli.js plan checkpoint --id 001-001-001
 ```
 
----
+`plan apply` emite un paquete determinista con la investigación, el plan, la spec activa, el alcance, las dependencias y las condiciones de parada. Guía la implementación; no ejecuta código ni sustituye al agente.
 
-## 🔄 5. Ciclo de Vida del Método Agamenón (Bucle Cerrado con CLI)
+En `boundary=spec`, cada spec devuelve `CLEAR_REQUIRED`. En `boundary=loop`, las specs del mismo loop devuelven `CONTINUE` y la frontera del loop devuelve `CLEAR_REQUIRED`.
 
+Al recibirlo, el agente se detiene. El usuario ejecuta `/clear` o abre otra sesión y reanuda con:
+
+```bash
+node metodo-agamenon/agamenon-cli.js plan status
+node metodo-agamenon/agamenon-cli.js plan next
 ```
-[ FASE 00: INIT ]                        ──> `node metodo-agamenon/agamenon-cli.js init` (0 tokens)
-   │
-   ▼
-[ FASE 0: INVESTIGACIÓN Y APRENDIZAJE ]  ──> 01-fase-0-investigacion-y-aprendizaje.md
-   │
-   ▼
-[ FASE 1: ROADMAP MAESTRO / ÍNDICE VIVO] ──> 02-fase-1-roadmap-maestro-vivo.md
-   │
-   ▼
-[ FASE 2: EJECUCIÓN MICRO-SPEC JIT ]      ──> `node metodo-agamenon/agamenon-cli.js next` (0 tokens) → Test Verify
-   │
-   ▼
-[ FASE 3: GIT, ARCHIVADO & AUDITORÍA ]   ──> `node metodo-agamenon/agamenon-cli.js archive <file>` → AUDITORÍA 6 DISPARADORES
-   │                                                                                                    │
-   │                                                                                       ¿Fricción detectada?
-   │                                                                                       ├─> SÍ ─> [ FASE META ]
-   └───────────────────────────────────────────────────────────────────────────────────────┴─> NO ─> [ FIN ]
+
+### Política soft: ejecución continua en la misma sesión
+
+```bash
+node metodo-agamenon/agamenon-cli.js plan configure \
+  --mode soft --boundary spec --owner runner-main
+```
+
+En cada frontera devuelve:
+
+```text
+SOFT_RESET
+NEXT auth/001-001-002
+```
+
+El puntero tiene como máximo 50 caracteres. No es un resumen técnico ni borra el chat: indica dónde rehidratar. El agente deja de usar deliberadamente la trayectoria anterior y carga únicamente reglas, estado del Master Roadmap, plan, cápsula correspondiente, micro-spec y código/tests JIT.
+
+Con `boundary=loop`, conserva continuidad dentro del loop y emite `SOFT_RESET` al cambiar de loop o pasar a una spec independiente.
+
+### Checkpoint seguro
+
+`plan checkpoint` sólo permite avanzar cuando:
+
+- la feature está `[x]` y archivada;
+- no queda su archivo activo;
+- `doctor` está verde;
+- si continúa el mismo loop, su cápsula declara exactamente la siguiente spec.
+
+`plan validate` comprueba el linaje Investigación→Plan→Spec sin requerir un runner configurado. `doctor` además comprueba el estado derivado del plan cada vez que un claim, release o archive modifica el roadmap.
+
+Transiciones posibles:
+
+```text
+CONTINUE
+CLEAR_REQUIRED
+SOFT_RESET
+PLAN_COMPLETE
+```
+
+La configuración del runner vive inline en el Master Roadmap como `AGAMENON:EXECUTION`; no se crea otra capa documental.
+
+## Invariantes
+
+1. La petición explícita del usuario manda sobre el router.
+2. No se crean documentos para `NONE` o `DIRECT`.
+3. Hay como máximo una micro-spec reclamada por owner.
+4. Un loop secuencial tiene WIP 1; el paralelismo debe declararse explícitamente.
+5. Nunca se selecciona silenciosamente la primera tarea cuando hay ambigüedad.
+6. La memoria global y cada memoria de loop expresan sólo estado vigente; nunca se anexan por sesión.
+7. La verificación es proporcional al riesgo y debe poder falsar el cambio.
+8. No se archiva con Verify fallido.
+9. No hay `commit`, `push`, deploy ni mutaciones externas implícitas.
+10. No se introducen credenciales; cambios de seguridad/datos son `FULL`.
+11. El CLI debe ser repetible, no destructivo ante conflictos y silencioso por defecto.
+12. `SOFT_RESET` nunca se presenta como borrado real del contexto.
+13. `CLEAR_REQUIRED` es una barrera: el agente debe detenerse hasta una sesión limpia.
+
+## Estructura
+
+```text
+docs/agamenon/
+├── 01-roadmap-maestro.md       # índice global; sólo en FULL
+├── XXX-investigacion-*.md       # contexto padre
+├── XXX-YYY-plan-*.md            # plan concreto
+├── XXX-YYY-ZZZ-spec-*.md        # una por owner; claims viven en el roadmap
+├── archive/
+└── logs/
+```
+
+La fundamentación, sus límites y los flujos comparados están en [08-evidencia-y-diseno-v4.md](08-evidencia-y-diseno-v4.md). Las cifras antiguas de “0 tokens” y “85% de ahorro” se retiraron: sin telemetría comparable eran afirmaciones no verificadas. El CLI reduce I/O y salida visible, pero una llamada de herramienta y su resultado no cuestan literalmente cero tokens.
+
+## Verificación del propio método
+
+```bash
+node --test metodo-agamenon/agamenon-cli.test.js
+node --test metodo-agamenon/agamenon-cli.eval.js
+node metodo-agamenon/agamenon-cli.js doctor
 ```
