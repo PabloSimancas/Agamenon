@@ -1,6 +1,6 @@
 {
   "name": "agamenon",
-  "version": "4.5.0",
+  "version": "4.5.1",
   "private": false,
   "description": "Arnés determinista de desarrollo, pruebas, mejora y release con salida ejecutiva.",
   "repository": {

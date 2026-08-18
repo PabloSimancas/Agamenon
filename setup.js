@@ -117,10 +117,12 @@ function setupProject(rootDir, { buildGraph = true, strict = false } = {}) {
   } else if (!graphify.ok) {
     graph = { ok: false, state: 'tool-unavailable', error: graphify.error };
   } else if (fs.existsSync(graphPath)) {
-    const update = runQuiet(graphify.command, ['update', rootDir], rootDir);
+    // The process already runs from rootDir. Using a relative path avoids
+    // Windows shell parsing errors when the project path contains spaces.
+    const update = runQuiet(graphify.command, ['update', '.'], rootDir);
     graph = { ok: update.ok && fs.existsSync(graphPath), state: update.ok ? 'updated' : 'update-failed', error: update.ok ? null : (update.stderr || update.error || `exit ${update.status}`).trim() };
   } else {
-    const extract = runQuiet(graphify.command, ['extract', rootDir, '--code-only', '--no-viz'], rootDir);
+    const extract = runQuiet(graphify.command, ['extract', '.', '--code-only', '--no-viz'], rootDir);
     graph = { ok: extract.ok && fs.existsSync(graphPath), state: extract.ok ? 'created' : 'extract-failed', error: extract.ok ? null : (extract.stderr || extract.error || `exit ${extract.status}`).trim() };
   }
 
