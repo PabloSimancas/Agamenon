@@ -16,8 +16,8 @@ Sin override, el agente elige la ruta mínima descrita en `README.md` y la anunc
 ## Instalación y diagnóstico
 
 ```bash
-node metodo-agamenon/agamenon-cli.js init
-node metodo-agamenon/agamenon-cli.js doctor
+node agamenon-cli.js init
+node agamenon-cli.js doctor
 ```
 
 Inicia una sesión nueva del agente después de instalar reglas. `doctor` debe mostrar:
@@ -33,10 +33,10 @@ OK WIP: 0 claim(s)...
 ## Clasificación mecánica opcional
 
 ```bash
-node metodo-agamenon/agamenon-cli.js route --kind question
-node metodo-agamenon/agamenon-cli.js route --files 2 --risk low
-node metodo-agamenon/agamenon-cli.js route --files 4
-node metodo-agamenon/agamenon-cli.js route --risk high
+node agamenon-cli.js route --kind question
+node agamenon-cli.js route --files 2 --risk low
+node agamenon-cli.js route --files 4
+node agamenon-cli.js route --risk high
 ```
 
 `route` no pretende inferir mágicamente intención desde lenguaje natural. Convierte factores ya observados en una decisión repetible.

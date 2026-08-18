@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agamenon"
+  short_description: "Arnés Agamenon con gates y salida ejecutiva"
+  default_prompt: "Usa Agamenon para planificar, probar, mejorar y preparar un release con salida ejecutiva."

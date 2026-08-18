@@ -13,7 +13,7 @@
               ▼                                             ▼
    NIVEL 1: LA INSTANCIA                         NIVEL 2: EL SISTEMA
     (Proyecto Actual)                              (Método Agamenón)
-Ubicación: docs/agamenon/                     Ubicación: metodo-agamenon/
+Ubicación: docs/agamenon/                     Ubicación: 30_agamenon/
 Objetivo: Corregir código, .env               Objetivo: Ajustar plantillas y
           o datos locales del proyecto.                 prompts para TODOS los proyectos.
 ```

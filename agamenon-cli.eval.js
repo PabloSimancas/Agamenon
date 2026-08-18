@@ -17,12 +17,16 @@ function workspace() {
 }
 
 function run(cwd, ...args) {
-  return spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' });
+  return spawnSync(process.execPath, [cli, ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, AGAMENON_TEST_MODE: '1' }
+  });
 }
 
 function runAsync(cwd, ...args) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [cli, ...args], { cwd });
+    const child = spawn(process.execPath, [cli, ...args], { cwd, env: { ...process.env, AGAMENON_TEST_MODE: '1' } });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => { stdout += chunk; });

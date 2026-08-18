@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Agamenón CLI v4.4
+ * Agamenon CLI v4.5
  *
  * Operaciones deterministas y de bajo ruido para instalar el router, diagnosticarlo,
  * clasificar cambios, crear una micro-spec, verificar y archivar.
@@ -13,8 +13,13 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const output = require('./output');
+const setup = require('./setup');
+const testRunner = require('./test-runner');
+const improveModule = require('./improve');
+const releaseModule = require('./release');
 
-const VERSION = '4.4.0';
+const VERSION = require('./package.json').version;
 const rootDir = process.cwd();
 const methodDir = __dirname;
 const docsDir = path.join(rootDir, 'docs', 'agamenon');
@@ -43,7 +48,7 @@ const INVESTIGATION_RE = /^(\d{3})-investigacion-[a-z0-9][a-z0-9-]*\.md$/;
 const AGENT_FILES = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'];
 
 const ROUTING_KERNEL = `${START}
-## Agamenón v4.4 — required router
+## Agamenon v4.5 — required router
 
 Classify one route before changing files. An explicit \`@agamenon off|direct|micro|full\` override wins.
 
@@ -54,17 +59,18 @@ Classify one route before changing files. An explicit \`@agamenon off|direct|mic
 
 Read context on demand. Preserve unrelated changes. Use the narrowest falsifiable check, then widen it with risk. Never commit, push, deploy, archive, or mutate external state unless explicitly authorized. Use a stable owner and explicit selection during concurrent work.
 
-For Agamenón-planned work, completion is a local state transition: after PASS, archive the active spec with its claim owner so the Master Roadmap is marked done and linked to evidence. If a plan runner is configured, run \`plan checkpoint --id <feature>\` and obey its result. Do not report the task complete before this closes cleanly. Git commit and push remain separate, explicit user decisions.
+For Agamenon-planned work, completion is a local state transition: after PASS, archive the active spec with its claim owner so the Master Roadmap is marked done and linked to evidence. If a plan runner is configured, run \`plan checkpoint --id <feature>\` and obey its result. Do not report the task complete before this closes cleanly. Git commit and push remain separate, explicit user decisions.
 
 Master Roadmap is the global index, not the concrete plan. Use \`plan apply --id <feature> --owner <agent> --json\` to load the Investigación→Plan→Spec execution packet, and \`plan validate\` to detect lineage drift.
 
-Output contract: default to compact; lead with the result; do not restate the request or narrate visible tool calls; omit empty or ceremonial sections; distinguish facts, inference, and unknowns; use PASS, FAIL, or NOT RUN in change handoffs. Commentary reports milestones only. \`@output compact|standard|deep\` overrides detail.
+Output contract: every operation must produce \`agamenon.result.v1\` and pass \`output lint\` before communication. Start with decision and recommendation, then a small benefits/risks table, then technical justification only when decision-relevant, then one next action. Executive output is the default, short, non-technical, and free of raw code, logs, traces, dense charts, and ceremonial prose. \`@output compact|standard|deep\` changes detail only; every mode starts with the executive block.
 
 For software work, respect architecture boundaries, preserve unrelated worktree changes, and use the narrowest test capable of falsifying the change.
 Feedback records reproducible friction as evidence; it never changes rules automatically.
 
 References:
-- Method reference: \`metodo-agamenon/README.md\`
+- Method reference: \`AGAMENON.md\` and the installed package README
+- Output contract: \`.agamenon/output-policy.json\`
 ${END}`;
 
 function ensureDir(dirPath) {
@@ -544,13 +550,27 @@ function doctor() {
     const content = exists ? fs.readFileSync(filePath, 'utf8') : '';
     const exactCase = exists && path.basename(filePath) === wantedName;
     const blocks = content.split(START).length - 1;
-    const currentVersion = content.includes('Agamenón v4.4 — required router');
+    const currentVersion = content.includes('Agamenon v4.5 — required router');
     checks.push({
       check: wantedName,
       ok: exists && exactCase && blocks === 1 && content.includes(END) && currentVersion,
       detail: !exists ? 'ausente' : !exactCase ? `capitalización incorrecta: ${path.basename(filePath)}` : blocks !== 1 ? `${blocks} bloques administrados` : !currentVersion ? 'versión obsoleta' : 'activo'
     });
   }
+
+  const configuredPolicy = output.policyPath(rootDir);
+  checks.push({
+    check: 'Política de salida',
+    ok: fs.existsSync(configuredPolicy),
+    detail: fs.existsSync(configuredPolicy) ? path.relative(rootDir, configuredPolicy) : 'ausente; ejecuta init'
+  });
+  const indexPath = path.join(rootDir, 'AGAMENON.md');
+  const indexContent = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : '';
+  checks.push({
+    check: 'Índice AGAMENON.md',
+    ok: indexContent.includes('<!-- AGAMENON:INDEX:START -->') && indexContent.includes('<!-- AGAMENON:INDEX:END -->'),
+    detail: indexContent ? 'activo' : 'ausente; ejecuta init'
+  });
 
   if (fs.existsSync(roadmapPath)) {
     const roadmap = fs.readFileSync(roadmapPath, 'utf8');
@@ -1065,7 +1085,7 @@ function commandClaim() {
   }
 }
 
-function commandRelease() {
+function commandSpecClaimRelease() {
   const id = option('--id');
   const owner = option('--owner', process.env.AGAMENON_OWNER);
   if (!id || !owner) {
@@ -1104,12 +1124,18 @@ function commandInit() {
   ensureDir(docsDir);
   ensureDir(archiveDir);
   ensureDir(logsDir);
+  const setupResult = setup.setupProject(rootDir, {
+    buildGraph: !hasFlag('--no-graph'),
+    strict: hasFlag('--strict')
+  });
   const installed = installAgentRules();
   const created = hasFlag('--full') ? scaffoldFull() : [];
-  console.log(`[Agamenón] Router v${VERSION} instalado: ${installed.join(', ')}.`);
-  if (created.length) console.log(`[Agamenón] FULL creado: ${created.join(', ')}.`);
-  if (!hasFlag('--full')) console.log('[Agamenón] Inicio ligero: sin investigación ni roadmap. Usa `init --full` si realmente los necesitas.');
-  console.log('[Agamenón] Reinicia la sesión del agente para cargar las reglas.');
+  console.log(`[Agamenon] Router v${VERSION} instalado: ${installed.join(', ')}.`);
+  console.log(`[Agamenon] Setup ${setupResult.ok ? 'PASS' : 'INCOMPLETE'}: ${setupResult.checks.filter((item) => item.ok).length}/${setupResult.checks.length} gates.`);
+  if (created.length) console.log(`[Agamenon] FULL creado: ${created.join(', ')}.`);
+  if (!hasFlag('--full')) console.log('[Agamenon] Inicio ligero: sin investigación ni roadmap. Usa `init --full` si realmente los necesitas.');
+  console.log('[Agamenon] Reinicia la sesión del agente para cargar las reglas.');
+  if (!setupResult.ok && hasFlag('--strict')) process.exitCode = 1;
 }
 
 function commandRoute() {
@@ -1370,7 +1396,7 @@ function commandPlan() {
       const result = {
         action: transition,
         pointer,
-        nextCommand: 'node metodo-agamenon/agamenon-cli.js plan next'
+        nextCommand: 'node 30_agamenon/agamenon-cli.js plan next'
       };
       if (hasFlag('--json')) {
         console.log(JSON.stringify(result));
@@ -1470,10 +1496,206 @@ function commandFilter() {
   if (result.status !== 0) process.exitCode = result.status || 1;
 }
 
-function printHelp() {
-  console.log(`Agamenón CLI v${VERSION}
+function inputForOutput() {
+  const stdin = hasFlag('--stdin') ? fs.readFileSync(0, 'utf8') : undefined;
+  return output.parseInput({
+    json: option('--json'),
+    file: option('--file'),
+    stdin
+  });
+}
 
-  init [--full]     Instala/actualiza reglas; --full añade investigación, planes y roadmap.
+function commandOutput() {
+  const action = args[1] || 'policy';
+  try {
+    if (action === 'policy') {
+      const policy = output.readPolicy(rootDir);
+      console.log(hasFlag('--json') ? JSON.stringify(policy, null, 2) : `Agamenon output: profile=${policy.profile} maxWords=${policy.maxWords} maxLines=${policy.maxLines}`);
+      return;
+    }
+    if (action === 'lint') {
+      const file = option('--file');
+      if (!file) throw new Error('`output lint` requiere --file.');
+      const target = path.resolve(rootDir, file);
+      const content = fs.readFileSync(target, 'utf8');
+      let result;
+      if (/\.json$/iu.test(target)) result = output.validateEnvelope(JSON.parse(content), output.readPolicy(rootDir));
+      else result = output.lintMarkdown(content, output.readPolicy(rootDir));
+      console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `${result.ok ? 'PASS' : 'FAIL'} output lint${result.errors.length ? `: ${result.errors.join('; ')}` : ''}`);
+      if (!result.ok) process.exitCode = 1;
+      return;
+    }
+    if (action === 'render') {
+      const payload = inputForOutput();
+      const policy = output.readPolicy(rootDir);
+      const profile = option('--profile', policy.profile);
+      console.log(output.renderExecutive(payload, policy, { profile, details: hasFlag('--details') }));
+      return;
+    }
+    throw new Error('Usa `output policy`, `output lint --file <reporte>` o `output render --file <reporte>`.');
+  } catch (error) {
+    console.error(`[Agamenon] Output rechazado: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+function commandSetup() {
+  const action = args[1] || 'doctor';
+  try {
+    if (action === 'init') {
+      const result = setup.setupProject(rootDir, {
+        buildGraph: !hasFlag('--no-graph'),
+        strict: hasFlag('--strict')
+      });
+      installAgentRules();
+      console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `[Agamenon] Setup ${result.ok ? 'PASS' : 'INCOMPLETE'}: ${result.checks.filter((item) => item.ok).length}/${result.checks.length} gates.`);
+      if (!result.ok && hasFlag('--strict')) process.exitCode = 1;
+      return;
+    }
+    if (action === 'doctor') {
+      const result = setup.inspectProject(rootDir);
+      console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : result.checks.map((item) => `${item.ok ? 'OK' : 'FAIL'} ${item.check}: ${item.detail}`).join('\n'));
+      if (!result.ok) process.exitCode = 1;
+      return;
+    }
+    throw new Error('Usa `setup init [--strict]` o `setup doctor [--json]`.');
+  } catch (error) {
+    console.error(`[Agamenon] Setup rechazado: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+function showEnvelope(envelope, asJson = false, details = false) {
+  if (asJson) console.log(JSON.stringify(envelope, null, 2));
+  else console.log(output.renderExecutive(envelope, output.readPolicy(rootDir), { profile: 'executive', details }));
+}
+
+function commandTest() {
+  const action = args[1] || 'run';
+  try {
+    if (action !== 'run') throw new Error('Usa `test run --cmd "<comando>" [--profile fast|balanced|full]`.');
+    const result = testRunner.runTest(rootDir, option('--cmd'), option('--profile', 'balanced'));
+    showEnvelope(result.envelope, hasFlag('--json-out'), hasFlag('--details'));
+    if (result.exitCode !== 0) process.exitCode = result.exitCode;
+  } catch (error) {
+    console.error(`[Agamenon] Test rechazado: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+function commandImprove() {
+  const action = args[1] || 'scan';
+  try {
+    if (action === 'scan') {
+      const result = improveModule.scan(rootDir);
+      showEnvelope(result.envelope, hasFlag('--json-out'), hasFlag('--details'));
+      return;
+    }
+    if (action === 'feedback') {
+      const input = inputForOutput();
+      const result = improveModule.recordFeedback(rootDir, input);
+      const envelope = {
+        schema: output.SCHEMA,
+        status: 'PASS',
+        decision: 'El feedback reproducible quedó registrado.',
+        recommendation: result.feedback.scope === 'core' ? 'Evaluar un cambio al núcleo mediante una spec.' : 'Corregir primero la instancia y conservar este registro.',
+        benefits: ['Conserva el caso y su evidencia.', 'Evita convertir una intuición en una regla global.'],
+        risks: [],
+        technical_required: false,
+        technical_basis: [],
+        next_action: result.feedback.scope === 'core' ? 'Abrir una mejora del núcleo con owner y criterios de aceptación.' : 'Aplicar la corrección local y volver a probar.',
+        evidence: [{ path: path.relative(rootDir, result.target), label: 'feedback registrado' }],
+        artifacts: [path.relative(rootDir, result.target)],
+        metadata: { feedback: result.feedback }
+      };
+      showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      return;
+    }
+    throw new Error('Usa `improve scan` o `improve feedback --json <payload>`.');
+  } catch (error) {
+    console.error(`[Agamenon] Improve rechazado: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+function commandSpec() {
+  const action = args[1] || 'doctor';
+  if (action === 'claim' && args[2] === 'release') {
+    commandSpecClaimRelease();
+    return;
+  }
+  if (action === 'next') {
+    commandNext();
+    return;
+  }
+  if (action === 'apply' || action === 'validate' || action === 'status' || action === 'configure' || action === 'checkpoint') {
+    commandPlan();
+    return;
+  }
+  if (action === 'doctor') {
+    const planning = fs.existsSync(roadmapPath)
+      ? validatePlanning(fs.readFileSync(roadmapPath, 'utf8'))
+      : { ok: true, errors: [] };
+    const envelope = {
+      schema: output.SCHEMA,
+      status: planning.ok ? 'PASS' : 'FAIL',
+      decision: planning.ok ? 'La estructura de especificación es consistente.' : 'La estructura de especificación tiene deriva.',
+      recommendation: planning.ok ? 'Continuar con la siguiente spec elegible.' : 'Corregir el linaje Investigación→Plan→Spec antes de implementar.',
+      benefits: ['Reduce trabajo fuera de alcance.', 'Mantiene contexto y ownership verificables.'],
+      risks: planning.ok ? [] : planning.errors.slice(0, 3).map((item) => ({ description: item, mitigation: 'Ejecutar spec doctor después de corregir.' })),
+      technical_required: false,
+      technical_basis: [],
+      next_action: planning.ok ? 'Seleccionar una spec con `spec next`.' : 'Reparar los artefactos señalados.',
+      evidence: [{ path: path.relative(rootDir, roadmapPath), label: 'Master Roadmap' }],
+      artifacts: [],
+      metadata: planning
+    };
+    showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+    if (!planning.ok) process.exitCode = 1;
+    return;
+  }
+  console.error('[Agamenon] Spec desconocida. Usa spec doctor, spec next, spec apply o spec claim release.');
+  process.exitCode = 1;
+}
+
+function commandRelease() {
+  const action = args[1] || 'check';
+  try {
+    if (hasFlag('--id')) {
+      commandSpecClaimRelease();
+      return;
+    }
+    if (action === 'check') {
+      const testResult = option('--cmd') ? testRunner.runTest(rootDir, option('--cmd'), option('--profile', 'balanced')) : null;
+      const result = releaseModule.check(rootDir, doctor(), testResult);
+      showEnvelope(result.envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (result.envelope.status !== 'PASS') process.exitCode = 1;
+      return;
+    }
+    if (action === 'publish') throw new Error('La publicación requiere autorización explícita y un adaptador de destino; release no publica implícitamente.');
+    throw new Error('Usa `release check --cmd "<suite>"` o solicita un adaptador de publicación autorizado.');
+  } catch (error) {
+    console.error(`[Agamenon] Release rechazado: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+function printHelp() {
+  console.log(`Agamenon CLI v${VERSION}
+
+  init [--full]     Instala/actualiza reglas, salida ejecutiva e índice; --full añade investigación, planes y roadmap.
+  setup init        Configura RTK, Graphify, política de salida y grafo inicial.
+  setup doctor      Comprueba el arnés de instalación.
+  output policy     Muestra la política determinista de comunicación.
+  output lint       Valida un JSON result.v1 o Markdown renderizado: --file <reporte>.
+  output render     Renderiza salida ejecutiva: --file|--json|--stdin [--details].
+  spec doctor       Valida el linaje Investigación→Plan→Spec.
+  spec next         Alias de selección de la siguiente spec.
+  spec claim release Libera un claim sin ocupar el módulo release.
+  test run          Ejecuta una suite con evidencia: --cmd "<comando>" --profile fast|balanced|full.
+  improve scan      Busca señales reproducibles sin modificar el código.
+  improve feedback  Registra feedback.v1 de una instancia o del núcleo.
+  release check     Evalúa gates locales; no publica por sí solo.
   doctor [--json]   Comprueba triggers, linaje Investigación→Plan→Spec, claims y WIP.
   route [opciones]  Clasifica NONE/DIRECT/MICRO/FULL.
     --kind code|question|review|diagnose|project
@@ -1485,7 +1707,7 @@ function printHelp() {
     [--loop id] --goal --next --verify --produced --decision --risk-item --file-item --avoid
   memory clear      Restablece una cápsula vacía sin borrar el Master Roadmap.
   claim             Reserva sin crear spec: --id <feature> --owner <agente>.
-  release           Libera un claim sin spec activa: --id <feature> --owner <agente>.
+  spec claim release Libera un claim sin spec activa: --id <feature> --owner <agente>.
   next              Reclama y crea/reutiliza una micro-spec; requiere --owner.
     --id <feature> | --loop <id> | --auto
   plan configure    Configura runner secuencial:
@@ -1504,12 +1726,17 @@ function printHelp() {
 
 switch (command) {
   case 'init': commandInit(); break;
+  case 'setup': commandSetup(); break;
+  case 'output': commandOutput(); break;
+  case 'spec': commandSpec(); break;
+  case 'test': commandTest(); break;
+  case 'improve': commandImprove(); break;
+  case 'release': commandRelease(); break;
   case 'doctor': commandDoctor(); break;
   case 'route': commandRoute(); break;
   case 'loop': commandLoop(); break;
   case 'memory': commandMemory(); break;
   case 'claim': commandClaim(); break;
-  case 'release': commandRelease(); break;
   case 'next': commandNext(); break;
   case 'plan': commandPlan(); break;
   case 'filter': commandFilter(); break;

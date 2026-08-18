@@ -16,7 +16,8 @@ function workspace() {
 function run(cwd, ...args) {
   return spawnSync(process.execPath, [cli, ...args], {
     cwd,
-    encoding: 'utf8'
+    encoding: 'utf8',
+    env: { ...process.env, AGAMENON_TEST_MODE: '1' }
   });
 }
 
@@ -43,8 +44,8 @@ test('init instala los tres triggers y es idempotente', () => {
     const current = fs.readFileSync(path.join(cwd, name), 'utf8');
     assert.equal(current, content);
     assert.equal((current.match(/<!-- AGAMENON:START -->/g) || []).length, 1);
-    assert.match(current, /Agamenón v4\.4 — required router/u);
-    assert.match(current, /Output contract: default to compact/u);
+    assert.match(current, /Agamenon v4\.5 — required router/u);
+    assert.match(current, /agamenon\.result\.v1/u);
     assert.match(current, /Master Roadmap is marked done/u);
     assert.match(current, /plan checkpoint --id <feature>/u);
   }
@@ -62,6 +63,70 @@ test('route elige la menor ceremonia suficiente', () => {
   assert.match(run(cwd, 'route', '--files', '4').stdout, /MICRO/);
   assert.match(run(cwd, 'route', '--risk', 'high').stdout, /FULL/);
   assert.match(run(cwd, 'route', '--override', 'direct', '--risk', 'high').stdout, /DIRECT/);
+});
+
+test('output render produce primero decisión, tabla y siguiente acción', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  const payload = JSON.stringify({
+    status: 'PASS',
+    decision: 'La versión está lista para producción.',
+    recommendation: 'Publicar después de autorización.',
+    benefits: ['Cubre los flujos críticos.'],
+    risks: [{ description: 'Falta probar carga extrema.', mitigation: 'Ejecutar prueba de carga.' }],
+    next_action: 'Solicitar autorización de despliegue.',
+    evidence: ['reports/test.json']
+  });
+  const result = run(cwd, 'output', 'render', '--json', payload);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^\*\*PASS —/u);
+  assert.match(result.stdout, /\*\*Beneficios y riesgos\*\*/u);
+  assert.match(result.stdout, /\| Beneficios \| Riesgos \|/u);
+  assert.match(result.stdout, /\*\*Siguiente acción:\*\*/u);
+});
+
+test('output lint rechaza un resultado sin decisión o evidencia', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  const report = path.join(cwd, 'report.json');
+  fs.writeFileSync(report, JSON.stringify({ status: 'PASS', recommendation: 'Publicar.' }), 'utf8');
+  const result = run(cwd, 'output', 'lint', '--file', report, '--json');
+  assert.notEqual(result.status, 0);
+  const parsed = JSON.parse(result.stdout);
+  assert.equal(parsed.ok, false);
+  assert.match(parsed.errors.join(' '), /decision|evidence/u);
+});
+
+test('test run conserva evidencia y devuelve result.v1', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  const result = run(cwd, 'test', 'run', '--cmd', 'node -e "process.exit(0)"', '--profile', 'fast', '--json-out');
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = JSON.parse(result.stdout);
+  assert.equal(envelope.schema, 'agamenon.result.v1');
+  assert.equal(envelope.status, 'PASS');
+  assert.ok(fs.existsSync(path.join(cwd, envelope.evidence[0].path)));
+});
+
+test('improve feedback separa la instancia del núcleo', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  const payload = JSON.stringify({
+    source: 'pos-demo',
+    scope: 'core',
+    trigger: 'verify-fallido',
+    symptom: 'El reporte quedó ambiguo.',
+    reproduction: 'Ejecutar release check.',
+    expected: 'La decisión debe ser clara.',
+    actual: 'El informe mezcla log y recomendación.',
+    evidence: ['docs/agamenon/logs/test-latest.log']
+  });
+  const result = run(cwd, 'improve', 'feedback', '--json', payload);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /feedback reproducible quedó registrado/u);
+  const feedback = JSON.parse(fs.readFileSync(path.join(cwd, 'docs', 'agamenon', 'logs', 'feedback-latest.json'), 'utf8'));
+  assert.equal(feedback.schema, 'agamenon.feedback.v1');
+  assert.equal(feedback.scope, 'core');
 });
 
 test('next reutiliza la micro-spec activa en vez de duplicarla', () => {

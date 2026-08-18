@@ -1,0 +1,13 @@
+{
+  "schema": "agamenon.result.v1",
+  "profile": "executive",
+  "maxWords": 120,
+  "maxLines": 14,
+  "maxBenefits": 3,
+  "maxRisks": 3,
+  "maxTableRows": 4,
+  "maxTechnicalLines": 3,
+  "allowCode": false,
+  "requireEvidence": true,
+  "executiveFirst": true
+}

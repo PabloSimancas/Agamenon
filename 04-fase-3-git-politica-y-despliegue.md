@@ -9,7 +9,7 @@ Esta fase separa tres decisiones que v3 acoplaba: cierre técnico, Git y desplie
 3. Si la spec pertenece a un loop, reemplazar sólo la cápsula de ese loop; una spec independiente promueve al estado global únicamente decisiones transversales:
 
 ```bash
-node metodo-agamenon/agamenon-cli.js memory set --loop auth --owner agent-auth \
+node agamenon-cli.js memory set --loop auth --owner agent-auth \
   --goal "Objetivo vigente" \
   --next "001-001-002" \
   --produced "Estado que ya existe" \
@@ -24,7 +24,7 @@ En loops `parallel="true"`, cada agente archiva su spec y el coordinador reempla
 4. Archivar de forma idempotente con el mismo owner del claim:
 
 ```bash
-node metodo-agamenon/agamenon-cli.js archive XXX-YYY-ZZZ-spec-nombre.md --owner agent-auth
+node agamenon-cli.js archive XXX-YYY-ZZZ-spec-nombre.md --owner agent-auth
 ```
 
 `archive` actualiza automáticamente el estado derivado del plan padre. No se debe editar manualmente `[x]` en el Master Roadmap ni mantener un segundo checklist en otra carpeta.
@@ -32,7 +32,7 @@ node metodo-agamenon/agamenon-cli.js archive XXX-YYY-ZZZ-spec-nombre.md --owner 
 5. Si se está recorriendo todo el plan:
 
 ```bash
-node metodo-agamenon/agamenon-cli.js plan checkpoint --id XXX-YYY-ZZZ
+node agamenon-cli.js plan checkpoint --id XXX-YYY-ZZZ
 ```
 
 - `CLEAR_REQUIRED`: detenerse; el usuario hace `/clear` o abre sesión nueva.

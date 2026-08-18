@@ -1,0 +1,167 @@
+{
+  ".agamenon/output-policy.json": {
+    "mtime": 1787074652.3046262,
+    "ast_hash": "d024c89d0ea39787e8e190952224c285",
+    "semantic_hash": "d024c89d0ea39787e8e190952224c285"
+  },
+  "agamenon-cli.eval.js": {
+    "mtime": 1787075119.6392043,
+    "ast_hash": "926ae27016a4dedfce1ec9ea600ac646",
+    "semantic_hash": ""
+  },
+  "agamenon-cli.js": {
+    "mtime": 1787076325.8285997,
+    "ast_hash": "c69a479d5cb4b1678dbd8cdf9ce04546",
+    "semantic_hash": ""
+  },
+  "agamenon-cli.test.js": {
+    "mtime": 1787074895.703625,
+    "ast_hash": "6c91e68a4b7e33d47a9faea32a0e5dde",
+    "semantic_hash": ""
+  },
+  "improve.js": {
+    "mtime": 1787074224.0623076,
+    "ast_hash": "b672d8259edbfaa43c8021887e508bc3",
+    "semantic_hash": "b672d8259edbfaa43c8021887e508bc3"
+  },
+  "output.js": {
+    "mtime": 1787073875.799107,
+    "ast_hash": "9699bbf65847c08e08d1beef6320ac94",
+    "semantic_hash": "9699bbf65847c08e08d1beef6320ac94"
+  },
+  "release.js": {
+    "mtime": 1787074861.2648287,
+    "ast_hash": "81100bc7db335608efbe7e6a6f2b1f17",
+    "semantic_hash": ""
+  },
+  "setup.js": {
+    "mtime": 1787076325.8305998,
+    "ast_hash": "fc5a2e21d586f5afe9fda140ef0c4ccc",
+    "semantic_hash": ""
+  },
+  "test-runner.js": {
+    "mtime": 1787074224.0602944,
+    "ast_hash": "180935e28dd21aba05394dfa5e09306a",
+    "semantic_hash": "180935e28dd21aba05394dfa5e09306a"
+  },
+  "package.json": {
+    "mtime": 1787076483.1994584,
+    "ast_hash": "f2e1b823d4b3a4baa53b936e2ce10339",
+    "semantic_hash": ""
+  },
+  "00-init-estructura-de-proyecto.md": {
+    "mtime": 1787076381.5203848,
+    "ast_hash": "2ca8b916f4e12d6c0f7bcec2cf2827cf",
+    "semantic_hash": ""
+  },
+  "01-fase-0-investigacion-y-aprendizaje.md": {
+    "mtime": 1785448645.7614,
+    "ast_hash": "18602b30b02067b20d538d7867d990db",
+    "semantic_hash": ""
+  },
+  "02-fase-1-roadmap-maestro-vivo.md": {
+    "mtime": 1785448645.7624075,
+    "ast_hash": "76ab405863492716093cea318963ced1",
+    "semantic_hash": ""
+  },
+  "03-fase-2-micro-spec-atomica.md": {
+    "mtime": 1787074813.4480627,
+    "ast_hash": "9645cf654ee0c115634edfb04323afd9",
+    "semantic_hash": ""
+  },
+  "04-fase-3-git-politica-y-despliegue.md": {
+    "mtime": 1787074813.4500482,
+    "ast_hash": "9bb61a0940cc8bd9c69e11587b8a8493",
+    "semantic_hash": ""
+  },
+  "05-fase-meta-retroalimentacion-y-autocorreccion.md": {
+    "mtime": 1785897050.7418892,
+    "ast_hash": "da53ed6be56e3ecb60f187ad4f1d8ed2",
+    "semantic_hash": ""
+  },
+  "06-prompts-maestros-de-activacion.md": {
+    "mtime": 1787074813.4545898,
+    "ast_hash": "af4ab46911c4e72985166e0b1dcab68c",
+    "semantic_hash": ""
+  },
+  "07-quick-triggers-y-ahorro-de-tokens.md": {
+    "mtime": 1787074813.4577532,
+    "ast_hash": "d608efd0aa5ca738dee35b614256f1db",
+    "semantic_hash": ""
+  },
+  "08-evidencia-y-diseno-v4.md": {
+    "mtime": 1785448449.8496735,
+    "ast_hash": "7fa5afce5be456795df7d772dfe4dd49",
+    "semantic_hash": ""
+  },
+  "AGAMENON.md": {
+    "mtime": 1787076381.5152342,
+    "ast_hash": "cf08d0f852cd790b6f2c5adfac991d4f",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1787075537.5655706,
+    "ast_hash": "16678783e4a7c93b7597462e5fda94d3",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1787075537.5685713,
+    "ast_hash": "16678783e4a7c93b7597462e5fda94d3",
+    "semantic_hash": ""
+  },
+  "GEMINI.md": {
+    "mtime": 1787075537.5721183,
+    "ast_hash": "16678783e4a7c93b7597462e5fda94d3",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1787076483.2041168,
+    "ast_hash": "293960e0acb6108c15db18f2a4baccb9",
+    "semantic_hash": ""
+  },
+  "plan-template.md": {
+    "mtime": 1785448669.670788,
+    "ast_hash": "fc7ff49ec3530a8f5ebaec0b933ad3da",
+    "semantic_hash": ""
+  },
+  "skill/agamenon/SKILL.md": {
+    "mtime": 1787076381.5173426,
+    "ast_hash": "12ae08553ba18274729db9f5499de980",
+    "semantic_hash": ""
+  },
+  "skill/agamenon/agents/openai.yaml": {
+    "mtime": 1787074618.5130262,
+    "ast_hash": "13279c5ae996e2faf9adf1b44f1d108d",
+    "semantic_hash": ""
+  },
+  "RTK.md": {
+    "mtime": 1787075534.923025,
+    "ast_hash": "6da4fbfa3c70d087fe3a07d5bbeee2cf",
+    "semantic_hash": ""
+  },
+  "package-check.js": {
+    "mtime": 1787076483.2025542,
+    "ast_hash": "1ff1b8ca250d33314f75d4de50a790c5",
+    "semantic_hash": ""
+  },
+  ".github/workflows/ci.yml": {
+    "mtime": 1787076381.5051327,
+    "ast_hash": "a4805c20e8d7d4017274c5c433ea8669",
+    "semantic_hash": ""
+  },
+  ".github/workflows/publish.yml": {
+    "mtime": 1787076381.5076532,
+    "ast_hash": "6dc06414b04d77831058f508efa712be",
+    "semantic_hash": ""
+  },
+  "docs/agamenon/distribution.md": {
+    "mtime": 1787076381.5087018,
+    "ast_hash": "289bdf656e651cd840cf93509ca3e99f",
+    "semantic_hash": ""
+  },
+  "docs/agamenon/feedback-future.md": {
+    "mtime": 1787076381.5107157,
+    "ast_hash": "2d6aa818505d2eed85e5821eefc165b4",
+    "semantic_hash": ""
+  }
+}

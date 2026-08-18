@@ -1,6 +1,18 @@
-# Método Agamenón v4.4
+# Método Agamenon v4.5
 
-Agamenón es un router de trabajo para agentes de programación. Su objetivo no es producir más documentos: es aplicar la **menor ceremonia que reduzca el riesgo neto** y cerrar cada cambio con evidencia ejecutable.
+Agamenon es un router de trabajo para agentes de programación. Su objetivo no es producir más documentos: es aplicar la **menor ceremonia que reduzca el riesgo neto**, comunicar primero la decisión y cerrar cada cambio con evidencia ejecutable.
+
+## Distribución por npm
+
+Agamenon se distribuye como la CLI `agamenon`. La instalación canónica es local al repositorio consumidor para que la versión quede fijada y la configuración se genere en ese repositorio:
+
+```bash
+npm install --save-dev agamenon
+npx --no-install agamenon init
+npx --no-install agamenon setup init --strict
+```
+
+La instalación global (`npm install --global agamenon`) queda disponible como comodidad, pero no sustituye la dependencia local en CI. La guía completa de publicación está en [docs/agamenon/distribution.md](docs/agamenon/distribution.md).
 
 ## El cambio central
 
@@ -11,7 +23,20 @@ La versión anterior aplicaba un flujo único y confiaba en que una regla extens
 3. “Detectar automáticamente” era una expectativa probabilística sin diagnóstico ni prueba de instalación.
 4. El flujo completo añadía coste incluso a cambios triviales y mezclaba cierre técnico con `commit/push`.
 
-v4 instala el mismo kernel breve en `AGENTS.md`, `CLAUDE.md` y `GEMINI.md`, permite comprobarlo con `doctor` y enruta por riesgo.
+v4.5 instala el mismo kernel breve en `AGENTS.md`, `CLAUDE.md` y `GEMINI.md`, configura una política de salida ejecutiva, permite comprobarlo con `doctor` y enruta por riesgo.
+
+## Módulos públicos
+
+Los módulos se pueden ejecutar por separado o encadenar. Todos producen un sobre `agamenon.result.v1`; antes de comunicarlo, `output lint` aplica límites deterministas y `output render` genera la vista ejecutiva.
+
+| Módulo | Función | Gate principal |
+|---|---|---|
+| `setup` | Configura reglas, integraciones RTK/Graphify, política e índice | arnés y grafo disponibles |
+| `spec` | Valida linaje, alcance, ownership y claims | Investigación→Plan→Spec |
+| `test` | Ejecuta una suite y conserva log/evidencia | exit code del comando |
+| `release` | Comprueba gates locales | no publica sin autorización |
+| `improve` | Escanea señales y registra feedback reproducible | feedback.v1 |
+| `output` | Valida y renderiza la comunicación | result.v1 |
 
 ## Jerarquía canónica de artefactos
 
@@ -61,28 +86,43 @@ Overrides inequívocos:
 
 ```bash
 # Instala/actualiza triggers y carpetas mínimas; no crea roadmap
-node metodo-agamenon/agamenon-cli.js init
+node agamenon-cli.js init
+
+# Arnés completo: RTK, Graphify, política de salida y grafo inicial
+node agamenon-cli.js setup init --strict
 
 # Diagnostica carga, capitalización, duplicados y WIP
-node metodo-agamenon/agamenon-cli.js doctor
+node agamenon-cli.js doctor
 
 # Sólo para un proyecto que necesita el flujo completo
-node metodo-agamenon/agamenon-cli.js init --full
+node agamenon-cli.js init --full
 ```
 
 Después de `init`, inicia una sesión nueva del agente: Codex y Gemini construyen su contexto de instrucciones al arrancar o recargar la sesión.
 
 `init` reemplaza un bloque administrado entre marcadores y conserva el resto de cada archivo. Repetirlo con el mismo estado produce los mismos bytes. También migra el bloque XML legado sin duplicarlo.
 
+`init` crea o actualiza `.agamenon/output-policy.json` y `AGAMENON.md`. El índice se consulta bajo demanda; el contrato corto de salida queda en los archivos de agente. `setup init --strict` falla si RTK, Graphify o el grafo inicial no están disponibles.
+
+### Salida ejecutiva obligatoria
+
+La salida comienza por estado, decisión y recomendación; continúa con una tabla breve de beneficios y riesgos; añade justificación técnica sólo si cambia la decisión; y termina con una acción siguiente. El perfil ejecutivo limita palabras, filas y líneas, prohíbe código/logs crudos y conserva el detalle como artefacto.
+
+```bash
+node agamenon-cli.js output policy
+node agamenon-cli.js output lint --file docs/agamenon/logs/test-latest.json
+node agamenon-cli.js output render --file docs/agamenon/logs/test-latest.json
+```
+
 ## Uso operativo
 
 El agente normalmente clasifica con la tabla anterior. Para probar una decisión de forma mecánica:
 
 ```bash
-node metodo-agamenon/agamenon-cli.js route --files 1 --risk low
-node metodo-agamenon/agamenon-cli.js route --files 4
-node metodo-agamenon/agamenon-cli.js route --risk high
-node metodo-agamenon/agamenon-cli.js route --kind review
+node agamenon-cli.js route --files 1 --risk low
+node agamenon-cli.js route --files 4
+node agamenon-cli.js route --risk high
+node agamenon-cli.js route --kind review
 ```
 
 ### Dos topologías de ejecución dentro del Master Roadmap
@@ -104,16 +144,16 @@ Todo agente usa un owner estable:
 
 ```bash
 # Inspeccionar loops
-node metodo-agamenon/agamenon-cli.js loop list
+node agamenon-cli.js loop list
 
 # Selección explícita preferida
-node metodo-agamenon/agamenon-cli.js next --id 001-001-001 --owner agent-auth
+node agamenon-cli.js next --id 001-001-001 --owner agent-auth
 
 # Siguiente elegible dentro de un loop
-node metodo-agamenon/agamenon-cli.js next --loop auth --owner agent-auth
+node agamenon-cli.js next --loop auth --owner agent-auth
 
 # Automático deliberado: prioridad ascendente y luego orden del plan
-node metodo-agamenon/agamenon-cli.js next --auto --owner agent-auth
+node agamenon-cli.js next --auto --owner agent-auth
 ```
 
 `next` sin selector sólo avanza si existe una candidata única. Con varias, las lista y termina con código 2 sin mutar el plan.
@@ -121,8 +161,8 @@ node metodo-agamenon/agamenon-cli.js next --auto --owner agent-auth
 Para reservar antes de crear la spec:
 
 ```bash
-node metodo-agamenon/agamenon-cli.js claim --id 001-001-001 --owner agent-auth
-node metodo-agamenon/agamenon-cli.js release --id 001-001-001 --owner agent-auth
+node agamenon-cli.js claim --id 001-001-001 --owner agent-auth
+node agamenon-cli.js spec claim release --id 001-001-001 --owner agent-auth
 ```
 
 Un owner sólo puede mantener un claim. Un loop secuencial admite un claim; `parallel="true"` permite distintos owners, respetando dependencias y WIP por owner. En un loop paralelo la cápsula se actualiza en la barrera, cuando no queda ningún claim, para evitar *lost updates*. Las escrituras usan `.agamenon.lock` y reemplazo atómico.
@@ -131,16 +171,16 @@ Un owner sólo puede mantener un claim. Un loop secuencial admite un claim; `par
 
 ```bash
 # Carga únicamente la cápsula del loop
-node metodo-agamenon/agamenon-cli.js memory show --loop auth
+node agamenon-cli.js memory show --loop auth
 
 # Reclama una tarea elegible y crea/reutiliza su spec
-node metodo-agamenon/agamenon-cli.js next --loop auth --owner agent-auth
+node agamenon-cli.js next --loop auth --owner agent-auth
 
 # Ejecuta la prueba y limita la salida transferida al contexto
-node metodo-agamenon/agamenon-cli.js filter "npm test"
+node agamenon-cli.js filter "npm test"
 
 # Reemplaza sólo la memoria del loop
-node metodo-agamenon/agamenon-cli.js memory set --loop auth --owner agent-auth \
+node agamenon-cli.js memory set --loop auth --owner agent-auth \
   --goal "Completar autenticación" \
   --next "001-001-002" \
   --produced "AuthService ya emite access tokens" \
@@ -150,7 +190,13 @@ node metodo-agamenon/agamenon-cli.js memory set --loop auth --owner agent-auth \
   --verify "npm test -- auth"
 
 # Sólo después de Verify verde
-node metodo-agamenon/agamenon-cli.js archive 001-001-001-spec-login.md --owner agent-auth
+node agamenon-cli.js archive 001-001-001-spec-login.md --owner agent-auth
+
+# Flujo modular operativo
+node agamenon-cli.js spec doctor
+node agamenon-cli.js test run --cmd "npm test" --profile balanced
+node agamenon-cli.js improve scan
+node agamenon-cli.js release check --cmd "npm test"
 ```
 
 `memory set` conserva intactas las demás cápsulas y secciones. No guarda fechas, transcripciones ni logs; Git ya proporciona historial. `archive` valida ownership, nunca sobrescribe conflictos y puede repetirse si la spec ya estaba archivada.
@@ -162,13 +208,13 @@ El runner termina cada unidad antes de avanzar: un loop completo cuenta como una
 ### Política hard: aislamiento real asistido
 
 ```bash
-node metodo-agamenon/agamenon-cli.js plan configure \
+node agamenon-cli.js plan configure \
   --mode hard --boundary loop --owner runner-main
 
-node metodo-agamenon/agamenon-cli.js plan next
+node agamenon-cli.js plan next
 # plan apply --id <feature> --owner <agente> --json
 # implementar → Verify → memory set → archive
-node metodo-agamenon/agamenon-cli.js plan checkpoint --id 001-001-001
+node agamenon-cli.js plan checkpoint --id 001-001-001
 ```
 
 `plan apply` emite un paquete determinista con la investigación, el plan, la spec activa, el alcance, las dependencias y las condiciones de parada. Guía la implementación; no ejecuta código ni sustituye al agente.
@@ -178,14 +224,14 @@ En `boundary=spec`, cada spec devuelve `CLEAR_REQUIRED`. En `boundary=loop`, las
 Al recibirlo, el agente se detiene. El usuario ejecuta `/clear` o abre otra sesión y reanuda con:
 
 ```bash
-node metodo-agamenon/agamenon-cli.js plan status
-node metodo-agamenon/agamenon-cli.js plan next
+node agamenon-cli.js plan status
+node agamenon-cli.js plan next
 ```
 
 ### Política soft: ejecución continua en la misma sesión
 
 ```bash
-node metodo-agamenon/agamenon-cli.js plan configure \
+node agamenon-cli.js plan configure \
   --mode soft --boundary spec --owner runner-main
 ```
 
@@ -210,6 +256,10 @@ Con `boundary=loop`, conserva continuidad dentro del loop y emite `SOFT_RESET` a
 - si continúa el mismo loop, su cápsula declara exactamente la siguiente spec.
 
 `plan validate` comprueba el linaje Investigación→Plan→Spec sin requerir un runner configurado. `doctor` además comprueba el estado derivado del plan cada vez que un claim, release o archive modifica el roadmap.
+
+## Feedback remoto futuro
+
+La captura local de feedback ya existe como `agamenon.feedback.v1`. El envío a un Hub y la API remota están deliberadamente documentados, pero no implementados; sus límites y criterios de activación están en [docs/agamenon/feedback-future.md](docs/agamenon/feedback-future.md).
 
 Transiciones posibles:
 
@@ -255,7 +305,7 @@ La fundamentación, sus límites y los flujos comparados están en [08-evidencia
 ## Verificación del propio método
 
 ```bash
-node --test metodo-agamenon/agamenon-cli.test.js
-node --test metodo-agamenon/agamenon-cli.eval.js
-node metodo-agamenon/agamenon-cli.js doctor
+node --test 30_agamenon/agamenon-cli.test.js
+node --test 30_agamenon/agamenon-cli.eval.js
+node agamenon-cli.js doctor
 ```

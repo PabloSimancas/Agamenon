@@ -1,0 +1,51 @@
+# Distribución y despliegue de Agamenon
+
+## Decisión
+
+Agamenon se distribuye como paquete npm y conserva GitHub como fuente de verdad. El paquete contiene la CLI y la skill; cada proyecto instala una versión concreta y ejecuta `setup init` para crear su arnés local.
+
+La publicación externa no ocurre desde la CLI. `release check` valida gates locales; el workflow de GitHub publica únicamente cuando existe un tag SemVer autorizado.
+
+## Instalación canónica por repositorio
+
+Desde el repositorio que usará Agamenon:
+
+```bash
+npm install --save-dev agamenon
+npx --no-install agamenon init
+npx --no-install agamenon setup init --strict
+npx --no-install agamenon setup doctor --json
+```
+
+La dependencia y su versión quedan registradas en `package.json` y `package-lock.json`. Los artefactos de trabajo —`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `AGAMENON.md`, `RTK.md`, `.agamenon/` y `graphify-out/`— pertenecen al repositorio consumidor, no al paquete npm.
+
+## Instalación global opcional
+
+```bash
+npm install --global agamenon
+agamenon setup doctor --json
+```
+
+La instalación global sirve para comodidad o bootstrap. No debe ser la autoridad de CI porque puede desalinearse de la versión fijada por cada repositorio.
+
+## Publicación
+
+1. Ejecutar localmente `npm test`, `npm run eval` y `npm run package:check`.
+2. Revisar el resultado de `npm pack --dry-run`.
+3. Actualizar la versión siguiendo SemVer.
+4. Crear un tag igual a la versión: `v4.5.1`.
+5. GitHub Actions repite las validaciones.
+6. Sólo si todo pasa, publica en npm mediante Trusted Publishing/OIDC.
+
+El workflow no usa un token npm permanente. La configuración de Trusted Publishing debe autorizar el repositorio y workflow en npm antes del primer tag.
+
+## Configuración externa pendiente
+
+El repositorio previsto es `PabloSimancas/Agamenon` y los campos `repository`, `bugs` y `homepage` ya apuntan a él. Antes del primer tag hay que crear ese repositorio y configurar Trusted Publishing en npm para el workflow de GitHub.
+
+## Límites
+
+- No usar `postinstall` para modificar proyectos silenciosamente.
+- No incluir logs, grafos, secretos, rutas locales ni feedback de instancias en el paquete.
+- No publicar desde una máquina de desarrollo como flujo normal.
+- No crear ni actualizar un contenedor para la CLI; GHCR queda reservado para un futuro `Agamenon Hub` desplegable.

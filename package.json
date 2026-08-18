@@ -1,0 +1,48 @@
+{
+  "name": "agamenon",
+  "version": "4.5.0",
+  "private": false,
+  "description": "Arnés determinista de desarrollo, pruebas, mejora y release con salida ejecutiva.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PabloSimancas/Agamenon.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PabloSimancas/Agamenon/issues"
+  },
+  "homepage": "https://github.com/PabloSimancas/Agamenon#readme",
+  "bin": {
+    "agamenon": "./agamenon-cli.js"
+  },
+  "files": [
+    "agamenon-cli.js",
+    "output.js",
+    "setup.js",
+    "test-runner.js",
+    "improve.js",
+    "release.js",
+    "package-check.js",
+    "plan-template.md",
+    "00-init-estructura-de-proyecto.md",
+    "01-fase-0-investigacion-y-aprendizaje.md",
+    "02-fase-1-roadmap-maestro-vivo.md",
+    "README.md",
+    "docs/agamenon/distribution.md",
+    "docs/agamenon/feedback-future.md",
+    "skill"
+  ],
+  "scripts": {
+    "test": "node --test agamenon-cli.test.js",
+    "eval": "node --test agamenon-cli.eval.js",
+    "doctor": "node agamenon-cli.js doctor --json",
+    "setup": "node agamenon-cli.js setup doctor --json",
+    "package:check": "node package-check.js",
+    "prepublishOnly": "npm test && npm run eval && npm run package:check"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
