@@ -1,16 +1,16 @@
 # Graph Report - Agamenon  (2026-08-18)
 
 ## Corpus Check
-- 31 files · ~25,386 words
+- 31 files · ~25,390 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 387 nodes · 603 edges · 33 communities (29 shown, 4 thin omitted)
+- 388 nodes · 606 edges · 33 communities (29 shown, 4 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 30 edges (avg confidence: 0.5)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `068653dd`
+- Built from commit: `2142779f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -108,7 +108,7 @@ Nodes (7): assert, cli, fs, os, path, { spawnSync }, test
 
 ### Community 7 - "setup.js"
 Cohesion: 0.16
-Nodes (19): agentAudit(), auditProject(), commandExists(), detectProjectProfile(), fs, inspectProject(), installTool(), migrateAgents() (+11 more)
+Nodes (20): agentAudit(), auditProject(), commandExists(), detectProjectProfile(), escapeRegex(), fs, inspectProject(), installTool() (+12 more)
 
 ### Community 8 - "package.json"
 Cohesion: 0.08
@@ -205,7 +205,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `files` connect `files` to `package.json`?**
   _High betweenness centrality (0.044) - this node is a cross-community bridge._
 - **Why does `Método Agamenon v4.6` connect `Método Agamenon v4.6` to `Base de evidencia y diseño de Agamenón v4`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
 - **What connects `assert`, `fs`, `os` to the rest of the system?**
   _187 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `agamenon-cli.js` be split into smaller, more focused modules?**

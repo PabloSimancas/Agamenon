@@ -125,16 +125,16 @@ ${profile.stack.map((item) => `- ${item}`).join('\n')}
 ${PROFILE_END}`;
 }
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
 function upsertProjectProfile(filePath, rootDir) {
   let content = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '';
   const block = projectProfileBlock(rootDir);
-  const start = content.indexOf(PROFILE_START);
-  const end = content.indexOf(PROFILE_END);
-  if (start !== -1 && end > start) {
-    content = `${content.slice(0, start).trimEnd()}\n\n${block}${content.slice(end + PROFILE_END.length)}`.trim();
-  } else {
-    content = `${content.trimEnd()}${content.trimEnd() ? '\n\n' : ''}${block}`.trim();
-  }
+  const managed = new RegExp(`${escapeRegex(PROFILE_START)}[\\s\\S]*?${escapeRegex(PROFILE_END)}`, 'gu');
+  content = content.replace(managed, '').replaceAll(PROFILE_START, '').replaceAll(PROFILE_END, '').trimEnd();
+  content = `${content}${content ? '\n\n' : ''}${block}`.trim();
   fs.writeFileSync(filePath, `${content}\n`, 'utf8');
 }
 
@@ -142,12 +142,13 @@ function agentAudit(rootDir) {
   return ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'].map((wantedName) => {
     const filePath = path.join(rootDir, wantedName);
     const content = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '';
+    const profiles = (content.match(new RegExp(escapeRegex(PROFILE_START), 'gu')) || []).length;
     return {
       file: wantedName,
       exists: Boolean(content),
       router: content.includes('<!-- AGAMENON:START -->') && content.includes('<!-- AGAMENON:END -->'),
-      profile: content.includes(PROFILE_START) && content.includes(PROFILE_END),
-      ok: Boolean(content) && content.includes('<!-- AGAMENON:START -->') && content.includes('<!-- AGAMENON:END -->') && content.includes(PROFILE_START) && content.includes(PROFILE_END)
+      profile: profiles === 1 && content.includes(PROFILE_END),
+      ok: Boolean(content) && content.includes('<!-- AGAMENON:START -->') && content.includes('<!-- AGAMENON:END -->') && profiles === 1 && content.includes(PROFILE_END)
     };
   });
 }
