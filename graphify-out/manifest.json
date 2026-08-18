@@ -35,8 +35,8 @@
     "semantic_hash": ""
   },
   "setup.js": {
-    "mtime": 1787076325.8305998,
-    "ast_hash": "fc5a2e21d586f5afe9fda140ef0c4ccc",
+    "mtime": 1787077645.0759072,
+    "ast_hash": "fdef03923e270dd4903c916d09c2031f",
     "semantic_hash": ""
   },
   "test-runner.js": {
@@ -45,8 +45,8 @@
     "semantic_hash": "180935e28dd21aba05394dfa5e09306a"
   },
   "package.json": {
-    "mtime": 1787076483.1994584,
-    "ast_hash": "f2e1b823d4b3a4baa53b936e2ce10339",
+    "mtime": 1787077645.0779202,
+    "ast_hash": "643175a628e9d7067d5baa92dad0b671",
     "semantic_hash": ""
   },
   "00-init-estructura-de-proyecto.md": {
@@ -140,8 +140,8 @@
     "semantic_hash": ""
   },
   "package-check.js": {
-    "mtime": 1787076483.2025542,
-    "ast_hash": "1ff1b8ca250d33314f75d4de50a790c5",
+    "mtime": 1787076530.5463574,
+    "ast_hash": "7e43035e3e3631c14e3a7c4133ce0141",
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
@@ -150,13 +150,13 @@
     "semantic_hash": ""
   },
   ".github/workflows/publish.yml": {
-    "mtime": 1787076381.5076532,
-    "ast_hash": "6dc06414b04d77831058f508efa712be",
+    "mtime": 1787076530.550378,
+    "ast_hash": "c40173d76f9d2831665f5c78903c3b5b",
     "semantic_hash": ""
   },
   "docs/agamenon/distribution.md": {
-    "mtime": 1787076381.5087018,
-    "ast_hash": "289bdf656e651cd840cf93509ca3e99f",
+    "mtime": 1787076829.41618,
+    "ast_hash": "64c4374fafede060504bdab43cf84513",
     "semantic_hash": ""
   },
   "docs/agamenon/feedback-future.md": {

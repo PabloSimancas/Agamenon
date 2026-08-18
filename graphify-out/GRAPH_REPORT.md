@@ -1,16 +1,16 @@
 # Graph Report - Agamenon  (2026-08-18)
 
 ## Corpus Check
-- 30 files · ~23,111 words
+- 30 files · ~23,213 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 356 nodes · 557 edges · 27 communities (23 shown, 4 thin omitted)
+- 363 nodes · 564 edges · 28 communities (24 shown, 4 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.5)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0c7d2967`
+- Built from commit: `e6bc44ad`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,7 +23,7 @@
 - 4. Inventario Vivo de Micro-Features FDD (Nivel 3 - ÍNDICE VIVO)
 - agamenon-cli.test.js
 - setup.js
-- files
+- package.json
 - test-runner.js
 - improve.js
 - Fase 0: Investigación, Glosario y Viabilidad Técnica
@@ -39,9 +39,10 @@
 - AGENTS.md
 - CLAUDE.md
 - GEMINI.md
-- resolveItemLineage
+- files
 - RTK.md
 - package-check.js
+- commandMemory
 
 ## God Nodes (most connected - your core abstractions)
 1. `commandPlan()` - 23 edges
@@ -56,17 +57,17 @@
 10. `updatePlanStatus()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `createOrReuseSpec()` --calls--> `atomicWrite()`  [EXTRACTED]
-  agamenon-cli.js → agamenon-cli.js  _Bridges community 0 → community 24_
+- `commandMemory()` --calls--> `atomicWrite()`  [EXTRACTED]
+  agamenon-cli.js → agamenon-cli.js  _Bridges community 0 → community 27_
 
 ## Import Cycles
 - None detected.
 
-## Communities (27 total, 4 thin omitted)
+## Communities (28 total, 4 thin omitted)
 
 ### Community 0 - "agamenon-cli.js"
 Cohesion: 0.07
-Nodes (84): acquireLock(), AGENT_FILES, archiveDir, args, atomicWrite(), buildApplyPacket(), bullets(), canonicalizeCase() (+76 more)
+Nodes (87): acquireLock(), AGENT_FILES, archiveDir, args, atomicWrite(), buildApplyPacket(), canonicalizeCase(), claimInContent() (+79 more)
 
 ### Community 1 - "output.js"
 Cohesion: 0.12
@@ -74,7 +75,7 @@ Nodes (22): cleanText(), containsRawTechnical(), DEFAULT_POLICY, ensurePolicy(),
 
 ### Community 2 - "Base de evidencia y diseño de Agamenón v4"
 Cohesion: 0.07
-Nodes (24): Base de evidencia y diseño de Agamenón v4, Conclusión, Contrato operativo de v4.4, Decisión mínima, Estado de las afirmaciones, Evidencia científica y empírica primaria, Evidencia sobre SDD y flujos observados, Extensión v4.1: loops y concurrencia (+16 more)
+Nodes (25): Base de evidencia y diseño de Agamenón v4, Conclusión, Contrato operativo de v4.4, Decisión mínima, Estado de las afirmaciones, Evidencia científica y empírica primaria, Evidencia sobre SDD y flujos observados, Extensión v4.1: loops y concurrencia (+17 more)
 
 ### Community 3 - "agamenon-cli.eval.js"
 Cohesion: 0.18
@@ -96,9 +97,9 @@ Nodes (7): assert, cli, fs, os, path, { spawnSync }, test
 Cohesion: 0.27
 Nodes (10): commandExists(), fs, inspectProject(), output, path, runQuiet(), setupProject(), { spawnSync } (+2 more)
 
-### Community 8 - "files"
-Cohesion: 0.06
-Nodes (33): bin, agamenon, description, engines, node, files, name, private (+25 more)
+### Community 8 - "package.json"
+Cohesion: 0.08
+Nodes (23): bin, agamenon, bugs, url, description, engines, node, homepage (+15 more)
 
 ### Community 9 - "test-runner.js"
 Cohesion: 0.33
@@ -148,33 +149,37 @@ Nodes (4): Comandos, Defaults ligeros, Operación ligera y presupuesto de contex
 Cohesion: 0.50
 Nodes (3): Agamenon, Contrato de salida, Orden de uso
 
-### Community 24 - "resolveItemLineage"
-Cohesion: 0.24
-Nodes (13): createOrReuseSpec(), findActiveSpec(), findInvestigationFile(), findPlanFile(), listArtifacts(), parseArtifactMarker(), parseInvestigationArtifact(), parsePlanArtifact() (+5 more)
+### Community 24 - "files"
+Cohesion: 0.12
+Nodes (16): files, 00-init-estructura-de-proyecto.md, 01-fase-0-investigacion-y-aprendizaje.md, 02-fase-1-roadmap-maestro-vivo.md, agamenon-cli.js, docs/agamenon/distribution.md, docs/agamenon/feedback-future.md, improve.js (+8 more)
 
 ### Community 26 - "package-check.js"
 Cohesion: 0.25
 Nodes (7): errors, fs, packageJson, packed, path, requiredFiles, { spawnSync }
 
+### Community 27 - "commandMemory"
+Cohesion: 0.24
+Nodes (10): bullets(), commandMemory(), memoryInput(), memoryMarkers(), memoryNextValue(), normalizeMemory(), oneLine(), options() (+2 more)
+
 ## Knowledge Gaps
-- **176 isolated node(s):** `assert`, `fs`, `os`, `path`, `{ spawn, spawnSync }` (+171 more)
+- **181 isolated node(s):** `assert`, `fs`, `os`, `path`, `{ spawn, spawnSync }` (+176 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
+- **Why does `files` connect `files` to `package.json`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **Why does `Método Agamenon v4.5` connect `Método Agamenon v4.5` to `Base de evidencia y diseño de Agamenón v4`?**
   _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **What connects `assert`, `fs`, `os` to the rest of the system?**
-  _176 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _181 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `agamenon-cli.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06511627906976744 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06562819203268641 - nodes in this community are weakly interconnected._
 - **Should `output.js` be split into smaller, more focused modules?**
   _Cohesion score 0.1225071225071225 - nodes in this community are weakly interconnected._
 - **Should `Base de evidencia y diseño de Agamenón v4` be split into smaller, more focused modules?**
-  _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06896551724137931 - nodes in this community are weakly interconnected._
 - **Should `Método Agamenon v4.5` be split into smaller, more focused modules?**
   _Cohesion score 0.1 - nodes in this community are weakly interconnected._
-- **Should `4. Inventario Vivo de Micro-Features FDD (Nivel 3 - ÍNDICE VIVO)` be split into smaller, more focused modules?**
-  _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._
