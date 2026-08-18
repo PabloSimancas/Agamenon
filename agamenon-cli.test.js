@@ -48,6 +48,8 @@ test('init instala los tres triggers y es idempotente', () => {
     assert.match(current, /agamenon\.result\.v1/u);
     assert.match(current, /Master Roadmap is marked done/u);
     assert.match(current, /plan checkpoint --id <feature>/u);
+    assert.match(current, /## Stack/u);
+    assert.match(current, /Reglas y herramientas obligatorias/u);
   }
   assert.match(snapshot.get('GEMINI.md'), /Regla existente/);
   assert.doesNotMatch(snapshot.get('GEMINI.md'), /regla vieja/);
@@ -227,6 +229,48 @@ test('doctor detecta instalación sana', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).ok, true);
   assert.equal(JSON.parse(result.stdout).state, 'not-configured');
+});
+
+test('setup audit planifica la migración y legacy apply deja doctor verde', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init').status, 0);
+  const docs = path.join(cwd, 'docs', 'agamenon');
+  const legacyResearch = path.join(docs, 'research', 'AGM-RSH-001-001-inventory.md');
+  const legacyPlan = path.join(docs, 'plans', 'AGM-PLAN-001-001-vps-migration.md');
+  const legacySpec = path.join(docs, 'archive', 'specs', 'AGM-SPEC-001-001-001-approve-inventory.md');
+  const legacyRoadmap = path.join(docs, 'AGM-PLAN-000-000-master-roadmap.md');
+  fs.mkdirSync(path.dirname(legacyResearch), { recursive: true });
+  fs.mkdirSync(path.dirname(legacyPlan), { recursive: true });
+  fs.mkdirSync(path.dirname(legacySpec), { recursive: true });
+  fs.writeFileSync(legacyResearch, '# Investigación\n\n<!-- AGAMENON:RSH {"id":"001-001","title":"Inventory"} -->\n', 'utf8');
+  fs.writeFileSync(legacyPlan, '# Plan\n\n<!-- AGAMENON:PLAN {"id":"001-001","investigation":"001-001","title":"Migration"} -->\n', 'utf8');
+  fs.writeFileSync(legacySpec, '# Spec archivada\n', 'utf8');
+  fs.writeFileSync(legacyRoadmap, `# Roadmap\n\n<!-- AGAMENON:MEMORY:START -->\n<!-- AGAMENON:MEMORY:END -->\n\n- [x] **Feature 001-001-001:** aprobar inventario <!-- AGAMENON:ITEM {"loop":null,"priority":10,"deps":[],"owner":null,"research":"001-001","plan":"001-001"} --> ([spec archivada](archive/specs/AGM-SPEC-001-001-001-approve-inventory.md))\n`, 'utf8');
+
+  const audit = run(cwd, 'setup', 'audit', '--json');
+  assert.notEqual(audit.status, 0);
+  const auditJson = JSON.parse(audit.stdout);
+  assert.equal(auditJson.schema, 'agamenon.audit.v1');
+  assert.match(auditJson.nextActions.join(' '), /setup migrate --legacy --apply/u);
+
+  const dryRun = run(cwd, 'setup', 'migrate', '--legacy', '--json');
+  assert.equal(dryRun.status, 0, dryRun.stderr);
+  assert.equal(JSON.parse(dryRun.stdout).apply, false);
+  assert.ok(fs.existsSync(legacyResearch));
+
+  const applied = run(cwd, 'setup', 'migrate', '--legacy', '--apply', '--json');
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.ok(fs.existsSync(path.join(docs, '001-investigacion-inventory.md')));
+  assert.ok(fs.existsSync(path.join(docs, '001-001-plan-vps-migration.md')));
+  assert.ok(fs.existsSync(path.join(docs, '01-roadmap-maestro.md')));
+  assert.ok(fs.existsSync(path.join(docs, 'archive', '001-001-001-spec-approve-inventory.md')));
+  assert.equal(fs.existsSync(path.join(docs, 'research')), false);
+  assert.equal(fs.existsSync(path.join(docs, 'plans')), false);
+  assert.equal(fs.existsSync(path.join(docs, 'archive', 'specs')), false);
+
+  const doctor = run(cwd, 'doctor', '--json');
+  assert.equal(doctor.status, 0, doctor.stderr);
+  assert.equal(JSON.parse(doctor.stdout).ok, true);
 });
 
 test('FULL crea planes concretos y validate comprueba Investigación→Plan→Spec', () => {

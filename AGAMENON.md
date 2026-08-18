@@ -6,11 +6,12 @@ Agamenon es el arnés operativo del proyecto. Este índice se consulta bajo dema
 ## Orden de uso
 
 1. setup: instala y diagnostica el arnés.
-2. spec: fija alcance, contexto y criterios de aceptación.
-3. test: ejecuta perfiles de prueba y conserva evidencia.
-4. release: comprueba gates antes de publicar.
-5. improve: registra fricción y propone cambios al núcleo.
-6. output: valida y renderiza la comunicación ejecutiva.
+2. setup audit/migrate: audita y migra agentes o topología sólo con acción explícita.
+3. spec: fija alcance, contexto y criterios de aceptación.
+4. test: ejecuta perfiles de prueba y conserva evidencia.
+5. release: comprueba gates antes de publicar.
+6. improve: registra fricción y propone cambios al núcleo.
+7. output: valida y renderiza la comunicación ejecutiva.
 
 ## Contrato de salida
 

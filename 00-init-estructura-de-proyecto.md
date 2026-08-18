@@ -11,11 +11,15 @@ npm install --save-dev agamenon
 # Kernel y carpetas mínimas
 npx --no-install agamenon init
 
-# Arnés completo: RTK, Graphify, política de salida y grafo inicial
+# Arnés completo: instala/verifica RTK, Graphify, política, perfil y grafo inicial
 npx --no-install agamenon setup init --strict
 
-# Investigación y roadmap para FULL
-npx --no-install agamenon init --full
+# Auditoría de sólo lectura
+npx --no-install agamenon setup audit --json
+
+# Migración de documentos existentes: revisar primero y aplicar después
+npx --no-install agamenon setup migrate --legacy --json
+npx --no-install agamenon setup migrate --legacy --apply
 
 # Comprobación
 npx --no-install agamenon doctor
@@ -24,7 +28,7 @@ npx --no-install agamenon doctor
 npx --no-install agamenon plan configure --mode hard --boundary loop --owner runner-main
 ```
 
-`init` conserva contenido ajeno en `AGENTS.md`, `CLAUDE.md` y `GEMINI.md`; reemplaza sólo el bloque administrado. Repetirlo no debe duplicar reglas ni artefactos. Después de cambiar instrucciones hay que iniciar o recargar la sesión del agente.
+`init` conserva contenido ajeno en `AGENTS.md`, `CLAUDE.md` y `GEMINI.md`; actualiza sólo bloques administrados de router y perfil. Repetirlo no debe duplicar reglas ni artefactos. La migración de investigación/planes/specs es separada y exige `--apply`. Después de cambiar instrucciones hay que iniciar o recargar la sesión del agente.
 
 ## Estructura FULL
 

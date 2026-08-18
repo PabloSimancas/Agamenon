@@ -2,7 +2,7 @@
 
 ## Decisión
 
-Agamenon se distribuye como paquete npm y conserva GitHub como fuente de verdad. El paquete contiene la CLI y la skill; cada proyecto instala una versión concreta y ejecuta `setup init` para crear su arnés local.
+Agamenon se distribuye como paquete npm y conserva GitHub como fuente de verdad. Mientras npm no esté habilitado, cada proyecto puede fijar un tarball HTTPS de un commit GitHub; en ambos casos la dependencia queda local al repositorio consumidor.
 
 La publicación externa no ocurre desde la CLI. `release check` valida gates locales; el workflow de GitHub publica únicamente cuando existe un tag SemVer autorizado.
 
@@ -14,10 +14,14 @@ Desde el repositorio que usará Agamenon:
 npm install --save-dev agamenon
 npx --no-install agamenon init
 npx --no-install agamenon setup init --strict
+npx --no-install agamenon setup audit --json
+npx --no-install agamenon setup migrate --legacy --json
 npx --no-install agamenon setup doctor --json
 ```
 
 La dependencia y su versión quedan registradas en `package.json` y `package-lock.json`. Los artefactos de trabajo —`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `AGAMENON.md`, `RTK.md`, `.agamenon/` y `graphify-out/`— pertenecen al repositorio consumidor, no al paquete npm.
+
+Para probar una revisión de GitHub sin npm remoto, instala un tarball HTTPS fijado a un commit: `npm install --save-dev https://github.com/PabloSimancas/Agamenon/archive/<commit>.tar.gz`. El commit debe quedar registrado en `package-lock.json`.
 
 ## Instalación global opcional
 
@@ -33,7 +37,7 @@ La instalación global sirve para comodidad o bootstrap. No debe ser la autorida
 1. Ejecutar localmente `npm test`, `npm run eval` y `npm run package:check`.
 2. Revisar el resultado de `npm pack --dry-run`.
 3. Actualizar la versión siguiendo SemVer.
-4. Crear un tag igual a la versión: `v4.5.1`.
+4. Crear un tag igual a la versión: `v4.6.0`.
 5. GitHub Actions repite las validaciones.
 6. Sólo si todo pasa, publica en npm mediante Trusted Publishing/OIDC.
 

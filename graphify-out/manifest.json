@@ -10,13 +10,13 @@
     "semantic_hash": ""
   },
   "agamenon-cli.js": {
-    "mtime": 1787076325.8285997,
-    "ast_hash": "c69a479d5cb4b1678dbd8cdf9ce04546",
+    "mtime": 1787078764.4166756,
+    "ast_hash": "f9b75abcd84afdcda38b9d26143b63a6",
     "semantic_hash": ""
   },
   "agamenon-cli.test.js": {
-    "mtime": 1787074895.703625,
-    "ast_hash": "6c91e68a4b7e33d47a9faea32a0e5dde",
+    "mtime": 1787078825.9366698,
+    "ast_hash": "78f91fbd6663b4ec94f6dff9d6da6ca1",
     "semantic_hash": ""
   },
   "improve.js": {
@@ -35,8 +35,8 @@
     "semantic_hash": ""
   },
   "setup.js": {
-    "mtime": 1787077645.0759072,
-    "ast_hash": "fdef03923e270dd4903c916d09c2031f",
+    "mtime": 1787079130.778658,
+    "ast_hash": "fe5916c969458e8cd98e71a9409cd001",
     "semantic_hash": ""
   },
   "test-runner.js": {
@@ -45,13 +45,13 @@
     "semantic_hash": "180935e28dd21aba05394dfa5e09306a"
   },
   "package.json": {
-    "mtime": 1787077645.0779202,
-    "ast_hash": "643175a628e9d7067d5baa92dad0b671",
+    "mtime": 1787078767.8823218,
+    "ast_hash": "d1a7893fa2cdc85220244c660da664f1",
     "semantic_hash": ""
   },
   "00-init-estructura-de-proyecto.md": {
-    "mtime": 1787076381.5203848,
-    "ast_hash": "2ca8b916f4e12d6c0f7bcec2cf2827cf",
+    "mtime": 1787079130.8589525,
+    "ast_hash": "754477c284e06af01221a783ece77072",
     "semantic_hash": ""
   },
   "01-fase-0-investigacion-y-aprendizaje.md": {
@@ -95,8 +95,8 @@
     "semantic_hash": ""
   },
   "AGAMENON.md": {
-    "mtime": 1787076381.5152342,
-    "ast_hash": "cf08d0f852cd790b6f2c5adfac991d4f",
+    "mtime": 1787079188.9533536,
+    "ast_hash": "37ed038e41def7b86411006f0d4116df",
     "semantic_hash": ""
   },
   "AGENTS.md": {
@@ -115,8 +115,8 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1787076483.2041168,
-    "ast_hash": "293960e0acb6108c15db18f2a4baccb9",
+    "mtime": 1787079130.8195376,
+    "ast_hash": "98515238a672ce4f00f4aecb76fefe03",
     "semantic_hash": ""
   },
   "plan-template.md": {
@@ -125,8 +125,8 @@
     "semantic_hash": ""
   },
   "skill/agamenon/SKILL.md": {
-    "mtime": 1787076381.5173426,
-    "ast_hash": "12ae08553ba18274729db9f5499de980",
+    "mtime": 1787079130.8971744,
+    "ast_hash": "9d45b67ec691b43f70c8c41d6f47c683",
     "semantic_hash": ""
   },
   "skill/agamenon/agents/openai.yaml": {
@@ -155,13 +155,18 @@
     "semantic_hash": ""
   },
   "docs/agamenon/distribution.md": {
-    "mtime": 1787076829.41618,
-    "ast_hash": "64c4374fafede060504bdab43cf84513",
+    "mtime": 1787079164.9925194,
+    "ast_hash": "0e835581f826346ed58a62817f4db429",
     "semantic_hash": ""
   },
   "docs/agamenon/feedback-future.md": {
     "mtime": 1787076381.5107157,
     "ast_hash": "2d6aa818505d2eed85e5821eefc165b4",
+    "semantic_hash": ""
+  },
+  "migration.js": {
+    "mtime": 1787078868.7734594,
+    "ast_hash": "a3256b56bffd19375a438fdce896ac2f",
     "semantic_hash": ""
   }
 }

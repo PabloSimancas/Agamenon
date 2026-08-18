@@ -28,15 +28,16 @@ Usar `output render` para la respuesta. Mantener código, trazas, logs y detalle
 
 ## Flujo
 
-1. Identificar el proyecto y ejecutar `setup doctor --json`. Si el arnés está incompleto, ejecutar `setup init --strict` y detenerse si falla.
-2. Para cambios de alcance incierto, usar `spec doctor`, `spec next` o el plan existente antes de editar.
-3. Ejecutar la prueba más estrecha que pueda falsar el cambio. Para una suite explícita:
+1. Identificar el proyecto y ejecutar `setup audit --json`. Si el arnés está incompleto, ejecutar `setup init --strict` y detenerse si falla.
+2. Si la auditoría reporta documentos legacy, leer el plan de `setup migrate --legacy --json`; aplicar sólo después de confirmar que no hay conflictos. `setup migrate --agents --apply` es la reparación segura del perfil de agentes.
+3. Para cambios de alcance incierto, usar `spec doctor`, `spec next` o el plan existente antes de editar.
+4. Ejecutar la prueba más estrecha que pueda falsar el cambio. Para una suite explícita:
 
    `node agamenon-cli.js test run --cmd "<comando>" --profile fast|balanced|full`
 
-4. Registrar fricción reproducible con `improve feedback` y distinguir `scope: instance` de `scope: core`. No convertir un caso aislado en una regla global sin evidencia.
-5. Antes de release, ejecutar `release check --cmd "<suite>"`. Un PASS solo habilita solicitar autorización; nunca publica por sí mismo.
-6. Renderizar el resultado final:
+5. Registrar fricción reproducible con `improve feedback` y distinguir `scope: instance` de `scope: core`. No convertir un caso aislado en una regla global sin evidencia.
+6. Antes de release, ejecutar `release check --cmd "<suite>"`. Un PASS solo habilita solicitar autorización; nunca publica por sí mismo.
+7. Renderizar el resultado final:
 
    `node agamenon-cli.js output render --file <resultado.json>`
 

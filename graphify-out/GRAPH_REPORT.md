@@ -1,16 +1,16 @@
 # Graph Report - Agamenon  (2026-08-18)
 
 ## Corpus Check
-- 30 files · ~23,213 words
+- 31 files · ~25,386 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 363 nodes · 564 edges · 28 communities (24 shown, 4 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.5)
+- 387 nodes · 603 edges · 33 communities (29 shown, 4 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 30 edges (avg confidence: 0.5)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e6bc44ad`
+- Built from commit: `068653dd`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,7 +19,7 @@
 - output.js
 - Base de evidencia y diseño de Agamenón v4
 - agamenon-cli.eval.js
-- Método Agamenon v4.5
+- Método Agamenon v4.6
 - 4. Inventario Vivo de Micro-Features FDD (Nivel 3 - ÍNDICE VIVO)
 - agamenon-cli.test.js
 - setup.js
@@ -43,31 +43,44 @@
 - RTK.md
 - package-check.js
 - commandMemory
+- commandPlan
+- resolveItemLineage
+- migration.js
+- atomicWrite
+- hasFlag
 
 ## God Nodes (most connected - your core abstractions)
 1. `commandPlan()` - 23 edges
 2. `parseItems()` - 19 edges
 3. `commandNext()` - 18 edges
-4. `files` - 16 edges
+4. `files` - 17 edges
 5. `hasFlag()` - 15 edges
 6. `option()` - 13 edges
 7. `resolveItemLineage()` - 13 edges
-8. `Método Agamenon v4.5` - 13 edges
+8. `Método Agamenon v4.6` - 13 edges
 9. `atomicWrite()` - 12 edges
 10. `updatePlanStatus()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `commandNext()` --calls--> `ensureDir()`  [EXTRACTED]
+  agamenon-cli.js → agamenon-cli.js  _Bridges community 31 → community 28_
 - `commandMemory()` --calls--> `atomicWrite()`  [EXTRACTED]
-  agamenon-cli.js → agamenon-cli.js  _Bridges community 0 → community 27_
+  agamenon-cli.js → agamenon-cli.js  _Bridges community 31 → community 27_
+- `createOrReuseSpec()` --calls--> `atomicWrite()`  [EXTRACTED]
+  agamenon-cli.js → agamenon-cli.js  _Bridges community 31 → community 29_
+- `upsertManagedBlock()` --calls--> `atomicWrite()`  [EXTRACTED]
+  agamenon-cli.js → agamenon-cli.js  _Bridges community 31 → community 0_
+- `doctor()` --calls--> `findCaseInsensitiveFile()`  [EXTRACTED]
+  agamenon-cli.js → agamenon-cli.js  _Bridges community 0 → community 28_
 
 ## Import Cycles
 - None detected.
 
-## Communities (28 total, 4 thin omitted)
+## Communities (33 total, 4 thin omitted)
 
 ### Community 0 - "agamenon-cli.js"
-Cohesion: 0.07
-Nodes (87): acquireLock(), AGENT_FILES, archiveDir, args, atomicWrite(), buildApplyPacket(), canonicalizeCase(), claimInContent() (+79 more)
+Cohesion: 0.09
+Nodes (25): AGENT_FILES, archiveDir, args, canonicalizeCase(), commandFilter(), commandSetup(), docsDir, findCaseInsensitiveFile() (+17 more)
 
 ### Community 1 - "output.js"
 Cohesion: 0.12
@@ -81,7 +94,7 @@ Nodes (25): Base de evidencia y diseño de Agamenón v4, Conclusión, Contrato o
 Cohesion: 0.18
 Nodes (12): activeSpecs(), assert, cli, fs, os, path, roadmap(), roadmapPath() (+4 more)
 
-### Community 4 - "Método Agamenon v4.5"
+### Community 4 - "Método Agamenon v4.6"
 Cohesion: 0.10
 Nodes (20): Checkpoint seguro, Distribución por npm, Dos topologías de ejecución dentro del Master Roadmap, El cambio central, Estructura, Feedback remoto futuro, Flujo de una spec dentro de loop, Instalación ligera e idempotente (+12 more)
 
@@ -94,8 +107,8 @@ Cohesion: 0.20
 Nodes (7): assert, cli, fs, os, path, { spawnSync }, test
 
 ### Community 7 - "setup.js"
-Cohesion: 0.27
-Nodes (10): commandExists(), fs, inspectProject(), output, path, runQuiet(), setupProject(), { spawnSync } (+2 more)
+Cohesion: 0.16
+Nodes (19): agentAudit(), auditProject(), commandExists(), detectProjectProfile(), fs, inspectProject(), installTool(), migrateAgents() (+11 more)
 
 ### Community 8 - "package.json"
 Cohesion: 0.08
@@ -151,18 +164,38 @@ Nodes (3): Agamenon, Contrato de salida, Orden de uso
 
 ### Community 24 - "files"
 Cohesion: 0.12
-Nodes (16): files, 00-init-estructura-de-proyecto.md, 01-fase-0-investigacion-y-aprendizaje.md, 02-fase-1-roadmap-maestro-vivo.md, agamenon-cli.js, docs/agamenon/distribution.md, docs/agamenon/feedback-future.md, improve.js (+8 more)
+Nodes (17): files, 00-init-estructura-de-proyecto.md, 01-fase-0-investigacion-y-aprendizaje.md, 02-fase-1-roadmap-maestro-vivo.md, agamenon-cli.js, docs/agamenon/distribution.md, docs/agamenon/feedback-future.md, improve.js (+9 more)
 
 ### Community 26 - "package-check.js"
 Cohesion: 0.25
 Nodes (7): errors, fs, packageJson, packed, path, requiredFiles, { spawnSync }
 
 ### Community 27 - "commandMemory"
-Cohesion: 0.24
-Nodes (10): bullets(), commandMemory(), memoryInput(), memoryMarkers(), memoryNextValue(), normalizeMemory(), oneLine(), options() (+2 more)
+Cohesion: 0.47
+Nodes (6): bullets(), commandMemory(), memoryMarkers(), memoryNextValue(), renderMemory(), replaceMemory()
+
+### Community 28 - "commandPlan"
+Cohesion: 0.18
+Nodes (23): claimInContent(), commandDoctor(), commandLoop(), commandNext(), commandPlan(), defaultItemMeta(), doctor(), executionUnits() (+15 more)
+
+### Community 29 - "resolveItemLineage"
+Cohesion: 0.18
+Nodes (17): buildApplyPacket(), createOrReuseSpec(), findActiveSpec(), findInvestigationFile(), findPlanFile(), listArtifacts(), parseArtifactMarker(), parseInvestigationArtifact() (+9 more)
+
+### Community 30 - "migration.js"
+Cohesion: 0.23
+Nodes (13): applyLegacyMigration(), canonicalOperation(), fs, LEGACY_DIRS, listFiles(), normalizeMetadata(), parseRoadmapItems(), path (+5 more)
+
+### Community 31 - "atomicWrite"
+Cohesion: 0.28
+Nodes (13): acquireLock(), atomicWrite(), commandArchive(), commandClaim(), commandInit(), commandSpecClaimRelease(), completeItem(), ensureDir() (+5 more)
+
+### Community 32 - "hasFlag"
+Cohesion: 0.29
+Nodes (13): classifyRoute(), commandImprove(), commandOutput(), commandRelease(), commandRoute(), commandSpec(), commandTest(), hasFlag() (+5 more)
 
 ## Knowledge Gaps
-- **181 isolated node(s):** `assert`, `fs`, `os`, `path`, `{ spawn, spawnSync }` (+176 more)
+- **187 isolated node(s):** `assert`, `fs`, `os`, `path`, `{ spawn, spawnSync }` (+182 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -170,16 +203,16 @@ Nodes (10): bullets(), commandMemory(), memoryInput(), memoryMarkers(), memoryNe
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `files` connect `files` to `package.json`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
-- **Why does `Método Agamenon v4.5` connect `Método Agamenon v4.5` to `Base de evidencia y diseño de Agamenón v4`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **Why does `Método Agamenon v4.6` connect `Método Agamenon v4.6` to `Base de evidencia y diseño de Agamenón v4`?**
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
 - **What connects `assert`, `fs`, `os` to the rest of the system?**
-  _181 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _187 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `agamenon-cli.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06562819203268641 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09116809116809117 - nodes in this community are weakly interconnected._
 - **Should `output.js` be split into smaller, more focused modules?**
   _Cohesion score 0.1225071225071225 - nodes in this community are weakly interconnected._
 - **Should `Base de evidencia y diseño de Agamenón v4` be split into smaller, more focused modules?**
   _Cohesion score 0.06896551724137931 - nodes in this community are weakly interconnected._
-- **Should `Método Agamenon v4.5` be split into smaller, more focused modules?**
+- **Should `Método Agamenon v4.6` be split into smaller, more focused modules?**
   _Cohesion score 0.1 - nodes in this community are weakly interconnected._

@@ -129,6 +129,7 @@ function installAgentRules() {
     upsertManagedBlock(filePath);
     installed.push(path.basename(filePath));
   }
+  setup.migrateAgents(rootDir);
   return installed;
 }
 
@@ -551,10 +552,11 @@ function doctor() {
     const exactCase = exists && path.basename(filePath) === wantedName;
     const blocks = content.split(START).length - 1;
     const currentVersion = content.includes('Agamenon v4.5 — required router');
+    const profile = content.includes(setup.PROFILE_START) && content.includes(setup.PROFILE_END);
     checks.push({
       check: wantedName,
-      ok: exists && exactCase && blocks === 1 && content.includes(END) && currentVersion,
-      detail: !exists ? 'ausente' : !exactCase ? `capitalización incorrecta: ${path.basename(filePath)}` : blocks !== 1 ? `${blocks} bloques administrados` : !currentVersion ? 'versión obsoleta' : 'activo'
+      ok: exists && exactCase && blocks === 1 && content.includes(END) && currentVersion && profile,
+      detail: !exists ? 'ausente' : !exactCase ? `capitalización incorrecta: ${path.basename(filePath)}` : blocks !== 1 ? `${blocks} bloques administrados` : !currentVersion ? 'versión obsoleta' : !profile ? 'perfil de proyecto ausente' : 'activo'
     });
   }
 
@@ -1126,7 +1128,9 @@ function commandInit() {
   ensureDir(logsDir);
   const setupResult = setup.setupProject(rootDir, {
     buildGraph: !hasFlag('--no-graph'),
-    strict: hasFlag('--strict')
+    strict: hasFlag('--strict'),
+    installTools: !hasFlag('--no-tools'),
+    wireGraphify: !hasFlag('--no-graphify')
   });
   const installed = installAgentRules();
   const created = hasFlag('--full') ? scaffoldFull() : [];
@@ -1545,11 +1549,45 @@ function commandSetup() {
     if (action === 'init') {
       const result = setup.setupProject(rootDir, {
         buildGraph: !hasFlag('--no-graph'),
-        strict: hasFlag('--strict')
+        strict: hasFlag('--strict'),
+        installTools: !hasFlag('--no-tools'),
+        wireGraphify: !hasFlag('--no-graphify')
       });
       installAgentRules();
       console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `[Agamenon] Setup ${result.ok ? 'PASS' : 'INCOMPLETE'}: ${result.checks.filter((item) => item.ok).length}/${result.checks.length} gates.`);
       if (!result.ok && hasFlag('--strict')) process.exitCode = 1;
+      return;
+    }
+    if (action === 'audit') {
+      const result = setup.auditProject(rootDir);
+      if (hasFlag('--json')) console.log(JSON.stringify(result, null, 2));
+      else {
+        console.log(`${result.ok ? 'PASS' : 'FAIL'} setup audit`);
+        for (const agent of result.agents) console.log(`${agent.ok ? 'OK' : 'FAIL'} ${agent.file}: router=${agent.router} profile=${agent.profile}`);
+        console.log(`${result.legacy.ok ? 'OK' : 'FAIL'} legacy topology: ${result.legacy.operations.length} operation(s), ${result.legacy.unresolved.length} unresolved, ${result.legacy.conflicts.length} conflict(s)`);
+        if (result.nextActions.length) console.log(`Next: ${result.nextActions.join(' → ')}`);
+      }
+      if (!result.ok) process.exitCode = 1;
+      return;
+    }
+    if (action === 'migrate') {
+      const wantsAgents = hasFlag('--agents');
+      const wantsLegacy = hasFlag('--legacy');
+      if (wantsAgents === wantsLegacy) throw new Error('Usa exactamente una modalidad: --agents o --legacy.');
+      if (wantsAgents) {
+        const result = hasFlag('--apply') ? setup.migrateAgents(rootDir) : {
+          schema: 'agamenon.agent-migration.v1',
+          apply: false,
+          files: AGENT_FILES.filter((name) => fs.existsSync(path.join(rootDir, name))),
+          nextAction: 'Revisar y ejecutar `setup migrate --agents --apply`.'
+        };
+        console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `${result.apply === false ? 'PLAN' : 'APPLIED'} agent migration: ${(result.files || []).join(', ')}`);
+        return;
+      }
+      const plan = setup.migration.planLegacyMigration(rootDir);
+      const result = hasFlag('--apply') ? setup.migration.applyLegacyMigration(rootDir, plan) : { ...plan, apply: false };
+      console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `${hasFlag('--apply') ? 'APPLIED' : 'PLAN'} legacy migration: ${result.operations.length} operation(s).`);
+      if (!result.ok) process.exitCode = 1;
       return;
     }
     if (action === 'doctor') {
@@ -1558,7 +1596,7 @@ function commandSetup() {
       if (!result.ok) process.exitCode = 1;
       return;
     }
-    throw new Error('Usa `setup init [--strict]` o `setup doctor [--json]`.');
+    throw new Error('Usa `setup init [--strict]`, `setup audit`, `setup migrate --agents|--legacy [--apply]` o `setup doctor [--json]`.');
   } catch (error) {
     console.error(`[Agamenon] Setup rechazado: ${error.message}`);
     process.exitCode = 1;
@@ -1683,8 +1721,10 @@ function commandRelease() {
 function printHelp() {
   console.log(`Agamenon CLI v${VERSION}
 
-  init [--full]     Instala/actualiza reglas, salida ejecutiva e índice; --full añade investigación, planes y roadmap.
-  setup init        Configura RTK, Graphify, política de salida y grafo inicial.
+  init [--full]     Instala/actualiza reglas, perfil, salida ejecutiva e índice; --full añade plantillas de planificación.
+  setup init        Configura RTK, Graphify, integración de proyecto, política y grafo inicial.
+  setup audit       Audita agentes, herramientas y topología sin escribir.
+  setup migrate     Migra agentes o documentos legacy; requiere --apply para escribir.
   setup doctor      Comprueba el arnés de instalación.
   output policy     Muestra la política determinista de comunicación.
   output lint       Valida un JSON result.v1 o Markdown renderizado: --file <reporte>.

@@ -1,4 +1,4 @@
-# Método Agamenon v4.5
+# Método Agamenon v4.6
 
 Agamenon es un router de trabajo para agentes de programación. Su objetivo no es producir más documentos: es aplicar la **menor ceremonia que reduzca el riesgo neto**, comunicar primero la decisión y cerrar cada cambio con evidencia ejecutable.
 
@@ -23,7 +23,7 @@ La versión anterior aplicaba un flujo único y confiaba en que una regla extens
 3. “Detectar automáticamente” era una expectativa probabilística sin diagnóstico ni prueba de instalación.
 4. El flujo completo añadía coste incluso a cambios triviales y mezclaba cierre técnico con `commit/push`.
 
-v4.5 instala el mismo kernel breve en `AGENTS.md`, `CLAUDE.md` y `GEMINI.md`, configura una política de salida ejecutiva, permite comprobarlo con `doctor` y enruta por riesgo.
+v4.6 instala el mismo kernel breve y un perfil determinista de proyecto en `AGENTS.md`, `CLAUDE.md` y `GEMINI.md`, configura RTK/Graphify, audita la topología y enruta por riesgo.
 
 ## Módulos públicos
 
@@ -91,6 +91,14 @@ node agamenon-cli.js init
 # Arnés completo: RTK, Graphify, política de salida y grafo inicial
 node agamenon-cli.js setup init --strict
 
+# Audita agentes, integración y topología sin escribir
+node agamenon-cli.js setup audit --json
+
+# Migra agentes de forma explícita; la modalidad legacy primero muestra un plan
+node agamenon-cli.js setup migrate --agents --apply
+node agamenon-cli.js setup migrate --legacy --json
+node agamenon-cli.js setup migrate --legacy --apply
+
 # Diagnostica carga, capitalización, duplicados y WIP
 node agamenon-cli.js doctor
 
@@ -102,7 +110,9 @@ Después de `init`, inicia una sesión nueva del agente: Codex y Gemini construy
 
 `init` reemplaza un bloque administrado entre marcadores y conserva el resto de cada archivo. Repetirlo con el mismo estado produce los mismos bytes. También migra el bloque XML legado sin duplicarlo.
 
-`init` crea o actualiza `.agamenon/output-policy.json` y `AGAMENON.md`. El índice se consulta bajo demanda; el contrato corto de salida queda en los archivos de agente. `setup init --strict` falla si RTK, Graphify o el grafo inicial no están disponibles.
+`init` crea o actualiza `.agamenon/output-policy.json`, `AGAMENON.md` y el perfil determinista de proyecto en los archivos de agente. `setup init --strict` instala silenciosamente RTK/Graphify sólo cuando faltan, registra la integración de Graphify en el proyecto y falla cerrado si no puede verificar una de las siete gates. `--no-tools` y `--no-graphify` permiten diagnosticar sin instalar, pero no convierten el setup en PASS cuando falta una integración requerida.
+
+`setup audit` es de sólo lectura. `setup migrate` requiere `--apply` para escribir; `--legacy` mueve únicamente archivos con nomenclatura reconocible a `docs/agamenon/` y se detiene ante conflictos o archivos no reconocidos.
 
 ### Salida ejecutiva obligatoria
 
