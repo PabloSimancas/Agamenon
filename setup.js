@@ -5,6 +5,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const output = require('./output');
 const migration = require('./migration');
+const context = require('./context');
 const enforcement = require('./enforcement');
 
 const INDEX_START = '<!-- AGAMENON:INDEX:START -->';
@@ -101,13 +102,21 @@ function detectProjectProfile(rootDir) {
   return {
     stack,
     rootAgents: ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'],
-    canonicalDocs: ['AGAMENON.md', 'RTK.md', '.agamenon/output-policy.json', 'graphify-out/graph.json'],
+    canonicalDocs: [
+      'AGAMENON.md',
+      'RTK.md',
+      '.agamenon/output-policy.json',
+      '.agamenon/context-policy.json',
+      '.agamenon/context-map.json',
+      'graphify-out/graph.json'
+    ],
     mandatory: ['Agamenon', 'RTK', 'Graphify']
   };
 }
 
 function projectProfileBlock(rootDir) {
   const profile = detectProjectProfile(rootDir);
+  const contextProfile = context.projectContextSummary(rootDir);
   return `${PROFILE_START}
 ## Agamenon project profile
 
@@ -119,9 +128,17 @@ ${profile.stack.map((item) => `- ${item}`).join('\n')}
 - Usar RTK para comandos compatibles y Graphify para consultas estructurales.
 - Mantener las reglas propias del proyecto fuera de los bloques administrados.
 
+### Context policy
+- Este archivo es un kernel y mapa, no una enciclopedia: cargar documentación bajo demanda.
+- Objetivo heurístico: ~${contextProfile.targetLines} líneas y ~${contextProfile.targetWords} palabras; advertir sobre ${contextProfile.warningLines}/${contextProfile.warningWords}, sin borrar reglas automáticamente.
+- Una regla debe tener un dueño canónico; preferir código, esquema, test, lint o policy cuando puedan hacerla determinista.
+- Leer '.agamenon/context-map.json' y abrir sólo las fuentes pertinentes a la tarea.
+- setup context audit --json detecta candidatos; setup context apply corrige sólo la parte mecánica. La IA puede mover detalle únicamente con destino, procedencia y verificación explícitos.
+
 ### Gates y contexto canónico
 - Agentes: ${profile.rootAgents.join(', ')}.
 - Índice: AGAMENON.md; política: .agamenon/output-policy.json.
+- Filosofía y auditoría: .agamenon/context-policy.json; mapa: .agamenon/context-map.json.
 - Grafo: graphify-out/graph.json; instalación: setup doctor --json.
 ${PROFILE_END}`;
 }
@@ -144,12 +161,15 @@ function agentAudit(rootDir) {
     const filePath = path.join(rootDir, wantedName);
     const content = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '';
     const profiles = (content.match(new RegExp(escapeRegex(PROFILE_START), 'gu')) || []).length;
+    const contextPolicy = content.includes('### Context policy')
+      && content.includes('.agamenon/context-map.json');
     return {
       file: wantedName,
       exists: Boolean(content),
       router: content.includes('<!-- AGAMENON:START -->') && content.includes('<!-- AGAMENON:END -->'),
       profile: profiles === 1 && content.includes(PROFILE_END),
-      ok: Boolean(content) && content.includes('<!-- AGAMENON:START -->') && content.includes('<!-- AGAMENON:END -->') && profiles === 1 && content.includes(PROFILE_END)
+      context: contextPolicy,
+      ok: Boolean(content) && content.includes('<!-- AGAMENON:START -->') && content.includes('<!-- AGAMENON:END -->') && profiles === 1 && content.includes(PROFILE_END) && contextPolicy
     };
   });
 }
@@ -164,12 +184,16 @@ Agamenon es el arnés operativo del proyecto. Este índice se consulta bajo dema
 ## Orden de uso
 
 1. setup: instala y diagnostica el arnés.
-2. setup audit/migrate: audita y migra agentes o topología sólo con acción explícita.
-3. spec: fija alcance, contexto y criterios de aceptación.
-4. test: ejecuta perfiles de prueba y conserva evidencia.
-5. release: comprueba gates antes de publicar.
-6. improve: registra fricción y propone cambios al núcleo.
-7. output: valida y renderiza la comunicación ejecutiva.
+2. setup context: audita y aplica la filosofía de contexto, el mapa y la estructura de agentes.
+3. setup audit/migrate: audita y migra agentes o topología sólo con acción explícita.
+4. spec: fija alcance, contexto y criterios de aceptación.
+5. test: ejecuta perfiles de prueba y conserva evidencia.
+6. release: comprueba gates antes de publicar.
+7. improve: registra fricción y propone cambios al núcleo.
+8. output: valida y renderiza la comunicación ejecutiva.
+9. enforcement: consulta el diseño de capas, estado actual y roadmap de enforcement.
+
+La fuente canónica del diseño de enforcement es [docs/agamenon/enforcement.md](docs/agamenon/enforcement.md).
 
 ## Contrato de salida
 
@@ -178,6 +202,7 @@ Toda operación produce agamenon.result.v1 y pasa por output lint antes de comun
 Comandos frecuentes desde un repositorio con la dependencia instalada:
 
 npx --no-install agamenon setup doctor --json
+npx --no-install agamenon setup context audit --json
 npx --no-install agamenon output policy
 npx --no-install agamenon output render --file report.json
 ${INDEX_END}`;
@@ -212,6 +237,7 @@ ${RTK_END}`;
 
 function setupProject(rootDir, { buildGraph = true, strict = false, installTools = true, wireGraphify = true } = {}) {
   if (process.env.AGAMENON_TEST_MODE === '1') buildGraph = false;
+  const contextSetup = context.ensureContextArtifacts(rootDir);
   const enforcementSetup = enforcement.ensurePolicy(rootDir);
   const enforcementAdapters = enforcement.ensureAdapters(rootDir);
   const enforcementAudit = enforcement.inspectPolicy(rootDir);
@@ -249,8 +275,9 @@ function setupProject(rootDir, { buildGraph = true, strict = false, installTools
   }
 
   const checks = [
+    { check: 'Contexto canónico', ok: contextSetup.audit.policy.exists && contextSetup.audit.map.exists, detail: `${contextSetup.policy}; ${contextSetup.map}` },
     { check: 'Enforcement kernel', ok: enforcementAudit.ok, detail: enforcementSetup.path },
-    { check: 'Enforcement adapters', ok: enforcementAdapters.ok, detail: enforcementAdapters.codex.path },
+    { check: 'Enforcement adapters', ok: enforcementAdapters.ok, detail: `${enforcementAdapters.codex.path}; ${enforcementAdapters.claude.path}` },
     { check: 'output-policy', ok: fs.existsSync(policy), detail: policy },
     { check: 'AGAMENON.md', ok: fs.existsSync(index), detail: index },
     { check: 'RTK.md', ok: fs.existsSync(rtkGuide), detail: rtkGuide },
@@ -259,7 +286,7 @@ function setupProject(rootDir, { buildGraph = true, strict = false, installTools
     { check: 'Graphify project integration', ok: integrations.graphifyProject.ok, detail: integrations.graphifyProject.state + (integrations.graphifyProject.error ? `: ${integrations.graphifyProject.error}` : '') },
     { check: 'Grafo inicial', ok: graph.ok, detail: graph.state + (graph.error ? `: ${graph.error}` : '') }
   ];
-  const result = { ok: checks.every((item) => item.ok), root: rootDir, policy, index, integrations, graph, enforcement: { ...enforcementSetup, audit: enforcementAudit, adapters: enforcementAdapters }, checks };
+  const result = { ok: checks.every((item) => item.ok), root: rootDir, policy, index, integrations, graph, context: contextSetup, enforcement: { ...enforcementSetup, audit: enforcementAudit, adapters: enforcementAdapters }, checks };
   if (strict && !result.ok) throw new Error(`Setup incompleto: ${checks.filter((item) => !item.ok).map((item) => item.check).join(', ')}`);
   return result;
 }
@@ -269,6 +296,8 @@ function inspectProject(rootDir) {
   const index = path.join(rootDir, 'AGAMENON.md');
   const rtkGuide = path.join(rootDir, 'RTK.md');
   const graph = path.join(rootDir, 'graphify-out', 'graph.json');
+  const contextPolicy = path.join(rootDir, context.CONTEXT_POLICY_PATH);
+  const contextMap = path.join(rootDir, context.CONTEXT_MAP_PATH);
   const enforcementAudit = enforcement.inspectPolicy(rootDir);
   const rtk = commandExists(process.env.AGAMENON_RTK || 'rtk');
   const graphify = commandExists(process.env.AGAMENON_GRAPHIFY || 'graphify');
@@ -279,8 +308,9 @@ function inspectProject(rootDir) {
   ];
   const graphifySkill = graphifySkillCandidates.find((candidate) => fs.existsSync(candidate)) || null;
   const checks = [
+    { check: 'Contexto canónico', ok: fs.existsSync(contextPolicy) && fs.existsSync(contextMap), detail: fs.existsSync(contextPolicy) && fs.existsSync(contextMap) ? `${contextPolicy}; ${contextMap}` : 'ausente; ejecuta setup context apply' },
     { check: 'Enforcement kernel', ok: enforcementAudit.ok, detail: enforcementAudit.ok ? enforcementAudit.path : enforcementAudit.errors.join(' ') },
-    { check: 'Enforcement adapters', ok: enforcementAudit.adapters.codex.configured && enforcementAudit.adapters.claude.configured, detail: enforcementAudit.adapters.codex.configured && enforcementAudit.adapters.claude.configured ? 'Codex y Claude PreToolUse' : 'ausente; ejecuta init' },
+    { check: 'Enforcement adapters', ok: enforcementAudit.adapters.codex.configured && enforcementAudit.adapters.claude.configured, detail: enforcementAudit.adapters.codex.configured && enforcementAudit.adapters.claude.configured ? 'Codex y Claude: PreToolUse, PostToolUse y Stop' : 'ausente; ejecuta init' },
     { check: 'output-policy', ok: fs.existsSync(policy), detail: fs.existsSync(policy) ? policy : 'ausente' },
     { check: 'AGAMENON.md', ok: fs.existsSync(index), detail: fs.existsSync(index) ? index : 'ausente' },
     { check: 'RTK.md', ok: fs.existsSync(rtkGuide), detail: fs.existsSync(rtkGuide) ? rtkGuide : 'ausente' },
@@ -296,15 +326,18 @@ function auditProject(rootDir) {
   const legacy = migration.planLegacyMigration(rootDir);
   const agents = agentAudit(rootDir);
   const setup = inspectProject(rootDir);
+  const contextAudit = context.auditContext(rootDir);
   return {
     schema: 'agamenon.audit.v1',
     root: rootDir,
-    ok: setup.ok && agents.every((agent) => agent.ok) && legacy.ok,
+    ok: setup.ok && agents.every((agent) => agent.ok) && contextAudit.ok && legacy.ok,
     agents,
     setup,
+    context: contextAudit,
     legacy,
     nextActions: [
       ...(agents.some((agent) => !agent.profile) ? ['setup migrate --agents --apply'] : []),
+      ...(!contextAudit.ok ? ['setup context apply'] : []),
       ...(legacy.operations.length ? ['setup migrate --legacy --apply'] : [])
     ]
   };
@@ -321,6 +354,19 @@ function migrateAgents(rootDir) {
   return { schema: 'agamenon.agent-migration.v1', ok: files.length === 3, files };
 }
 
+function finalizeSetup(rootDir, result) {
+  const agents = agentAudit(rootDir);
+  const contextAudit = context.auditContext(rootDir);
+  const next = {
+    ...result,
+    agents,
+    context: { ...(result.context || {}), audit: contextAudit },
+    contextAudit,
+    ok: Boolean(result.ok) && agents.every((agent) => agent.ok) && contextAudit.ok
+  };
+  return next;
+}
+
 module.exports = {
   INDEX_END,
   INDEX_START,
@@ -334,7 +380,10 @@ module.exports = {
   detectProjectProfile,
   inspectProject,
   installTool,
+  finalizeSetup,
   migrateAgents,
+  context,
+  enforcement,
   migration,
   projectProfileBlock,
   upsertProjectProfile,

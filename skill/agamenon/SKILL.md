@@ -1,6 +1,6 @@
 ---
 name: agamenon
-description: Orquesta Agamenon para planificar, probar, mejorar y preparar releases con gates deterministas y comunicación ejecutiva. Úsala cuando el trabajo requiera cambios de software, diagnóstico reproducible, pruebas, feedback de una instancia o preparación de producción.
+description: Orquesta Agamenon para entender contexto de negocio, planificar, probar, mejorar y preparar releases con gates deterministas y comunicación ejecutiva. Úsala cuando el trabajo requiera cambios de software, diagnóstico reproducible, pruebas, feedback de una instancia o preparación de producción.
 ---
 
 # Agamenon
@@ -15,6 +15,31 @@ En un proyecto consumidor, preferir la dependencia local:
 
 Ejecutar la CLI con `npx --no-install agamenon ...`. La instalación global sólo es una comodidad y no debe sustituir la versión fijada del repositorio.
 
+## Filosofía de contexto
+
+Agamenon trata los archivos de agente como un kernel y un mapa, no como un manual completo. El archivo raíz debe contener sólo propósito, precedencia, autoridad, enrutamiento, seguridad, evidencia, gates y un mapa breve del proyecto; las reglas de negocio, arquitectura, operaciones, verificación, seguridad detallada e historial tienen un dueño canónico en la documentación o en una herramienta ejecutable.
+
+La referencia operativa es `.agamenon/context-policy.json` y el índice de carga progresiva es `.agamenon/context-map.json`. El objetivo inicial del archivo raíz es aproximadamente 100 líneas y 1.200 palabras; 140 líneas o 1.800 palabras son umbrales de advertencia, no límites universales. Una advertencia nunca autoriza borrar una regla importante.
+
+Cada regla que permanezca en el contexto raíz debe poder responder: cuándo aplica, qué exige, cómo se verifica, quién es la fuente o dueño y qué excepción o escalamiento existe. Si un requisito puede expresarse como esquema, tipo, test, lint, policy o gate, se prefiere esa forma determinista y el Markdown conserva sólo el enlace o la decisión.
+
+`CLAUDE.md` y `GEMINI.md` son entradas de compatibilidad; `AGENTS.md` es el kernel y mapa principal. No se deben copiar manuales entre los tres archivos. La IA puede compactar y reubicar contenido sólo cuando el destino canónico, la procedencia y la verificación quedan explícitos; ante ambigüedad conserva el original y reporta la decisión pendiente.
+
+## Init con corrección de contexto
+
+El init tiene dos capas obligatorias:
+
+1. El CLI ejecuta la capa determinista: normaliza capitalización y bloques administrados, crea la política y el mapa, detecta fuentes canónicas, audita longitud, historial, duplicación aparente y reglas candidatas, y actualiza el perfil del proyecto.
+2. La IA ejecuta la capa semántica: lee el JSON de auditoría y el mapa, entiende el dominio, decide qué regla pertenece al kernel o a cada fuente canónica, conserva procedencia, escribe enlaces cortos y vuelve a auditar. No inventa documentos de negocio ni mueve reglas ambiguas.
+
+Comandos de control:
+
+`npx --no-install agamenon setup context audit --json`
+
+`npx --no-install agamenon setup context apply --json`
+
+`setup context apply` sólo aplica reparaciones mecánicas y vuelve a crear los tres perfiles de agente; no equivale a una autorización para reescribir reglas de negocio. Después de cualquier compactación semántica, ejecutar de nuevo `setup context audit --json`, `setup audit --json` y `doctor --json`.
+
 ## Regla de salida
 
 Toda operación debe terminar con un resultado `agamenon.result.v1` y pasar por `output lint`. Comunicar siempre, en este orden:
@@ -28,16 +53,17 @@ Usar `output render` para la respuesta. Mantener código, trazas, logs y detalle
 
 ## Flujo
 
-1. Identificar el proyecto y ejecutar `setup audit --json`. Si el arnés está incompleto, ejecutar `setup init --strict` y detenerse si falla.
-2. Si la auditoría reporta documentos legacy, leer el plan de `setup migrate --legacy --json`; aplicar sólo después de confirmar que no hay conflictos. `setup migrate --agents --apply` es la reparación segura del perfil de agentes.
-3. Para cambios de alcance incierto, usar `spec doctor`, `spec next` o el plan existente antes de editar.
-4. Ejecutar la prueba más estrecha que pueda falsar el cambio. Para una suite explícita:
+1. Identificar el proyecto y ejecutar `setup audit --json` y `setup context audit --json`. Si el arnés está incompleto, ejecutar `setup init --strict` y detenerse si falla.
+2. Ejecutar `setup context apply --json` cuando falten la política, el mapa o los perfiles. Leer sus `actions`; aplicar la compactación semántica sólo con evidencia, destino canónico y procedencia.
+3. Si la auditoría reporta documentos legacy, leer el plan de `setup migrate --legacy --json`; aplicar sólo después de confirmar que no hay conflictos. `setup migrate --agents --apply` es la reparación segura del perfil de agentes.
+4. Para cambios de alcance incierto, usar `spec doctor`, `spec next` o el plan existente antes de editar.
+5. Ejecutar la prueba más estrecha que pueda falsar el cambio. Para una suite explícita:
 
    `node agamenon-cli.js test run --cmd "<comando>" --profile fast|balanced|full`
 
-5. Registrar fricción reproducible con `improve feedback` y distinguir `scope: instance` de `scope: core`. No convertir un caso aislado en una regla global sin evidencia.
-6. Antes de release, ejecutar `release check --cmd "<suite>"`. Un PASS solo habilita solicitar autorización; nunca publica por sí mismo.
-7. Renderizar el resultado final:
+6. Registrar fricción reproducible con `improve feedback` y distinguir `scope: instance` de `scope: core`. No convertir un caso aislado en una regla global sin evidencia.
+7. Antes de release, ejecutar `release check --cmd "<suite>"`. Un PASS solo habilita solicitar autorización; nunca publica por sí mismo.
+8. Renderizar el resultado final:
 
    `node agamenon-cli.js output render --file <resultado.json>`
 

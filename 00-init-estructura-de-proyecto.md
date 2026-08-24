@@ -17,6 +17,10 @@ npx --no-install agamenon setup init --strict
 # Auditoría de sólo lectura
 npx --no-install agamenon setup audit --json
 
+# Filosofía de contexto: kernel, mapa y destinos canónicos
+npx --no-install agamenon setup context audit --json
+npx --no-install agamenon setup context apply --json
+
 # Migración de documentos existentes: revisar primero y aplicar después
 npx --no-install agamenon setup migrate --legacy --json
 npx --no-install agamenon setup migrate --legacy --apply
@@ -47,6 +51,7 @@ docs/agamenon/
 
 - [ ] `doctor` confirma los tres archivos de agente.
 - [ ] `setup doctor --json` confirma RTK, Graphify, política y grafo.
+- [ ] `setup context audit --json` confirma política, mapa y perfiles; sus acciones semánticas fueron revisadas.
 - [ ] `output lint` acepta los resultados `agamenon.result.v1`.
 - [ ] Cada feature del roadmap tiene investigación y plan padre.
 - [ ] `plan validate` devuelve `VALID`.

@@ -32,11 +32,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Unit tests
-        run: npm test
+      - name: Show selected test plan
+        run: node agamenon-cli.js test plan --profile full --json-out
 
-      - name: Evaluations
-        run: npm run eval
-
-      - name: Validate npm package
-        run: npm run package:check
+      - name: Run Agamenon full test plan
+        run: node agamenon-cli.js test run --profile full --json-out

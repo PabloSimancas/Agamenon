@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Agamenon CLI v4.5
+ * Agamenon CLI v4.6
  *
  * Operaciones deterministas y de bajo ruido para instalar el router, diagnosticarlo,
  * clasificar cambios, crear una micro-spec, verificar y archivar.
@@ -50,7 +50,7 @@ const INVESTIGATION_RE = /^(\d{3})-investigacion-[a-z0-9][a-z0-9-]*\.md$/;
 const AGENT_FILES = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'];
 
 const ROUTING_KERNEL = `${START}
-## Agamenon v4.5 — required router
+## Agamenon v4.6 — required router
 
 Classify one route before changing files. An explicit \`@agamenon off|direct|micro|full\` override wins.
 
@@ -60,6 +60,8 @@ Classify one route before changing files. An explicit \`@agamenon off|direct|mic
 - FULL: new project/feature, cross-cutting work, high uncertainty, security, data, migration, or public API.
 
 Read context on demand. Preserve unrelated changes. Use the narrowest falsifiable check, then widen it with risk. Never commit, push, deploy, archive, or mutate external state unless explicitly authorized. Use a stable owner and explicit selection during concurrent work.
+
+AGENTS.md is the short kernel and map. Apply progressive disclosure through '.agamenon/context-map.json'; keep detailed business, architecture, operations and history rules in their canonical sources instead of duplicating them here.
 
 For Agamenon-planned work, completion is a local state transition: after PASS, archive the active spec with its claim owner so the Master Roadmap is marked done and linked to evidence. If a plan runner is configured, run \`plan checkpoint --id <feature>\` and obey its result. Do not report the task complete before this closes cleanly. Git commit and push remain separate, explicit user decisions.
 
@@ -553,7 +555,7 @@ function doctor() {
     const content = exists ? fs.readFileSync(filePath, 'utf8') : '';
     const exactCase = exists && path.basename(filePath) === wantedName;
     const blocks = content.split(START).length - 1;
-    const currentVersion = content.includes('Agamenon v4.5 — required router');
+    const currentVersion = content.includes('Agamenon v4.6 — required router');
     const profile = content.includes(setup.PROFILE_START) && content.includes(setup.PROFILE_END);
     checks.push({
       check: wantedName,
@@ -1130,18 +1132,19 @@ function commandInit() {
   ensureDir(logsDir);
   const setupResult = setup.setupProject(rootDir, {
     buildGraph: !hasFlag('--no-graph'),
-    strict: hasFlag('--strict'),
+    strict: false,
     installTools: !hasFlag('--no-tools'),
     wireGraphify: !hasFlag('--no-graphify')
   });
   const installed = installAgentRules();
+  const finalizedSetup = setup.finalizeSetup(rootDir, setupResult);
   const created = hasFlag('--full') ? scaffoldFull() : [];
   console.log(`[Agamenon] Router v${VERSION} instalado: ${installed.join(', ')}.`);
-  console.log(`[Agamenon] Setup ${setupResult.ok ? 'PASS' : 'INCOMPLETE'}: ${setupResult.checks.filter((item) => item.ok).length}/${setupResult.checks.length} gates.`);
+  console.log(`[Agamenon] Setup ${finalizedSetup.ok ? 'PASS' : 'INCOMPLETE'}: ${finalizedSetup.checks.filter((item) => item.ok).length}/${finalizedSetup.checks.length} gates; agentes=${finalizedSetup.agents.filter((agent) => agent.ok).length}/${finalizedSetup.agents.length}.`);
   if (created.length) console.log(`[Agamenon] FULL creado: ${created.join(', ')}.`);
   if (!hasFlag('--full')) console.log('[Agamenon] Inicio ligero: sin investigación ni roadmap. Usa `init --full` si realmente los necesitas.');
   console.log('[Agamenon] Reinicia la sesión del agente para cargar las reglas.');
-  if (!setupResult.ok && hasFlag('--strict')) process.exitCode = 1;
+  if (!finalizedSetup.ok && hasFlag('--strict')) process.exitCode = 1;
 }
 
 function commandRoute() {
@@ -1182,7 +1185,19 @@ function commandDoctor() {
 function commandGuard() {
   const action = args[1] || 'pre-write';
   try {
-    if (action !== 'pre-write') throw new Error('Usa `guard pre-write --json <payload>` o `--stdin`.');
+    if (action === 'stop') {
+      const result = guard.stop(rootDir);
+      console.log(JSON.stringify(result, null, 2));
+      if (result.decision !== 'ALLOW') process.exitCode = 1;
+      return;
+    }
+    if (action === 'post-write') {
+      const result = guard.postWrite(rootDir, inputForOutput());
+      console.log(JSON.stringify(result, null, 2));
+      if (result.decision === 'BLOCK') process.exitCode = 1;
+      return;
+    }
+    if (action !== 'pre-write') throw new Error('Usa `guard pre-write --json <payload>`, `guard post-write` o `guard stop`.');
     const request = inputForOutput();
     const result = guard.preWrite(rootDir, request);
     console.log(JSON.stringify(result, null, 2));
@@ -1582,16 +1597,43 @@ function commandOutput() {
 function commandSetup() {
   const action = args[1] || 'doctor';
   try {
+    if (action === 'context') {
+      const contextAction = args[2] || 'audit';
+      if (contextAction === 'audit' || contextAction === 'plan') {
+        const result = setup.context.auditContext(rootDir);
+        if (hasFlag('--json')) console.log(JSON.stringify(result, null, 2));
+        else {
+          console.log(`${result.ok ? 'PASS' : 'FAIL'} context audit`);
+          for (const error of result.errors) console.log(`FAIL ${error.code}: ${error.message}`);
+          for (const warning of result.warnings.slice(0, 12)) console.log(`WARN ${warning.code}: ${warning.message}`);
+          if (result.nextActions.length) console.log(`Next: ${result.nextActions.join(' → ')}`);
+        }
+        if (!result.ok) process.exitCode = 1;
+        return;
+      }
+      if (contextAction === 'apply') {
+        const artifacts = setup.context.ensureContextArtifacts(rootDir);
+        const installed = installAgentRules();
+        const agents = setup.migrateAgents(rootDir);
+        const result = { ...artifacts, installed, agents, audit: setup.context.auditContext(rootDir) };
+        if (hasFlag('--json')) console.log(JSON.stringify(result, null, 2));
+        else console.log(`${result.audit.ok ? 'PASS' : 'INCOMPLETE'} context apply: ${result.policy}, ${result.map}`);
+        if (!result.audit.ok) process.exitCode = 1;
+        return;
+      }
+      throw new Error('Usa `setup context audit|plan|apply [--json]`.');
+    }
     if (action === 'init') {
       const result = setup.setupProject(rootDir, {
         buildGraph: !hasFlag('--no-graph'),
-        strict: hasFlag('--strict'),
+        strict: false,
         installTools: !hasFlag('--no-tools'),
         wireGraphify: !hasFlag('--no-graphify')
       });
       installAgentRules();
-      console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `[Agamenon] Setup ${result.ok ? 'PASS' : 'INCOMPLETE'}: ${result.checks.filter((item) => item.ok).length}/${result.checks.length} gates.`);
-      if (!result.ok && hasFlag('--strict')) process.exitCode = 1;
+      const finalized = setup.finalizeSetup(rootDir, result);
+      console.log(hasFlag('--json') ? JSON.stringify(finalized, null, 2) : `[Agamenon] Setup ${finalized.ok ? 'PASS' : 'INCOMPLETE'}: ${finalized.checks.filter((item) => item.ok).length}/${finalized.checks.length} gates; agentes=${finalized.agents.filter((agent) => agent.ok).length}/${finalized.agents.length}.`);
+      if (!finalized.ok && hasFlag('--strict')) process.exitCode = 1;
       return;
     }
     if (action === 'audit') {
@@ -1599,7 +1641,8 @@ function commandSetup() {
       if (hasFlag('--json')) console.log(JSON.stringify(result, null, 2));
       else {
         console.log(`${result.ok ? 'PASS' : 'FAIL'} setup audit`);
-        for (const agent of result.agents) console.log(`${agent.ok ? 'OK' : 'FAIL'} ${agent.file}: router=${agent.router} profile=${agent.profile}`);
+        for (const agent of result.agents) console.log(`${agent.ok ? 'OK' : 'FAIL'} ${agent.file}: router=${agent.router} profile=${agent.profile} context=${agent.context}`);
+        console.log(`${result.context.ok ? 'OK' : 'FAIL'} context: ${result.context.errors.length} error(s), ${result.context.warnings.length} warning(s)`);
         console.log(`${result.legacy.ok ? 'OK' : 'FAIL'} legacy topology: ${result.legacy.operations.length} operation(s), ${result.legacy.unresolved.length} unresolved, ${result.legacy.conflicts.length} conflict(s)`);
         if (result.nextActions.length) console.log(`Next: ${result.nextActions.join(' → ')}`);
       }
@@ -1632,7 +1675,7 @@ function commandSetup() {
       if (!result.ok) process.exitCode = 1;
       return;
     }
-    throw new Error('Usa `setup init [--strict]`, `setup audit`, `setup migrate --agents|--legacy [--apply]` o `setup doctor [--json]`.');
+    throw new Error('Usa `setup init [--strict]`, `setup context audit|apply`, `setup audit`, `setup migrate --agents|--legacy [--apply]` o `setup doctor [--json]`.');
   } catch (error) {
     console.error(`[Agamenon] Setup rechazado: ${error.message}`);
     process.exitCode = 1;
@@ -1647,8 +1690,14 @@ function showEnvelope(envelope, asJson = false, details = false) {
 function commandTest() {
   const action = args[1] || 'run';
   try {
-    if (action !== 'run') throw new Error('Usa `test run --cmd "<comando>" [--profile fast|balanced|full]`.');
-    const result = testRunner.runTest(rootDir, option('--cmd'), option('--profile', 'balanced'));
+    if (action === 'plan') {
+      const plan = testRunner.selectTestPlan(rootDir, option('--profile'));
+      showEnvelope(testRunner.testPlanEnvelope(plan), hasFlag('--json-out'), hasFlag('--details'));
+      return;
+    }
+    if (action !== 'run') throw new Error('Usa `test plan [--profile fast|balanced|full]` o `test run [--cmd "<comando>"] [--profile fast|balanced|full]`.');
+    const profile = option('--profile', option('--cmd') ? 'balanced' : null);
+    const result = testRunner.runTest(rootDir, option('--cmd'), profile);
     showEnvelope(result.envelope, hasFlag('--json-out'), hasFlag('--details'));
     if (result.exitCode !== 0) process.exitCode = result.exitCode;
   } catch (error) {
@@ -1747,7 +1796,7 @@ function commandRelease() {
       return;
     }
     if (action === 'publish') throw new Error('La publicación requiere autorización explícita y un adaptador de destino; release no publica implícitamente.');
-    throw new Error('Usa `release check --cmd "<suite>"` o solicita un adaptador de publicación autorizado.');
+    throw new Error('Usa `release check [--cmd "<suite>"]` o solicita un adaptador de publicación autorizado.');
   } catch (error) {
     console.error(`[Agamenon] Release rechazado: ${error.message}`);
     process.exitCode = 1;
@@ -1759,6 +1808,7 @@ function printHelp() {
 
   init [--full]     Instala/actualiza reglas, perfil, salida ejecutiva e índice; --full añade plantillas de planificación.
   setup init        Configura RTK, Graphify, integración de proyecto, política y grafo inicial.
+  setup context     Audita o aplica la filosofía de contexto y el mapa canónico: audit|plan|apply.
   setup audit       Audita agentes, herramientas y topología sin escribir.
   setup migrate     Migra agentes o documentos legacy; requiere --apply para escribir.
   setup doctor      Comprueba el arnés de instalación.
@@ -1768,13 +1818,16 @@ function printHelp() {
   spec doctor       Valida el linaje Investigación→Plan→Spec.
   spec next         Alias de selección de la siguiente spec.
   spec claim release Libera un claim sin ocupar el módulo release.
-  test run          Ejecuta una suite con evidencia: --cmd "<comando>" --profile fast|balanced|full.
+  test plan         Selecciona la suite según diff y policy: --profile fast|balanced|full.
+  test run          Ejecuta el plan seleccionado o una suite explícita: [--cmd "<comando>"] [--profile fast|balanced|full].
   improve scan      Busca señales reproducibles sin modificar el código.
   improve feedback  Registra feedback.v1 de una instancia o del núcleo.
-  release check     Evalúa gates locales; no publica por sí solo.
+  release check     Evalúa gates locales y el recibo fresco; no publica por sí solo.
   doctor [--json]   Comprueba triggers, linaje Investigación→Plan→Spec, claims y WIP.
   doctor enforcement Comprueba la política kernel y sus adaptadores: [--json].
   guard pre-write  Autoriza o bloquea una escritura: --json <payload> o --stdin.
+  guard post-write Registra la invalidación de evidencia después de una escritura.
+  guard stop       Bloquea el cierre si falta un recibo PASS fresco ligado al diff.
   route [opciones]  Clasifica NONE/DIRECT/MICRO/FULL.
     --kind code|question|review|diagnose|project
     --files N --risk low|high --uncertainty low|high --cross-cutting

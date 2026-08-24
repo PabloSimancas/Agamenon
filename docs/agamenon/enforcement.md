@@ -41,7 +41,9 @@ Esto garantiza que el arnés esté instalado, pero no garantiza que el runtime v
 
 La política de contexto debe seguir tratando longitud y carga progresiva como heurísticas. Las reglas críticas sí deben tener una verificación mecánica; el tamaño del Markdown no debe convertirse automáticamente en un gate duro.
 
-`init` instala también los adaptadores de runtime de forma idempotente: fusiona el `PreToolUse` de Codex en `.codex/hooks.json` y el de Claude en `.claude/settings.json`, preservando las entradas existentes. Ambos ejecutan `agamenon-hook.js` antes de `apply_patch`/`Edit`/`Write`; `doctor enforcement` marca la instalación como incompleta si alguno falta o no está configurado.
+`init` instala también los adaptadores de runtime de forma idempotente: fusiona `PreToolUse`, `PostToolUse` y `Stop` de Codex en `.codex/hooks.json` y de Claude en `.claude/settings.json`, preservando las entradas existentes. Todos ejecutan `agamenon-hook.js`; `PreToolUse` bloquea escrituras no autorizadas, `PostToolUse` registra la invalidación de evidencia y `Stop` bloquea el cierre si falta un recibo fresco. `doctor enforcement` marca la instalación como incompleta si falta alguno.
+
+La cobertura de eventos de Codex depende de la versión y del tipo de herramienta; algunas herramientas internas de edición pueden no emitir `PreToolUse`/`PostToolUse`. Por eso `Stop`, la CLI y CI siguen siendo gates autoritativos. Claude expone los tres eventos de forma nativa.
 
 ### Routing
 
@@ -65,13 +67,13 @@ El hueco es de integración: `plan apply` emite el paquete de contexto, pero no 
 
 ### Tests
 
-`test run` conserva un log y produce `agamenon.result.v1`, pero `fast`, `balanced` y `full` son actualmente metadata. El comando se recibe libremente mediante `--cmd` y se ejecuta con shell.
+`test plan` selecciona automáticamente `fast`, `balanced` o `full` según los archivos del diff y los triggers declarados en la política. `test run` ejecuta ese plan —o un perfil explícito—, conserva un log, produce `agamenon.result.v1` y escribe un `agamenon.test-receipt.v1` con `diffHash`, timestamps, estado y artifacts. `guard stop` y `release check` rechazan el cierre si el recibo no existe, no fue PASS o quedó obsoleto por cambios posteriores. `--cmd` se mantiene como compatibilidad para una suite explícita.
 
-El enforcement objetivo debe añadir una política de tests que relacione archivos cambiados, ruta y riesgo con suites ejecutables. Un PASS debe quedar ligado al diff o commit que verificó y debe invalidarse si cambian los archivos cubiertos.
+La selección usa el mismo plan en CI y la invalidación básica por hash del estado actual ya está activa. Quedan validación más estricta de allowlists, límites de ejecución y cobertura de patrones más allá de los perfiles base.
 
 ### Release, output e improve
 
-`release check` ya combina `doctor` y un test PASS, y no publica por sí mismo. Debe ampliarse para exigir test plan, evidencia no obsoleta, checkpoint cuando exista una spec, output lint y package check cuando aplique.
+`release check` combina `doctor`, el test PASS y el recibo fresco; no publica por sí mismo. El cierre runtime ya invoca `guard stop`; debe ampliarse para exigir test plan, checkpoint cuando exista una spec, output lint y package check cuando aplique.
 
 `output lint` es determinista cuando recibe un artefacto, pero la respuesta final del agente no pasa automáticamente por ese comando. La validación de cierre debe operar sobre un artefacto estable, no depender de interpretar todo el transcript.
 
@@ -99,7 +101,7 @@ Añadir operaciones conceptuales equivalentes a:
 
 - `guard pre-write`: verifica ruta, owner, claim, spec y alcance;
 - `guard post-write`: registra cambios y marca evidencia previa como potencialmente obsoleta;
-- `guard stop`: exige test, evidencia, output lint, archive y checkpoint;
+- `guard stop`: exige test PASS y recibo fresco cuando la policy está en `block`; respeta `warn` cuando no hay test configurado;
 - `test plan`: selecciona suites reales a partir del diff y la política.
 
 El CLI debe producir recibos con comando, diff/base, hash, timestamps, estado y artefactos. La política debe fallar cerrado sólo en gates críticos y poder operar en modo observación durante la migración.
@@ -139,17 +141,17 @@ No conviene ejecutar la suite completa después de cada herramienta. Los hooks d
 
 Crear la política declarativa, el esquema, el comando `doctor enforcement`, detección de deriva y modos `observe`/`warn`/`block`.
 
-### P1 — Enforcement de tests
+### P1 — Enforcement de tests (parcial)
 
-Implementar test plan, suites reales, allowlist, recibos ligados al diff e invalidación de PASS. Añadir pruebas unitarias y evaluaciones de bypass.
+Implementados recibos ligados al diff, invalidación de PASS, selección automática de suites, `guard stop`, bloqueo de `release check`, ejecución equivalente en CI y pruebas unitarias/evaluaciones de bypass. Quedan allowlist estricta, límites de ejecución y patrones más expresivos.
 
-### P2 — Guardas de specs y escritura
+### P2 — Guardas de specs y escritura (parcial)
 
-Integrar claims, owner, spec activa, alcance y routing en `guard pre-write`. Añadir invalidación de evidencia en `guard post-write`.
+`guard pre-write` ya integra claims, owner, spec activa, alcance y routing; `guard post-write` detecta cambios y marca la evidencia previa como inválida. Queda ampliar cobertura de eventos y herramientas que no expongan hooks de escritura.
 
-### P3 — Cierre, release y output
+### P3 — Cierre, release y output (parcial)
 
-Hacer que `guard stop` y `release check` exijan la cadena completa: verify, evidencia, output lint, archive, checkpoint y package check cuando corresponda.
+`guard stop` y `release check` ya exigen evidencia de test fresca. Queda completar la cadena con verify, output lint, archive, checkpoint y package check cuando corresponda.
 
 ### P4 — Onboarding confiable (parcial)
 

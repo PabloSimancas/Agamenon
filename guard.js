@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const enforcement = require('./enforcement');
+const testRunner = require('./test-runner');
 
 const FEATURE_RE = /^\d{3}-\d{3}-\d{3}$/u;
 const OWNER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
@@ -162,4 +163,49 @@ function preWrite(rootDir, input) {
   return result('ALLOW', 'Cambio dentro de una spec reclamada y de su alcance.', checks, { route: request.route, featureId: claim.featureId, owner: claim.owner, claimSource: claim.source, paths: normalizedPaths });
 }
 
-module.exports = { preWrite, readRequest, specScope };
+function postWrite(rootDir, input = {}) {
+  const policyAudit = enforcement.inspectPolicy(rootDir);
+  if (!policyAudit.ok) return result('BLOCK', 'La política de enforcement es inválida.', [check(false, 'policy', policyAudit.errors.join(' '), policyAudit.path)]);
+  const fingerprint = testRunner.diffFingerprint(rootDir);
+  const checks = [
+    check(true, 'policy', 'Política válida.', policyAudit.path),
+    check(true, 'diff', fingerprint.files.length ? `Cambios detectados: ${fingerprint.files.length}.` : 'No hay cambios relevantes en el repositorio.', fingerprint.hash)
+  ];
+  if (!fingerprint.files.length) {
+    return result('ALLOW', 'Post-write sin cambios relevantes; no hay evidencia que invalidar.', checks, { event: 'post-write', diffHash: fingerprint.hash, changedFiles: [] });
+  }
+  const receipt = testRunner.readFreshReceipt(rootDir);
+  checks.push(check(receipt.ok, 'fresh-test-receipt', receipt.ok ? receipt.reason : 'El recibo anterior queda invalidado por el cambio posterior.', receipt.path));
+  return result(
+    'ALLOW',
+    receipt.ok ? 'Post-write conserva un recibo fresco.' : 'Post-write invalidó la evidencia previa; el cierre deberá ejecutar el plan de tests otra vez.',
+    checks,
+    {
+      event: 'post-write',
+      diffHash: fingerprint.hash,
+      changedFiles: fingerprint.files,
+      evidenceInvalidated: !receipt.ok,
+      requiresFreshReceipt: policyAudit.policy?.mode === 'block'
+    }
+  );
+}
+
+function stop(rootDir) {
+  const policyAudit = enforcement.inspectPolicy(rootDir);
+  if (!policyAudit.ok) return result('BLOCK', 'La política de enforcement es inválida.', [check(false, 'policy', policyAudit.errors.join(' '), policyAudit.path)]);
+  const fingerprint = testRunner.diffFingerprint(rootDir);
+  const checks = [
+    check(true, 'policy', 'Política válida.', policyAudit.path),
+    check(true, 'diff', fingerprint.files.length ? `Cambios relevantes: ${fingerprint.files.length}.` : 'No hay cambios relevantes en el repositorio.', fingerprint.hash)
+  ];
+  if (!fingerprint.files.length) return result('ALLOW', 'No hay cambios relevantes; el cierre puede continuar.', checks, { diffHash: fingerprint.hash, changedFiles: [] });
+  const receipt = testRunner.readFreshReceipt(rootDir);
+  if (policyAudit.policy?.mode !== 'block') {
+    if (!receipt.receipt) return result('ALLOW', `La política está en modo ${policyAudit.policy?.mode || 'warn'}; el cierre no bloquea por recibo ausente.`, checks, { diffHash: fingerprint.hash, changedFiles: fingerprint.files, mode: policyAudit.policy?.mode || 'warn' });
+  }
+  checks.push(check(receipt.ok, 'fresh-test-receipt', receipt.reason, receipt.path));
+  if (!receipt.ok) return result('BLOCK', 'El cierre requiere un recibo PASS fresco ligado al diff actual.', checks, { receipt: receipt.receipt || null });
+  return result('ALLOW', 'El cierre tiene un recibo PASS fresco ligado al diff actual.', checks, { receipt: receipt.receipt, diffHash: fingerprint.hash, changedFiles: fingerprint.files });
+}
+
+module.exports = { postWrite, preWrite, readRequest, specScope, stop };

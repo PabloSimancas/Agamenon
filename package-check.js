@@ -10,6 +10,7 @@ const requiredFiles = [
   'agamenon-cli.js',
   'output.js',
   'setup.js',
+  'context.js',
   'enforcement.js',
   'guard.js',
   'agamenon-hook.js',
@@ -20,6 +21,7 @@ const requiredFiles = [
   '01-fase-0-investigacion-y-aprendizaje.md',
   '02-fase-1-roadmap-maestro-vivo.md',
   'docs/agamenon/distribution.md',
+  'docs/agamenon/context-philosophy.md',
   'docs/agamenon/enforcement.md',
   'docs/agamenon/feedback-future.md',
   'skill/agamenon/SKILL.md'

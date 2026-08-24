@@ -14,12 +14,13 @@ Desde el repositorio que usará Agamenon:
 npm install --save-dev agamenon
 npx --no-install agamenon init
 npx --no-install agamenon setup init --strict
+npx --no-install agamenon setup context audit --json
 npx --no-install agamenon setup audit --json
 npx --no-install agamenon setup migrate --legacy --json
 npx --no-install agamenon setup doctor --json
 ```
 
-La dependencia y su versión quedan registradas en `package.json` y `package-lock.json`. Los artefactos de trabajo —`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `AGAMENON.md`, `RTK.md`, `.agamenon/` y `graphify-out/`— pertenecen al repositorio consumidor, no al paquete npm.
+La dependencia y su versión quedan registradas en `package.json` y `package-lock.json`. Los artefactos de trabajo —`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `AGAMENON.md`, `RTK.md`, `.agamenon/` y `graphify-out/`— pertenecen al repositorio consumidor, no al paquete npm. El init genera en `.agamenon/` la política de contexto y el mapa de fuentes; la compactación semántica de reglas de negocio se revisa en el repositorio consumidor y no se ejecuta como `postinstall`.
 
 Para probar una revisión de GitHub sin npm remoto, instala un tarball HTTPS fijado a un commit: `npm install --save-dev https://github.com/PabloSimancas/Agamenon/archive/<commit>.tar.gz`. El commit debe quedar registrado en `package-lock.json`.
 

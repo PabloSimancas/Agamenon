@@ -14,6 +14,8 @@ npx --no-install agamenon setup init --strict
 
 La instalación global (`npm install --global agamenon`) queda disponible como comodidad, pero no sustituye la dependencia local en CI. La guía completa de publicación está en [docs/agamenon/distribution.md](docs/agamenon/distribution.md).
 
+El diseño de enforcement por capas —política, CLI, hooks, CI y configuración administrada— está documentado en [docs/agamenon/enforcement.md](docs/agamenon/enforcement.md).
+
 ## El cambio central
 
 La versión anterior aplicaba un flujo único y confiaba en que una regla extensa dentro de algún archivo de agente activaría el método. Eso fallaba por cuatro razones:
@@ -31,7 +33,7 @@ Los módulos se pueden ejecutar por separado o encadenar. Todos producen un sobr
 
 | Módulo | Función | Gate principal |
 |---|---|---|
-| `setup` | Configura reglas, integraciones RTK/Graphify, política e índice | arnés y grafo disponibles |
+| `setup` | Configura reglas, contexto canónico, integraciones RTK/Graphify, política e índice | arnés, mapa y grafo disponibles |
 | `spec` | Valida linaje, alcance, ownership y claims | Investigación→Plan→Spec |
 | `test` | Ejecuta una suite y conserva log/evidencia | exit code del comando |
 | `release` | Comprueba gates locales | no publica sin autorización |
@@ -94,6 +96,10 @@ node agamenon-cli.js setup init --strict
 # Audita agentes, integración y topología sin escribir
 node agamenon-cli.js setup audit --json
 
+# Audita y aplica la filosofía de contexto del proyecto
+node agamenon-cli.js setup context audit --json
+node agamenon-cli.js setup context apply --json
+
 # Migra agentes de forma explícita; la modalidad legacy primero muestra un plan
 node agamenon-cli.js setup migrate --agents --apply
 node agamenon-cli.js setup migrate --legacy --json
@@ -110,7 +116,13 @@ Después de `init`, inicia una sesión nueva del agente: Codex y Gemini construy
 
 `init` reemplaza un bloque administrado entre marcadores y conserva el resto de cada archivo. Repetirlo con el mismo estado produce los mismos bytes. También migra el bloque XML legado sin duplicarlo.
 
-`init` crea o actualiza `.agamenon/output-policy.json`, `AGAMENON.md` y el perfil determinista de proyecto en los archivos de agente. `setup init --strict` instala silenciosamente RTK/Graphify sólo cuando faltan, registra la integración de Graphify en el proyecto y falla cerrado si no puede verificar una de las siete gates. `--no-tools` y `--no-graphify` permiten diagnosticar sin instalar, pero no convierten el setup en PASS cuando falta una integración requerida.
+`init` crea o actualiza `.agamenon/output-policy.json`, `.agamenon/context-policy.json`, `.agamenon/context-map.json`, `AGAMENON.md` y el perfil determinista de proyecto en los archivos de agente. `setup init --strict` instala silenciosamente RTK/Graphify sólo cuando faltan, registra la integración de Graphify en el proyecto y falla cerrado si no puede verificar una de las ocho gates. `--no-tools` y `--no-graphify` permiten diagnosticar sin instalar, pero no convierten el setup en PASS cuando falta una integración requerida.
+
+El contexto sigue una regla de kernel y mapa: `AGENTS.md` contiene las instrucciones que cambian decisiones del agente y un mapa breve; `CLAUDE.md` y `GEMINI.md` son entradas de compatibilidad. Las reglas de negocio, arquitectura, operaciones, verificación, seguridad detallada e historial deben vivir en una fuente canónica y cargarse bajo demanda. Los objetivos de aproximadamente 100 líneas/1.200 palabras y las advertencias de 140/1.800 son heurísticos: el auditor marca exceso, pero no borra contenido crítico.
+
+La corrección de contexto es mixta. El CLI normaliza y audita de forma determinista; la IA interpreta el negocio y puede reubicar una regla sólo con destino, procedencia y verificación explícitos. `setup context apply` no elimina ni mueve automáticamente contenido ambiguo: conserva el original y emite acciones para revisión semántica.
+
+La especificación operativa completa está en [docs/agamenon/context-philosophy.md](docs/agamenon/context-philosophy.md).
 
 `setup audit` es de sólo lectura. `setup migrate` requiere `--apply` para escribir; `--legacy` mueve únicamente archivos con nomenclatura reconocible a `docs/agamenon/` y se detiene ante conflictos o archivos no reconocidos.
 

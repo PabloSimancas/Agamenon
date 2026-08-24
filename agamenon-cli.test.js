@@ -44,18 +44,53 @@ test('init instala los tres triggers y es idempotente', () => {
     const current = fs.readFileSync(path.join(cwd, name), 'utf8');
     assert.equal(current, content);
     assert.equal((current.match(/<!-- AGAMENON:START -->/g) || []).length, 1);
-    assert.match(current, /Agamenon v4\.5 — required router/u);
+    assert.match(current, /Agamenon v4\.6 — required router/u);
     assert.match(current, /agamenon\.result\.v1/u);
     assert.match(current, /Master Roadmap is marked done/u);
     assert.match(current, /plan checkpoint --id <feature>/u);
     assert.match(current, /## Stack/u);
     assert.match(current, /Reglas y herramientas obligatorias/u);
+    assert.match(current, /### Context policy/u);
+    assert.match(current, /\.agamenon\/context-map\.json/u);
   }
   assert.match(snapshot.get('GEMINI.md'), /Regla existente/);
   assert.doesNotMatch(snapshot.get('GEMINI.md'), /regla vieja/);
   assert.ok(fs.readdirSync(cwd).includes('GEMINI.md'));
   assert.equal(fs.readdirSync(cwd).includes('gemini.md'), false);
   assert.equal(fs.existsSync(path.join(cwd, 'docs', 'agamenon', '01-roadmap-maestro.md')), false);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(cwd, '.agamenon', 'context-policy.json'), 'utf8')).schema, 'agamenon.context-policy.v1');
+  const contextMap = JSON.parse(fs.readFileSync(path.join(cwd, '.agamenon', 'context-map.json'), 'utf8'));
+  assert.equal(contextMap.schema, 'agamenon.context-map.v1');
+  assert.equal(contextMap.rootAgent, 'AGENTS.md');
+});
+
+test('setup context audita y aplica la parte mecánica sin ocultar ambigüedad', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  const audit = run(cwd, 'setup', 'context', 'audit', '--json');
+  assert.equal(audit.status, 0, audit.stderr);
+  const auditJson = JSON.parse(audit.stdout);
+  assert.equal(auditJson.schema, 'agamenon.context-audit.v1');
+  assert.ok(Array.isArray(auditJson.actions));
+  assert.equal(auditJson.errors.length, 0);
+
+  fs.appendFileSync(path.join(cwd, 'AGENTS.md'), '\n## Reglas del negocio\nSiempre aplicar la política fiscal particular.\n', 'utf8');
+  const changed = run(cwd, 'setup', 'context', 'apply', '--json');
+  assert.equal(changed.status, 0, changed.stderr);
+  const applied = JSON.parse(changed.stdout);
+  assert.equal(applied.audit.ok, true);
+  assert.ok(applied.audit.actions.some((action) => action.action === 'MOVE_OR_LINK' || action.action === 'DECLARE_CANONICAL_SOURCE' || action.action === 'REVIEW_RULE_OWNER'));
+  assert.match(fs.readFileSync(path.join(cwd, 'AGENTS.md'), 'utf8'), /Reglas del negocio/u);
+});
+
+test('setup init reporta la auditoría final después de instalar los agentes', () => {
+  const cwd = workspace();
+  const result = run(cwd, 'setup', 'init', '--no-graph', '--no-tools', '--no-graphify', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.contextAudit.ok, true);
+  assert.equal(report.agents.length, 3);
+  assert.ok(report.agents.every((agent) => agent.ok && agent.context));
 });
 
 test('route elige la menor ceremonia suficiente', () => {
@@ -108,6 +143,74 @@ test('test run conserva evidencia y devuelve result.v1', () => {
   assert.equal(envelope.schema, 'agamenon.result.v1');
   assert.equal(envelope.status, 'PASS');
   assert.ok(fs.existsSync(path.join(cwd, envelope.evidence[0].path)));
+  const receiptPath = path.join(cwd, 'docs', 'agamenon', 'logs', 'test-receipt-latest.json');
+  const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
+  assert.equal(receipt.schema, 'agamenon.test-receipt.v1');
+  assert.equal(receipt.status, 'PASS');
+  assert.match(receipt.diffHash, /^[a-f0-9]{64}$/u);
+});
+
+test('guard stop y release check bloquean un recibo obsoleto', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  fs.mkdirSync(path.join(cwd, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'src', 'example.js'), 'module.exports = 1;\n', 'utf8');
+  assert.equal(run(cwd, 'test', 'run', '--cmd', 'node -e "process.exit(0)"', '--profile', 'fast').status, 0);
+
+  const allowed = run(cwd, 'guard', 'stop');
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.equal(JSON.parse(allowed.stdout).decision, 'ALLOW');
+
+  fs.appendFileSync(path.join(cwd, 'src', 'example.js'), 'module.exports = 2;\n');
+  const blocked = run(cwd, 'guard', 'stop');
+  assert.notEqual(blocked.status, 0);
+  assert.match(JSON.parse(blocked.stdout).reason, /obsoleto|diff actual/u);
+
+  const release = run(cwd, 'release', 'check', '--json-out');
+  assert.notEqual(release.status, 0);
+  const releaseEnvelope = JSON.parse(release.stdout);
+  assert.equal(releaseEnvelope.status, 'BLOCKED');
+  assert.match(JSON.stringify(releaseEnvelope.metadata), /fresh-test-receipt/u);
+
+  assert.equal(run(cwd, 'test', 'run', '--cmd', 'node -e "process.exit(0)"', '--profile', 'fast').status, 0);
+  const released = run(cwd, 'release', 'check', '--json-out');
+  assert.equal(released.status, 0, released.stderr);
+  assert.equal(JSON.parse(released.stdout).status, 'PASS');
+});
+
+test('test plan selecciona balanced o full según el diff y test run lo ejecuta', () => {
+  const cwd = workspace();
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({
+    scripts: {
+      test: 'node -e "process.exit(0)"',
+      eval: 'node -e "process.exit(0)"',
+      'package:check': 'node -e "process.exit(0)"'
+    }
+  }, null, 2), 'utf8');
+  assert.equal(run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  fs.mkdirSync(path.join(cwd, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'src', 'example.js'), 'module.exports = 1;\n', 'utf8');
+  assert.equal(spawnSync('git', ['init'], { cwd, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['config', 'user.email', 'agamenon@example.invalid'], { cwd, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['config', 'user.name', 'Agamenon Test'], { cwd, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['add', '.'], { cwd, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['commit', '-m', 'baseline'], { cwd, encoding: 'utf8' }).status, 0);
+
+  fs.appendFileSync(path.join(cwd, 'src', 'example.js'), 'module.exports = 2;\n');
+  const balanced = run(cwd, 'test', 'plan', '--json-out');
+  assert.equal(balanced.status, 0, balanced.stderr);
+  assert.equal(JSON.parse(balanced.stdout).metadata.plan.profile, 'balanced');
+
+  fs.appendFileSync(path.join(cwd, 'package.json'), '\n');
+  const full = run(cwd, 'test', 'plan', '--json-out');
+  assert.equal(full.status, 0, full.stderr);
+  assert.equal(JSON.parse(full.stdout).metadata.plan.profile, 'full');
+
+  const executed = run(cwd, 'test', 'run', '--json-out');
+  assert.equal(executed.status, 0, executed.stderr);
+  const envelope = JSON.parse(executed.stdout);
+  assert.equal(envelope.status, 'PASS');
+  assert.equal(envelope.metadata.commands.length, 3);
 });
 
 test('improve feedback separa la instancia del núcleo', () => {
@@ -324,4 +427,32 @@ test('doctor detecta un plan que no fue actualizado por el flujo CLI', () => {
   const result = run(cwd, 'doctor', '--json');
   assert.notEqual(result.status, 0);
   assert.match(JSON.parse(result.stdout).checks.find((check) => check.check === 'Linaje Investigación→Plan→Spec').detail, /estado desactualizado/);
+});
+
+test('init instala y doctor valida el enforcement kernel', () => {
+  const cwd = workspace();
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ scripts: { test: 'node --test' } }), 'utf8');
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  const policyPath = path.join(cwd, '.agamenon', 'enforcement-policy.json');
+  assert.equal(JSON.parse(fs.readFileSync(policyPath, 'utf8')).schema, 'agamenon.enforcement.v1');
+  const result = run(cwd, 'doctor', 'enforcement', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.schema, 'agamenon.enforcement-audit.v1');
+  assert.equal(report.ok, true);
+  assert.equal(report.policy.mode, 'block');
+});
+
+test('doctor enforcement falla ante una política inválida', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  const policyPath = path.join(cwd, '.agamenon', 'enforcement-policy.json');
+  const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+  policy.mode = 'invalid';
+  fs.writeFileSync(policyPath, `${JSON.stringify(policy)}\n`, 'utf8');
+  const result = run(cwd, 'doctor', 'enforcement', '--json');
+  assert.notEqual(result.status, 0);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.ok, false);
+  assert.match(report.errors.join(' '), /mode/u);
 });

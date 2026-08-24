@@ -3,16 +3,21 @@
 const fs = require('fs');
 const path = require('path');
 const output = require('./output');
+const testRunner = require('./test-runner');
 
 function check(rootDir, doctor, testResult = null) {
+  const receipt = testRunner.readFreshReceipt(rootDir);
+  const testPass = testResult ? testResult.envelope.status === 'PASS' : receipt.receipt?.status === 'PASS';
   const checks = [
     { check: 'doctor', ok: Boolean(doctor?.ok), detail: doctor?.ok ? 'verde' : 'requiere corrección' },
-    { check: 'test', ok: testResult ? testResult.envelope.status === 'PASS' : false, detail: testResult ? testResult.envelope.status : 'no ejecutado' },
+    { check: 'test', ok: testPass, detail: testResult ? testResult.envelope.status : receipt.receipt?.status || 'no ejecutado' },
+    { check: 'fresh-test-receipt', ok: receipt.ok, detail: receipt.reason },
     { check: 'artefacto result.v1', ok: true, detail: 'presente' }
   ];
   const ok = checks.every((item) => item.ok);
   const evidence = [{ path: path.relative(rootDir, path.join(rootDir, 'AGAMENON.md')), label: 'arnés local' }];
   if (testResult?.logPath) evidence.push({ path: path.relative(rootDir, testResult.logPath), label: 'log de pruebas' });
+  if (receipt.path) evidence.push({ path: receipt.path, label: 'recibo de test' });
   const envelope = {
     schema: output.SCHEMA,
     status: ok ? 'PASS' : 'BLOCKED',
@@ -25,7 +30,7 @@ function check(rootDir, doctor, testResult = null) {
     next_action: ok ? 'Obtener autorización explícita y usar el flujo de publicación configurado.' : 'Corregir los gates fallidos.',
     evidence,
     artifacts: [],
-    metadata: { checks }
+    metadata: { checks, diffHash: receipt.fingerprint?.hash || receipt.receipt?.diffHash || null }
   };
   const reportPath = path.join(rootDir, 'docs', 'agamenon', 'logs', 'release-latest.json');
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });

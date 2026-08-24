@@ -19,6 +19,7 @@
     "agamenon-cli.js",
     "output.js",
     "setup.js",
+    "context.js",
     "enforcement.js",
     "guard.js",
     "agamenon-hook.js",
@@ -33,6 +34,7 @@
     "02-fase-1-roadmap-maestro-vivo.md",
     "README.md",
     "docs/agamenon/distribution.md",
+    "docs/agamenon/context-philosophy.md",
     "docs/agamenon/enforcement.md",
     "docs/agamenon/feedback-future.md",
     "skill"

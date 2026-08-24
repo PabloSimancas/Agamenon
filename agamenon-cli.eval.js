@@ -504,6 +504,8 @@ test('EVAL-31: init fusiona el hook de Codex y es idempotente', () => {
   const installed = JSON.parse(fs.readFileSync(hookPath, 'utf8'));
   assert.ok(installed.hooks.PreToolUse.some((entry) => entry.matcher === 'Bash'));
   assert.equal(installed.hooks.PreToolUse.filter((entry) => /apply_patch\|Edit\|Write/u.test(entry.matcher)).length, 1);
+  assert.equal(installed.hooks.PostToolUse.filter((entry) => entry.hooks.some((hook) => /agamenon-hook/u.test(hook.command))).length, 1);
+  assert.equal(installed.hooks.Stop.filter((entry) => entry.hooks.some((hook) => /agamenon-hook/u.test(hook.command))).length, 1);
   assert.equal(JSON.parse(run(cwd, 'doctor', 'enforcement', '--json').stdout).adapters.codex.configured, true);
   const snapshot = fs.readFileSync(hookPath, 'utf8');
 
@@ -531,6 +533,8 @@ test('EVAL-32: init fusiona el hook de Claude y es idempotente', () => {
   assert.ok(installed.hooks.SessionStart.some((entry) => entry.hooks[0].command === 'echo existing'));
   assert.ok(installed.hooks.PreToolUse.some((entry) => entry.matcher === 'Bash'));
   assert.equal(installed.hooks.PreToolUse.filter((entry) => /Edit\|Write/u.test(entry.matcher)).length, 1);
+  assert.equal(installed.hooks.PostToolUse.filter((entry) => entry.hooks.some((hook) => /agamenon-hook/u.test(hook.command))).length, 1);
+  assert.equal(installed.hooks.Stop.filter((entry) => entry.hooks.some((hook) => /agamenon-hook/u.test(hook.command))).length, 1);
   assert.ok(installed.hooks.PreToolUse.some((entry) => entry.hooks.some((hook) => /agamenon-hook/u.test(hook.command))));
   const report = JSON.parse(run(cwd, 'doctor', 'enforcement', '--json').stdout);
   assert.equal(report.adapters.claude.configured, true);
@@ -539,4 +543,68 @@ test('EVAL-32: init fusiona el hook de Claude y es idempotente', () => {
   const second = run(cwd, 'init', '--no-graph');
   assert.equal(second.status, 0, second.stderr);
   assert.equal(fs.readFileSync(settingsPath, 'utf8'), snapshot);
+});
+
+test('EVAL-33: guard stop y release check rechazan un PASS anterior al cambio', () => {
+  const cwd = workspace();
+  fs.mkdirSync(path.join(cwd, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'src', 'example.js'), 'module.exports = 1;\n', 'utf8');
+  const tested = run(cwd, 'test', 'run', '--cmd', 'node -e "process.exit(0)"', '--profile', 'fast');
+  assert.equal(tested.status, 0, tested.stderr);
+
+  const fresh = run(cwd, 'guard', 'stop');
+  assert.equal(fresh.status, 0, fresh.stderr);
+  assert.equal(JSON.parse(fresh.stdout).decision, 'ALLOW');
+
+  fs.appendFileSync(path.join(cwd, 'src', 'example.js'), 'module.exports = 2;\n');
+  const stale = run(cwd, 'guard', 'stop');
+  assert.notEqual(stale.status, 0);
+  assert.match(JSON.parse(stale.stdout).reason, /recibo PASS fresco|obsoleto/u);
+
+  const release = run(cwd, 'release', 'check', '--json-out');
+  assert.notEqual(release.status, 0);
+  assert.equal(JSON.parse(release.stdout).status, 'BLOCKED');
+});
+
+test('EVAL-34: los hooks Stop y PostToolUse cierran el circuito y respetan la recursión', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'agamenon-runtime-hooks-'));
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({
+    scripts: { test: 'node -e "process.exit(0)"' }
+  }, null, 2), 'utf8');
+  const init = run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify');
+  assert.equal(init.status, 0, init.stderr);
+  const hook = path.join(__dirname, 'agamenon-hook.js');
+  const invoke = (event, extra = {}) => spawnSync(process.execPath, [hook], {
+    cwd,
+    input: JSON.stringify({ hook_event_name: event, tool_name: 'Write', tool_input: { file_path: path.join(cwd, 'src', 'example.js') }, ...extra }),
+    encoding: 'utf8',
+    env: { ...process.env, AGAMENON_TEST_MODE: '1' }
+  });
+
+  const installedCodex = JSON.parse(fs.readFileSync(path.join(cwd, '.codex', 'hooks.json'), 'utf8'));
+  const installedClaude = JSON.parse(fs.readFileSync(path.join(cwd, '.claude', 'settings.json'), 'utf8'));
+  for (const config of [installedCodex, installedClaude]) {
+    assert.equal(config.hooks.PostToolUse.filter((entry) => entry.hooks.some((hookEntry) => /agamenon-hook/u.test(hookEntry.command))).length, 1);
+    assert.equal(config.hooks.Stop.filter((entry) => entry.hooks.some((hookEntry) => /agamenon-hook/u.test(hookEntry.command))).length, 1);
+  }
+
+  fs.mkdirSync(path.join(cwd, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'src', 'example.js'), 'module.exports = 1;\n', 'utf8');
+  const blocked = invoke('Stop');
+  assert.equal(blocked.status, 0, blocked.stderr);
+  assert.equal(JSON.parse(blocked.stdout).decision, 'block');
+
+  const postWrite = invoke('PostToolUse');
+  assert.equal(postWrite.status, 0, postWrite.stderr);
+  assert.equal(postWrite.stdout.trim(), '');
+
+  assert.equal(run(cwd, 'test', 'run', '--cmd', 'node -e "process.exit(0)"', '--profile', 'fast').status, 0);
+  assert.equal(invoke('Stop').stdout.trim(), '');
+
+  fs.appendFileSync(path.join(cwd, 'src', 'example.js'), 'module.exports = 2;\n');
+  assert.equal(invoke('PostToolUse').stdout.trim(), '');
+  const stale = invoke('Stop');
+  assert.equal(stale.status, 0, stale.stderr);
+  assert.equal(JSON.parse(stale.stdout).decision, 'block');
+  assert.equal(invoke('Stop', { stop_hook_active: true }).stdout.trim(), '');
 });

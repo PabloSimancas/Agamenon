@@ -79,6 +79,10 @@ function deny(result) {
   })}\n`);
 }
 
+function blockLifecycle(result) {
+  process.stdout.write(`${JSON.stringify({ decision: 'block', reason: result.reason })}\n`);
+}
+
 function main() {
   let payload;
   try {
@@ -88,10 +92,22 @@ function main() {
     process.exitCode = 0;
     return;
   }
-  if (payload.hook_event_name !== 'PreToolUse') return;
-  const request = normalizePayload(payload);
-  const result = guard.preWrite(repoRoot(), request);
-  if (result.decision === 'BLOCK') deny(result);
+  const rootDir = repoRoot();
+  if (payload.hook_event_name === 'PreToolUse') {
+    const result = guard.preWrite(rootDir, normalizePayload(payload));
+    if (result.decision === 'BLOCK') deny(result);
+    return;
+  }
+  if (payload.hook_event_name === 'PostToolUse') {
+    const result = guard.postWrite(rootDir, normalizePayload(payload));
+    if (result.decision === 'BLOCK') blockLifecycle(result);
+    return;
+  }
+  if (payload.hook_event_name === 'Stop') {
+    if (payload.stop_hook_active === true) return;
+    const result = guard.stop(rootDir);
+    if (result.decision === 'BLOCK') blockLifecycle(result);
+  }
 }
 
 main();
