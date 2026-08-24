@@ -414,3 +414,77 @@ test('EVAL-27: checkpoint rechaza una casilla marcada a mano sin artefacto archi
   assert.notEqual(checkpoint.status, 0);
   assert.match(checkpoint.stderr, /archivo enlazado y verificable/);
 });
+
+test('EVAL-28: guard pre-write permite DIRECT y bloquea NONE', () => {
+  const cwd = workspace();
+  const direct = run(cwd, 'guard', 'pre-write', '--json', JSON.stringify({
+    event: 'pre-write',
+    tool: 'Edit',
+    route: 'DIRECT',
+    paths: ['src/example.js']
+  }));
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.equal(JSON.parse(direct.stdout).decision, 'ALLOW');
+
+  const none = run(cwd, 'guard', 'pre-write', '--json', JSON.stringify({
+    event: 'pre-write',
+    tool: 'Edit',
+    route: 'NONE',
+    paths: ['src/example.js']
+  }));
+  assert.notEqual(none.status, 0);
+  assert.equal(JSON.parse(none.stdout).decision, 'BLOCK');
+});
+
+test('EVAL-29: guard pre-write exige claim, spec y fencing para MICRO', () => {
+  const cwd = workspace();
+  const payload = { event: 'pre-write', tool: 'Edit', route: 'MICRO', featureId: '001-001-001', owner: 'agent-a', paths: ['src/example.js'] };
+  const missing = run(cwd, 'guard', 'pre-write', '--json', JSON.stringify(payload));
+  assert.notEqual(missing.status, 0);
+  assert.match(JSON.parse(missing.stdout).reason, /reclamada/u);
+
+  assert.equal(run(cwd, 'next', '--id', '001-001-001', '--owner', 'agent-a').status, 0);
+  const filename = activeSpecs(cwd).find((name) => name.startsWith('001-001-001-'));
+  const specPath = path.join(cwd, 'docs', 'agamenon', filename);
+  const spec = fs.readFileSync(specPath, 'utf8').replace('`ruta/al/archivo1.js`', '`src/example.js`');
+  fs.writeFileSync(specPath, spec, 'utf8');
+
+  const allowed = run(cwd, 'guard', 'pre-write', '--json', JSON.stringify(payload));
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.equal(JSON.parse(allowed.stdout).decision, 'ALLOW');
+
+  const outside = run(cwd, 'guard', 'pre-write', '--json', JSON.stringify({ ...payload, paths: ['src/outside.js'] }));
+  assert.notEqual(outside.status, 0);
+  assert.match(JSON.parse(outside.stdout).reason, /alcance/u);
+});
+
+test('EVAL-30: adaptador Codex traduce apply_patch y devuelve deny nativo', () => {
+  const cwd = workspace();
+  const hook = path.join(__dirname, 'agamenon-hook.js');
+  const allowed = spawnSync(process.execPath, [hook], {
+    cwd,
+    input: JSON.stringify({
+      hook_event_name: 'PreToolUse',
+      tool_name: 'apply_patch',
+      tool_input: { command: '*** Begin Patch\n*** Update File: src/example.js\n@@\n+ok\n*** End Patch' }
+    }),
+    encoding: 'utf8',
+    env: { ...process.env, AGAMENON_TEST_MODE: '1' }
+  });
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.equal(allowed.stdout.trim(), '');
+
+  const blocked = spawnSync(process.execPath, [hook], {
+    cwd,
+    input: JSON.stringify({
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Edit',
+      tool_input: { route: 'NONE', file_path: 'src/example.js' }
+    }),
+    encoding: 'utf8',
+    env: { ...process.env, AGAMENON_TEST_MODE: '1' }
+  });
+  assert.equal(blocked.status, 0, blocked.stderr);
+  const decision = JSON.parse(blocked.stdout);
+  assert.equal(decision.hookSpecificOutput.permissionDecision, 'deny');
+});

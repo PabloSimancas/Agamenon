@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const guard = require('./guard');
+
+function repoRoot() {
+  const result = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
+  if (result.status === 0 && result.stdout.trim()) return result.stdout.trim();
+  return process.cwd();
+}
+
+function values(value) {
+  if (Array.isArray(value)) return value.flatMap(values);
+  return value === undefined || value === null || value === '' ? [] : [String(value)];
+}
+
+function patchPaths(command) {
+  if (typeof command !== 'string') return [];
+  const paths = [];
+  const patterns = [
+    /^\*\*\*\s+(?:Update|Add|Delete)\s+File:\s*(.+)$/gimu,
+    /^diff --git a\/([^\s]+) b\/([^\s]+)$/gimu,
+    /^\+\+\+\s+b\/(.+)$/gimu,
+    /^---\s+a\/(.+)$/gimu
+  ];
+  for (const match of command.matchAll(patterns[0])) paths.push(match[1].trim());
+  for (const match of command.matchAll(patterns[1])) paths.push(match[2].trim());
+  for (const match of command.matchAll(patterns[2])) paths.push(match[1].trim());
+  for (const match of command.matchAll(patterns[3])) paths.push(match[1].trim());
+  return [...new Set(paths.filter((value) => value && value !== '/dev/null'))];
+}
+
+function deriveRoute(request) {
+  if (request.route) return { route: request.route, source: 'explicit' };
+  if (request.paths.length <= 2) return { route: 'DIRECT', source: 'derived-from-path-count' };
+  if (request.paths.length <= 5) return { route: 'MICRO', source: 'derived-from-path-count' };
+  return { route: 'FULL', source: 'derived-from-path-count' };
+}
+
+function normalizePayload(payload) {
+  const input = payload.tool_input && typeof payload.tool_input === 'object' ? payload.tool_input : {};
+  const command = typeof input.command === 'string' ? input.command : null;
+  const paths = [
+    ...values(input.paths),
+    ...values(input.path),
+    ...values(input.file_path),
+    ...patchPaths(command)
+  ];
+  const uniquePaths = [...new Set(paths)];
+  const route = input.route || payload.route || process.env.AGAMENON_ROUTE || null;
+  const owner = input.owner || payload.owner || process.env.AGAMENON_OWNER || null;
+  const featureId = input.featureId || input.feature_id || payload.featureId || process.env.AGAMENON_FEATURE || null;
+  const derived = deriveRoute({ route: route ? String(route).toUpperCase() : null, paths: uniquePaths });
+  return {
+    event: payload.hook_event_name === 'PreToolUse' ? 'pre-write' : String(payload.hook_event_name || ''),
+    tool: payload.tool_name || payload.tool || 'unknown',
+    paths: uniquePaths,
+    command,
+    route: derived.route,
+    owner,
+    featureId,
+    explicitApproval: input.explicitApproval === true || payload.explicitApproval === true
+      || process.env.AGAMENON_EXPLICIT_APPROVAL === '1',
+    routeSource: derived.source
+  };
+}
+
+function deny(result) {
+  process.stdout.write(`${JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: result.reason
+    }
+  })}\n`);
+}
+
+function main() {
+  let payload;
+  try {
+    payload = JSON.parse(fs.readFileSync(0, 'utf8'));
+  } catch (error) {
+    deny({ reason: `Payload de hook inválido: ${error.message}` });
+    process.exitCode = 0;
+    return;
+  }
+  if (payload.hook_event_name !== 'PreToolUse') return;
+  const request = normalizePayload(payload);
+  const result = guard.preWrite(repoRoot(), request);
+  if (result.decision === 'BLOCK') deny(result);
+}
+
+main();

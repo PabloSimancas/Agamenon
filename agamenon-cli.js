@@ -18,6 +18,8 @@ const setup = require('./setup');
 const testRunner = require('./test-runner');
 const improveModule = require('./improve');
 const releaseModule = require('./release');
+const enforcement = require('./enforcement');
+const guard = require('./guard');
 
 const VERSION = require('./package.json').version;
 const rootDir = process.cwd();
@@ -1152,6 +1154,19 @@ function commandRoute() {
 }
 
 function commandDoctor() {
+  if (args[1] === 'enforcement') {
+    const result = enforcement.inspectPolicy(rootDir);
+    if (hasFlag('--json')) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log(`${result.ok ? 'PASS' : 'FAIL'} enforcement: ${result.path}`);
+      for (const error of result.errors) console.log(`FAIL ${error}`);
+      for (const warning of result.warnings) console.log(`WARN ${warning}`);
+      for (const [name, adapter] of Object.entries(result.adapters)) console.log(`${adapter.present ? 'OK' : 'WARN'} adapter ${name}`);
+    }
+    if (!result.ok) process.exitCode = 1;
+    return;
+  }
   const result = doctor();
   if (hasFlag('--json')) {
     console.log(JSON.stringify(result, null, 2));
@@ -1162,6 +1177,27 @@ function commandDoctor() {
     console.log(result.note);
   }
   if (!result.ok) process.exitCode = 1;
+}
+
+function commandGuard() {
+  const action = args[1] || 'pre-write';
+  try {
+    if (action !== 'pre-write') throw new Error('Usa `guard pre-write --json <payload>` o `--stdin`.');
+    const request = inputForOutput();
+    const result = guard.preWrite(rootDir, request);
+    console.log(JSON.stringify(result, null, 2));
+    if (result.decision !== 'ALLOW') process.exitCode = 1;
+  } catch (error) {
+    console.log(JSON.stringify({
+      schema: 'agamenon.guard.v1',
+      decision: 'BLOCK',
+      reason: error.message,
+      checks: [],
+      evidence: [],
+      metadata: {}
+    }, null, 2));
+    process.exitCode = 1;
+  }
 }
 
 function createOrReuseSpec(selected, owner) {
@@ -1737,6 +1773,8 @@ function printHelp() {
   improve feedback  Registra feedback.v1 de una instancia o del núcleo.
   release check     Evalúa gates locales; no publica por sí solo.
   doctor [--json]   Comprueba triggers, linaje Investigación→Plan→Spec, claims y WIP.
+  doctor enforcement Comprueba la política kernel y sus adaptadores: [--json].
+  guard pre-write  Autoriza o bloquea una escritura: --json <payload> o --stdin.
   route [opciones]  Clasifica NONE/DIRECT/MICRO/FULL.
     --kind code|question|review|diagnose|project
     --files N --risk low|high --uncertainty low|high --cross-cutting
@@ -1773,6 +1811,7 @@ switch (command) {
   case 'improve': commandImprove(); break;
   case 'release': commandRelease(); break;
   case 'doctor': commandDoctor(); break;
+  case 'guard': commandGuard(); break;
   case 'route': commandRoute(); break;
   case 'loop': commandLoop(); break;
   case 'memory': commandMemory(); break;

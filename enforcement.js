@@ -1,0 +1,210 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const SCHEMA = 'agamenon.enforcement.v1';
+const AUDIT_SCHEMA = 'agamenon.enforcement-audit.v1';
+const POLICY_PATH = path.join('.agamenon', 'enforcement-policy.json');
+const POLICY_SCHEMA_PATH = path.join('.agamenon', 'enforcement-policy.schema.json');
+const MODES = new Set(['observe', 'warn', 'block']);
+const ROUTES = new Set(['NONE', 'DIRECT', 'MICRO', 'FULL']);
+
+function policyPath(rootDir) {
+  return path.join(rootDir, POLICY_PATH);
+}
+
+function readPackageScripts(rootDir) {
+  const packagePath = path.join(rootDir, 'package.json');
+  if (!fs.existsSync(packagePath)) return {};
+  try {
+    const packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
+    return packageJson.scripts || {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function npmCommand(script) {
+  return script === 'test' ? ['npm', 'test'] : ['npm', 'run', script];
+}
+
+function defaultProfiles(rootDir) {
+  const scripts = readPackageScripts(rootDir);
+  const fast = scripts.test ? [npmCommand('test')] : [];
+  const balanced = [...fast, ...(scripts.eval ? [npmCommand('eval')] : [])];
+  const full = [...balanced, ...(scripts['package:check'] ? [npmCommand('package:check')] : [])];
+  return {
+    fast: { commands: fast },
+    balanced: { commands: balanced },
+    full: { commands: full }
+  };
+}
+
+function defaultPolicy(rootDir) {
+  const profiles = defaultProfiles(rootDir);
+  const hasTests = profiles.fast.commands.length > 0;
+  return {
+    $schema: './enforcement-policy.schema.json',
+    schema: SCHEMA,
+    version: 1,
+    mode: hasTests ? 'block' : 'warn',
+    authority: {
+      source: POLICY_PATH.replaceAll('\\', '/'),
+      verifier: 'agamenon-cli',
+      ciRequired: true,
+      failClosed: ['onboarding', 'spec', 'test', 'release'],
+      overrides: {
+        allowed: true,
+        requires: ['owner', 'reason', 'evidence'],
+        cannotBypass: ['security', 'test', 'release', 'external-effects']
+      }
+    },
+    lifecycle: {
+      onboarding: { requires: ['setup.audit', 'setup.context.audit', 'setup.doctor', 'doctor.enforcement'] },
+      route: { requiredBeforeWrite: true, allowed: [...ROUTES], noneAllowsWrites: false },
+      spec: { requiredFor: ['MICRO', 'FULL'], requires: ['owner', 'claim', 'active-spec', 'scope'] },
+      test: { requiredAfter: ['code', 'config', 'test'], receiptMustBeFresh: true },
+      release: { requires: ['doctor', 'test-pass', 'output-lint', 'checkpoint'] }
+    },
+    rules: [
+      { id: 'route.before-write', trigger: 'before-write', requires: ['route'] },
+      { id: 'spec.before-write', trigger: 'before-write', requires: ['scope', 'owner'] },
+      { id: 'test.before-close', trigger: 'before-close', requires: ['fresh-test-receipt'] }
+    ],
+    tests: {
+      profiles,
+      invalidatePassOn: ['changed-files', 'changed-policy', 'changed-test-config']
+    },
+    evidence: {
+      directory: 'docs/agamenon/logs',
+      receiptSchema: 'agamenon.test-receipt.v1',
+      requiredFields: ['command', 'diffHash', 'startedAt', 'finishedAt', 'status', 'artifacts']
+    },
+    actions: {
+      externalEffects: 'explicit-approval',
+      protectedPaths: ['.agamenon/**', '.github/workflows/**', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md'],
+      disallowedWithoutApproval: ['commit', 'push', 'publish', 'deploy']
+    }
+  };
+}
+
+function defaultSchema() {
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $id: 'https://agamenon.dev/schemas/enforcement-policy.v1.json',
+    title: 'Agamenon enforcement policy',
+    type: 'object',
+    required: ['schema', 'version', 'mode', 'authority', 'lifecycle', 'rules', 'tests', 'evidence', 'actions'],
+    properties: {
+      schema: { const: SCHEMA },
+      version: { const: 1 },
+      mode: { enum: [...MODES] },
+      authority: { type: 'object' },
+      lifecycle: { type: 'object' },
+      rules: { type: 'array', minItems: 1 },
+      tests: { type: 'object' },
+      evidence: { type: 'object' },
+      actions: { type: 'object' }
+    },
+    additionalProperties: true
+  };
+}
+
+function writeJson(filePath, value) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+}
+
+function ensurePolicy(rootDir) {
+  const target = policyPath(rootDir);
+  const schemaTarget = path.join(rootDir, POLICY_SCHEMA_PATH);
+  if (!fs.existsSync(schemaTarget)) writeJson(schemaTarget, defaultSchema());
+  if (fs.existsSync(target)) return { path: target, created: false, audit: inspectPolicy(rootDir) };
+  writeJson(target, defaultPolicy(rootDir));
+  return { path: target, created: true, audit: inspectPolicy(rootDir) };
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validatePolicy(policy) {
+  const errors = [];
+  const warnings = [];
+  if (!isObject(policy)) return { ok: false, errors: ['La política debe ser un objeto JSON.'], warnings };
+  if (policy.schema !== SCHEMA) errors.push(`schema inválido: se esperaba ${SCHEMA}.`);
+  if (policy.version !== 1) errors.push('version inválida: se esperaba 1.');
+  if (!MODES.has(policy.mode)) errors.push('mode debe ser observe, warn o block.');
+
+  const lifecycle = policy.lifecycle;
+  if (!isObject(lifecycle)) errors.push('Falta lifecycle.');
+  else {
+    if (!isObject(lifecycle.route) || lifecycle.route.requiredBeforeWrite !== true) errors.push('lifecycle.route debe exigir route antes de escribir.');
+    if (!isObject(lifecycle.spec) || !Array.isArray(lifecycle.spec.requires)) errors.push('Falta lifecycle.spec.requires.');
+    if (!isObject(lifecycle.test) || lifecycle.test.receiptMustBeFresh !== true) errors.push('lifecycle.test debe exigir evidencia fresca.');
+    if (!isObject(lifecycle.release) || !Array.isArray(lifecycle.release.requires)) errors.push('Falta lifecycle.release.requires.');
+  }
+
+  if (!Array.isArray(policy.rules) || !policy.rules.length) errors.push('Debe existir al menos una regla.');
+  else policy.rules.forEach((rule, index) => {
+    if (!isObject(rule) || !rule.id || !rule.trigger || !Array.isArray(rule.requires)) errors.push(`rules[${index}] requiere id, trigger y requires.`);
+  });
+
+  const profiles = policy.tests?.profiles;
+  if (!isObject(profiles)) errors.push('Falta tests.profiles.');
+  else {
+    for (const name of ['fast', 'balanced', 'full']) {
+      if (!isObject(profiles[name]) || !Array.isArray(profiles[name].commands)) errors.push(`Falta tests.profiles.${name}.commands.`);
+    }
+    if (Array.isArray(profiles.fast?.commands) && profiles.fast.commands.length === 0) {
+      if (policy.mode === 'block') errors.push('mode=block requiere al menos un comando en tests.profiles.fast.');
+      else warnings.push('No se detectó un comando de test; la política no puede bloquear tests todavía.');
+    }
+  }
+
+  if (!isObject(policy.evidence) || !policy.evidence.directory || !Array.isArray(policy.evidence.requiredFields)) errors.push('Falta la definición de evidence.');
+  if (!isObject(policy.actions) || policy.actions.externalEffects !== 'explicit-approval') errors.push('actions.externalEffects debe ser explicit-approval.');
+  if (!isObject(policy.authority) || policy.authority.ciRequired !== true) warnings.push('authority.ciRequired no está activo.');
+
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+function adapterStatus(rootDir) {
+  const codex = [path.join(rootDir, '.codex', 'hooks.json'), path.join(rootDir, '.codex', 'config.toml')];
+  const claude = [path.join(rootDir, '.claude', 'settings.json'), path.join(rootDir, '.claude', 'settings.local.json')];
+  const ci = path.join(rootDir, '.github', 'workflows');
+  const codexHookPath = path.join(rootDir, '.codex', 'hooks.json');
+  const codexHookContent = fs.existsSync(codexHookPath) ? fs.readFileSync(codexHookPath, 'utf8') : '';
+  const agamenonHookConfigured = /agamenon-hook\.js|guard\s+pre-write/iu.test(codexHookContent);
+  return {
+    codex: {
+      present: codex.some(fs.existsSync),
+      configured: agamenonHookConfigured,
+      files: codex.filter(fs.existsSync).map((file) => path.relative(rootDir, file))
+    },
+    claude: { present: claude.some(fs.existsSync), files: claude.filter(fs.existsSync).map((file) => path.relative(rootDir, file)) },
+    ci: { present: fs.existsSync(ci), path: path.relative(rootDir, ci) }
+  };
+}
+
+function inspectPolicy(rootDir) {
+  const target = policyPath(rootDir);
+  if (!fs.existsSync(target)) {
+    return { schema: AUDIT_SCHEMA, ok: false, path: path.relative(rootDir, target), policy: null, errors: ['Falta .agamenon/enforcement-policy.json.'], warnings: [], adapters: adapterStatus(rootDir) };
+  }
+  try {
+    const policy = JSON.parse(fs.readFileSync(target, 'utf8'));
+    const validation = validatePolicy(policy);
+    const adapters = adapterStatus(rootDir);
+    if (!adapters.codex.present) validation.warnings.push('No se detectó adaptador de Codex en .codex/.');
+    else if (!adapters.codex.configured) validation.warnings.push('Codex existe, pero no tiene registrado el hook agamenon-hook.js.');
+    if (!adapters.claude.present) validation.warnings.push('No se detectó adaptador de Claude en .claude/.');
+    if (!adapters.ci.present) validation.warnings.push('No se detectó .github/workflows/.');
+    return { schema: AUDIT_SCHEMA, ok: validation.ok, path: path.relative(rootDir, target), policy, errors: validation.errors, warnings: validation.warnings, adapters };
+  } catch (error) {
+    return { schema: AUDIT_SCHEMA, ok: false, path: path.relative(rootDir, target), policy: null, errors: [`JSON inválido: ${error.message}`], warnings: [], adapters: adapterStatus(rootDir) };
+  }
+}
+
+module.exports = { AUDIT_SCHEMA, POLICY_PATH, POLICY_SCHEMA_PATH, SCHEMA, defaultPolicy, defaultSchema, ensurePolicy, inspectPolicy, policyPath, validatePolicy };

@@ -1,0 +1,47 @@
+{
+  "$schema": "./enforcement-policy.schema.json",
+  "schema": "agamenon.enforcement.v1",
+  "version": 1,
+  "mode": "block",
+  "authority": {
+    "source": ".agamenon/enforcement-policy.json",
+    "verifier": "agamenon-cli",
+    "ciRequired": true,
+    "failClosed": ["onboarding", "spec", "test", "release"],
+    "overrides": {
+      "allowed": true,
+      "requires": ["owner", "reason", "evidence"],
+      "cannotBypass": ["security", "test", "release", "external-effects"]
+    }
+  },
+  "lifecycle": {
+    "onboarding": { "requires": ["setup.audit", "setup.context.audit", "setup.doctor", "doctor.enforcement"] },
+    "route": { "requiredBeforeWrite": true, "allowed": ["NONE", "DIRECT", "MICRO", "FULL"], "noneAllowsWrites": false },
+    "spec": { "requiredFor": ["MICRO", "FULL"], "requires": ["owner", "claim", "active-spec", "scope"] },
+    "test": { "requiredAfter": ["code", "config", "test"], "receiptMustBeFresh": true },
+    "release": { "requires": ["doctor", "test-pass", "output-lint", "checkpoint"] }
+  },
+  "rules": [
+    { "id": "route.before-write", "trigger": "before-write", "requires": ["route"] },
+    { "id": "spec.before-write", "trigger": "before-write", "requires": ["scope", "owner"] },
+    { "id": "test.before-close", "trigger": "before-close", "requires": ["fresh-test-receipt"] }
+  ],
+  "tests": {
+    "profiles": {
+      "fast": { "commands": [["npm", "test"]] },
+      "balanced": { "commands": [["npm", "test"], ["npm", "run", "eval"]] },
+      "full": { "commands": [["npm", "test"], ["npm", "run", "eval"], ["npm", "run", "package:check"]] }
+    },
+    "invalidatePassOn": ["changed-files", "changed-policy", "changed-test-config"]
+  },
+  "evidence": {
+    "directory": "docs/agamenon/logs",
+    "receiptSchema": "agamenon.test-receipt.v1",
+    "requiredFields": ["command", "diffHash", "startedAt", "finishedAt", "status", "artifacts"]
+  },
+  "actions": {
+    "externalEffects": "explicit-approval",
+    "protectedPaths": [".agamenon/**", ".github/workflows/**", "AGENTS.md", "CLAUDE.md", "GEMINI.md"],
+    "disallowedWithoutApproval": ["commit", "push", "publish", "deploy"]
+  }
+}
