@@ -32,6 +32,12 @@
       "balanced": { "commands": [["npm", "test"], ["npm", "run", "eval"]] },
       "full": { "commands": [["npm", "test"], ["npm", "run", "eval"], ["npm", "run", "package:check"]] }
     },
+    "allowedCommands": ["npm test", "npm run eval", "npm run package:check"],
+    "limits": { "timeoutMs": 900000, "maxBufferBytes": 20971520 },
+    "triggers": [
+      { "profile": "full", "paths": [".agamenon/**", ".github/workflows/**", "package.json", "package-lock.json", "npm-shrinkwrap.json"] },
+      { "profile": "balanced", "paths": ["**/*.js", "**/*.ts", "**/*.tsx", "**/*.py", "src/**", "test/**", "tests/**"] }
+    ],
     "invalidatePassOn": ["changed-files", "changed-policy", "changed-test-config"]
   },
   "evidence": {

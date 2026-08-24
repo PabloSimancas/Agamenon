@@ -8,6 +8,7 @@ const output = require('./output');
 
 const RECEIPT_SCHEMA = 'agamenon.test-receipt.v1';
 const IGNORED_PREFIXES = ['docs/agamenon/logs/', 'graphify-out/'];
+const DEFAULT_LIMITS = Object.freeze({ timeoutMs: 15 * 60 * 1000, maxBufferBytes: 20 * 1024 * 1024 });
 
 function normalizedPath(rootDir, filePath) {
   return path.relative(rootDir, filePath).replaceAll('\\', '/');
@@ -81,18 +82,36 @@ function readFreshReceipt(rootDir) {
   } catch (error) {
     return { ok: false, path: relative, reason: `El recibo de test es JSON inválido: ${error.message}.` };
   }
-  const required = ['command', 'diffHash', 'startedAt', 'finishedAt', 'status', 'artifacts'];
+  const required = ['command', 'commands', 'diffHash', 'startedAt', 'finishedAt', 'status', 'artifacts', 'source'];
   const missing = required.filter((field) => receipt[field] === undefined || receipt[field] === null || receipt[field] === '');
   if (receipt.schema !== RECEIPT_SCHEMA) return { ok: false, path: relative, receipt, reason: `Schema de recibo inválido: se esperaba ${RECEIPT_SCHEMA}.` };
   if (missing.length) return { ok: false, path: relative, receipt, reason: `El recibo no contiene: ${missing.join(', ')}.` };
   if (receipt.status !== 'PASS') return { ok: false, path: relative, receipt, reason: `El último test terminó en ${receipt.status}.` };
   if (!Array.isArray(receipt.artifacts) || receipt.artifacts.length === 0) return { ok: false, path: relative, receipt, reason: 'El recibo no declara artifacts verificables.' };
+  if (!Array.isArray(receipt.commands) || receipt.commands.length === 0) return { ok: false, path: relative, receipt, reason: 'El recibo no declara comandos reproducibles.' };
   const missingArtifact = receipt.artifacts.find((artifact) => {
     const absolute = path.resolve(rootDir, String(artifact));
     const artifactRelative = path.relative(rootDir, absolute);
     return !artifactRelative || artifactRelative === '..' || artifactRelative.startsWith(`..${path.sep}`) || !fs.existsSync(absolute);
   });
   if (missingArtifact) return { ok: false, path: relative, receipt, reason: `El artifact declarado no existe o está fuera del repositorio: ${missingArtifact}.` };
+  const reportArtifact = receipt.artifacts.find((artifact) => /test-latest\.json$/u.test(String(artifact)));
+  if (!reportArtifact) return { ok: false, path: relative, receipt, reason: 'El recibo no declara el reporte result.v1 de test.' };
+  try {
+    const report = JSON.parse(fs.readFileSync(path.resolve(rootDir, reportArtifact), 'utf8'));
+    if (report.schema !== output.SCHEMA || report.status !== 'PASS') return { ok: false, path: relative, receipt, reason: 'El reporte result.v1 no confirma un test PASS.' };
+    if (report.metadata?.diffHash !== receipt.diffHash || JSON.stringify(report.metadata?.commands || []) !== JSON.stringify(receipt.commands)) {
+      return { ok: false, path: relative, receipt, reason: 'El reporte result.v1 no coincide con el recibo.' };
+    }
+  } catch (error) {
+    return { ok: false, path: relative, receipt, reason: `No se pudo verificar el reporte de test: ${error.message}.` };
+  }
+  if (receipt.source !== 'explicit-command') {
+    const { policy } = readTestPolicy(rootDir);
+    const allowed = new Set(Array.isArray(policy.tests?.allowedCommands) ? policy.tests.allowedCommands.map((command) => String(command).trim()) : []);
+    const unauthorized = receipt.commands.find((command) => !allowed.has(String(command).trim()));
+    if (unauthorized) return { ok: false, path: relative, receipt, reason: `El recibo usa un comando fuera de allowlist: ${unauthorized}.` };
+  }
   const current = diffFingerprint(rootDir);
   if (receipt.diffHash !== current.hash) return { ok: false, path: relative, receipt, fingerprint: current, reason: 'El recibo quedó obsoleto: el diff actual no coincide.' };
   return { ok: true, path: relative, receipt, fingerprint: current, reason: 'Recibo PASS fresco y ligado al diff actual.' };
@@ -152,6 +171,10 @@ function selectTestPlan(rootDir, requestedProfile = null) {
   const definition = profiles[profile];
   const commands = Array.isArray(definition?.commands) ? definition.commands.map(commandText).filter(Boolean) : [];
   if (!commands.length) throw new Error(`El perfil ${profile} no tiene comandos declarados en ${path.relative(rootDir, policyPath)}.`);
+  const allowed = new Set(Array.isArray(policy.tests?.allowedCommands) ? policy.tests.allowedCommands.map((command) => String(command).trim()) : []);
+  const unauthorized = commands.filter((command) => !allowed.has(command));
+  if (unauthorized.length) throw new Error(`El perfil ${profile} contiene comandos fuera de allowlist: ${unauthorized.join(', ')}.`);
+  const limits = executionLimits(policy);
   return {
     schema: 'agamenon.test-plan.v1',
     profile,
@@ -161,7 +184,9 @@ function selectTestPlan(rootDir, requestedProfile = null) {
     fingerprintSource: fingerprint.source,
     matchedTriggers,
     source: requestedProfile ? 'explicit-profile' : 'policy-triggers',
-    policy: path.relative(rootDir, policyPath)
+    policy: path.relative(rootDir, policyPath),
+    allowedCommands: [...allowed],
+    limits
   };
 }
 
@@ -182,15 +207,34 @@ function testPlanEnvelope(plan) {
   };
 }
 
-function executeCommand(rootDir, commandLine) {
+function executionLimits(policy = {}) {
+  const limits = policy.tests?.limits || {};
+  return {
+    timeoutMs: Number.isInteger(limits.timeoutMs) && limits.timeoutMs >= 1000 ? limits.timeoutMs : DEFAULT_LIMITS.timeoutMs,
+    maxBufferBytes: Number.isInteger(limits.maxBufferBytes) && limits.maxBufferBytes >= 1024 ? limits.maxBufferBytes : DEFAULT_LIMITS.maxBufferBytes
+  };
+}
+
+function executeCommand(rootDir, commandLine, limits = DEFAULT_LIMITS) {
   return spawnSync(commandLine, {
     cwd: rootDir,
     encoding: 'utf8',
     shell: true,
     windowsHide: true,
-    timeout: 15 * 60 * 1000,
-    maxBuffer: 20 * 1024 * 1024
+    timeout: limits.timeoutMs,
+    maxBuffer: limits.maxBufferBytes
   });
+}
+
+function runCommand(rootDir, commandLine, options = {}) {
+  const { policy } = readTestPolicy(rootDir);
+  const limits = executionLimits(policy);
+  const command = commandText(commandLine);
+  const allowed = new Set(Array.isArray(policy.tests?.allowedCommands) ? policy.tests.allowedCommands.map((value) => String(value).trim()) : []);
+  if (options.requireAllowlist !== false && !allowed.has(command)) {
+    throw new Error(`Comando fuera de allowlist: ${command}.`);
+  }
+  return { result: executeCommand(rootDir, command, limits), command, limits, allowlisted: allowed.has(command) };
 }
 
 function runTest(rootDir, commandLine = null, profile = null) {
@@ -206,14 +250,16 @@ function runTest(rootDir, commandLine = null, profile = null) {
         fingerprintSource: explicitFingerprint.source,
         matchedTriggers: [],
         source: 'explicit-command',
-        policy: path.join('.agamenon', 'enforcement-policy.json')
+        policy: path.join('.agamenon', 'enforcement-policy.json'),
+        limits: executionLimits(readTestPolicy(rootDir).policy),
+        allowedCommands: readTestPolicy(rootDir).policy.tests?.allowedCommands || []
       }
     : selectTestPlan(rootDir, profile);
   const startedAt = new Date().toISOString();
   const outputs = [];
   let failure = null;
   for (const command of plan.commands) {
-    const result = executeCommand(rootDir, command);
+    const result = executeCommand(rootDir, command, plan.limits);
     outputs.push({ command, stdout: result.stdout || '', stderr: result.stderr || '', status: result.status, error: result.error?.message || null });
     if (result.error || result.status !== 0) {
       failure = result;
@@ -242,7 +288,9 @@ function runTest(rootDir, commandLine = null, profile = null) {
     startedAt,
     finishedAt,
     status: passed ? 'PASS' : failure.error ? 'BLOCKED' : 'FAIL',
-    artifacts: [path.relative(rootDir, reportPath), path.relative(rootDir, logPath)]
+    artifacts: [path.relative(rootDir, reportPath), path.relative(rootDir, logPath)],
+    source: plan.source,
+    limits: plan.limits
   };
   const envelope = {
     schema: output.SCHEMA,
@@ -276,4 +324,4 @@ function runTest(rootDir, commandLine = null, profile = null) {
   return { envelope, receipt, receiptPath: receiptFilePath, reportPath, logPath, plan, exitCode: passed ? 0 : failure.status || 1 };
 }
 
-module.exports = { diffFingerprint, readFreshReceipt, receiptPath, runTest, selectTestPlan, testPlanEnvelope };
+module.exports = { diffFingerprint, executionLimits, readFreshReceipt, receiptPath, runCommand, runTest, selectTestPlan, testPlanEnvelope };

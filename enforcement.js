@@ -46,6 +46,7 @@ function defaultProfiles(rootDir) {
 function defaultPolicy(rootDir) {
   const profiles = defaultProfiles(rootDir);
   const hasTests = profiles.fast.commands.length > 0;
+  const allowedCommands = [...new Set(Object.values(profiles).flatMap((profile) => profile.commands.map((command) => commandText(command))))];
   return {
     $schema: './enforcement-policy.schema.json',
     schema: SCHEMA,
@@ -76,6 +77,8 @@ function defaultPolicy(rootDir) {
     ],
     tests: {
       profiles,
+      allowedCommands,
+      limits: { timeoutMs: 15 * 60 * 1000, maxBufferBytes: 20 * 1024 * 1024 },
       triggers: [
         { profile: 'full', paths: ['.agamenon/**', '.github/workflows/**', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json'] },
         { profile: 'balanced', paths: ['**/*.js', '**/*.ts', '**/*.tsx', '**/*.py', 'src/**', 'test/**', 'tests/**'] }
@@ -109,7 +112,23 @@ function defaultSchema() {
       authority: { type: 'object' },
       lifecycle: { type: 'object' },
       rules: { type: 'array', minItems: 1 },
-      tests: { type: 'object' },
+      tests: {
+        type: 'object',
+        required: ['profiles', 'allowedCommands', 'limits', 'triggers'],
+        properties: {
+          profiles: { type: 'object' },
+          allowedCommands: { type: 'array', items: { type: 'string', minLength: 1 } },
+          limits: {
+            type: 'object',
+            required: ['timeoutMs', 'maxBufferBytes'],
+            properties: {
+              timeoutMs: { type: 'integer', minimum: 1000 },
+              maxBufferBytes: { type: 'integer', minimum: 1024 }
+            }
+          },
+          triggers: { type: 'array' }
+        }
+      },
       evidence: { type: 'object' },
       actions: { type: 'object' }
     },
@@ -125,10 +144,44 @@ function writeJson(filePath, value) {
 function ensurePolicy(rootDir) {
   const target = policyPath(rootDir);
   const schemaTarget = path.join(rootDir, POLICY_SCHEMA_PATH);
-  if (!fs.existsSync(schemaTarget)) writeJson(schemaTarget, defaultSchema());
-  if (fs.existsSync(target)) return { path: target, created: false, audit: inspectPolicy(rootDir) };
+  let schemaUpdated = false;
+  if (!fs.existsSync(schemaTarget)) {
+    writeJson(schemaTarget, defaultSchema());
+    schemaUpdated = true;
+  } else {
+    try {
+      const schema = JSON.parse(fs.readFileSync(schemaTarget, 'utf8'));
+      if (!Array.isArray(schema.properties?.tests?.required) || !schema.properties.tests.required.includes('allowedCommands')) {
+        writeJson(schemaTarget, defaultSchema());
+        schemaUpdated = true;
+      }
+    } catch (_) {
+      writeJson(schemaTarget, defaultSchema());
+      schemaUpdated = true;
+    }
+  }
+  if (fs.existsSync(target)) {
+    let updated = false;
+    try {
+      const current = JSON.parse(fs.readFileSync(target, 'utf8'));
+      const defaults = defaultPolicy(rootDir);
+      const tests = isObject(current.tests) ? { ...current.tests } : {};
+      if (!Array.isArray(tests.allowedCommands)) {
+        tests.allowedCommands = defaults.tests.allowedCommands;
+        updated = true;
+      }
+      if (!isObject(tests.limits)) {
+        tests.limits = defaults.tests.limits;
+        updated = true;
+      }
+      if (updated) writeJson(target, { ...current, tests });
+    } catch (_) {
+      // inspectPolicy reports malformed policies; init must not hide them.
+    }
+    return { path: target, created: false, updated: updated || schemaUpdated, audit: inspectPolicy(rootDir) };
+  }
   writeJson(target, defaultPolicy(rootDir));
-  return { path: target, created: true, audit: inspectPolicy(rootDir) };
+  return { path: target, created: true, updated: schemaUpdated, audit: inspectPolicy(rootDir) };
 }
 
 function adapterHookCommand(rootDir) {
@@ -261,8 +314,24 @@ function validatePolicy(policy) {
   const profiles = policy.tests?.profiles;
   if (!isObject(profiles)) errors.push('Falta tests.profiles.');
   else {
+    const allowedCommands = policy.tests?.allowedCommands;
+    if (!Array.isArray(allowedCommands) || allowedCommands.some((command) => typeof command !== 'string' || !command.trim())) {
+      errors.push('Falta tests.allowedCommands válido.');
+    }
+    const limits = policy.tests?.limits;
+    if (!isObject(limits) || !Number.isInteger(limits.timeoutMs) || limits.timeoutMs < 1000 || !Number.isInteger(limits.maxBufferBytes) || limits.maxBufferBytes < 1024) {
+      errors.push('tests.limits debe declarar timeoutMs y maxBufferBytes válidos.');
+    }
+    if (!Array.isArray(policy.tests?.triggers)) errors.push('Falta tests.triggers.');
     for (const name of ['fast', 'balanced', 'full']) {
       if (!isObject(profiles[name]) || !Array.isArray(profiles[name].commands)) errors.push(`Falta tests.profiles.${name}.commands.`);
+    }
+    const declared = new Set(Array.isArray(allowedCommands) ? allowedCommands.map((command) => command.trim()) : []);
+    for (const name of ['fast', 'balanced', 'full']) {
+      for (const command of profiles[name]?.commands || []) {
+        const text = commandText(command);
+        if (text && !declared.has(text)) errors.push(`tests.profiles.${name} contiene un comando fuera de allowlist: ${text}.`);
+      }
     }
     if (Array.isArray(profiles.fast?.commands) && profiles.fast.commands.length === 0) {
       if (policy.mode === 'block') errors.push('mode=block requiere al menos un comando en tests.profiles.fast.');
@@ -275,6 +344,15 @@ function validatePolicy(policy) {
   if (!isObject(policy.authority) || policy.authority.ciRequired !== true) warnings.push('authority.ciRequired no está activo.');
 
   return { ok: errors.length === 0, errors, warnings };
+}
+
+function commandText(command) {
+  if (typeof command === 'string') return command.trim();
+  if (!Array.isArray(command) || !command.length) return '';
+  return command.map((part) => {
+    const value = String(part);
+    return /[\s"']/u.test(value) ? `"${value.replaceAll('"', '\\"')}"` : value;
+  }).join(' ').trim();
 }
 
 function adapterStatus(rootDir) {

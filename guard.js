@@ -8,6 +8,7 @@ const testRunner = require('./test-runner');
 const FEATURE_RE = /^\d{3}-\d{3}-\d{3}$/u;
 const OWNER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
 const ROUTES = new Set(['NONE', 'DIRECT', 'MICRO', 'FULL']);
+const CHECKPOINT_SCHEMA = 'agamenon.plan-checkpoint.v1';
 
 function relativePath(rootDir, candidate) {
   const absolute = path.resolve(rootDir, candidate);
@@ -126,6 +127,81 @@ function resolveClaim(request, roadmap) {
   };
 }
 
+function findActiveSpecs(rootDir) {
+  const docsDir = path.join(rootDir, 'docs', 'agamenon');
+  if (!fs.existsSync(docsDir)) return [];
+  return fs.readdirSync(docsDir).filter((name) => /^\d{3}-\d{3}-\d{3}-spec-[a-z0-9][a-z0-9-]*\.md$/u.test(name));
+}
+
+function readCheckpoint(rootDir) {
+  const target = path.join(rootDir, 'docs', 'agamenon', 'logs', 'plan-checkpoint-latest.json');
+  const relative = path.relative(rootDir, target).replaceAll('\\', '/');
+  if (!fs.existsSync(target)) return { ok: false, path: relative, checkpoint: null, reason: 'No existe un checkpoint de plan.' };
+  try {
+    const checkpoint = JSON.parse(fs.readFileSync(target, 'utf8'));
+    if (checkpoint.schema !== CHECKPOINT_SCHEMA || checkpoint.status !== 'PASS') return { ok: false, path: relative, checkpoint, reason: 'El checkpoint de plan no está en estado PASS.' };
+    if (!checkpoint.featureId || !checkpoint.diffHash || !Array.isArray(checkpoint.artifacts) || !checkpoint.artifacts.length) {
+      return { ok: false, path: relative, checkpoint, reason: 'El checkpoint no declara featureId, diffHash y artifacts.' };
+    }
+    const missingArtifact = checkpoint.artifacts.find((artifact) => {
+      const absolute = path.resolve(rootDir, String(artifact));
+      const artifactRelative = path.relative(rootDir, absolute);
+      return !artifactRelative || artifactRelative === '..' || artifactRelative.startsWith(`..${path.sep}`) || !fs.existsSync(absolute);
+    });
+    if (missingArtifact) return { ok: false, path: relative, checkpoint, reason: `El artifact del checkpoint no existe: ${missingArtifact}.` };
+    return { ok: true, path: relative, checkpoint, reason: 'Checkpoint PASS verificable.' };
+  } catch (error) {
+    return { ok: false, path: relative, checkpoint: null, reason: `El checkpoint es JSON inválido: ${error.message}.` };
+  }
+}
+
+function plannedClosure(rootDir, fingerprint, policy) {
+  const roadmap = parseRoadmap(rootDir);
+  if (!roadmap.items.length) return { ok: true, checks: [check(true, 'planning', 'Sin Master Roadmap; checkpoint no aplica.')], metadata: { configured: false } };
+
+  const checks = [];
+  const activeSpecs = findActiveSpecs(rootDir);
+  const claimed = roadmap.items.filter((item) => item.status === 'claimed');
+  const missingSpec = claimed.find((item) => !activeSpecs.some((name) => name.startsWith(`${item.id}-spec-`)));
+  if (missingSpec) {
+    checks.push(check(false, 'active-spec', `${missingSpec.id} está reclamada pero no tiene spec activa.`, roadmap.path));
+    return { ok: false, checks, metadata: { configured: true, claimed: claimed.map((item) => item.id) } };
+  }
+  if (claimed.length) {
+    const active = claimed.map((item) => `${item.id} (${item.meta?.owner || 'sin owner'})`).join(', ');
+    checks.push(check(false, 'spec-closure', `La spec activa debe archivarse antes de cerrar: ${active}.`, roadmap.path));
+    return { ok: policy?.mode !== 'block', checks, metadata: { configured: true, claimed: claimed.map((item) => item.id) } };
+  }
+  checks.push(check(true, 'spec-closure', 'No hay claims ni specs activas pendientes.', roadmap.path));
+
+  const executionLine = fs.readFileSync(roadmap.path, 'utf8').match(/<!-- AGAMENON:EXECUTION (\{[\s\S]*?\}) -->/u);
+  if (!executionLine) return { ok: true, checks, metadata: { configured: true, checkpointRequired: false } };
+  let execution;
+  try {
+    execution = JSON.parse(executionLine[1]);
+  } catch (_) {
+    checks.push(check(false, 'runner', 'La configuración del runner no es JSON válido.', roadmap.path));
+    return { ok: false, checks, metadata: { configured: true } };
+  }
+  const completed = roadmap.items.filter((item) => item.status === 'done' && item.meta?.plan);
+  if (!completed.length) return { ok: true, checks, metadata: { configured: true, checkpointRequired: false, owner: execution.owner } };
+  const checkpoint = readCheckpoint(rootDir);
+  const latest = checkpoint.checkpoint;
+  const featureIds = new Set(completed.map((item) => item.id));
+  const matchesFeature = Boolean(latest && featureIds.has(latest.featureId));
+  const matchesDiff = Boolean(latest && latest.diffHash === fingerprint.hash);
+  const matchesOwner = !execution.owner || !latest || latest.owner === execution.owner;
+  const valid = checkpoint.ok && matchesFeature && matchesDiff && matchesOwner;
+  const detail = !checkpoint.ok
+    ? checkpoint.reason
+    : !matchesFeature ? 'El checkpoint no corresponde a una feature completada.'
+      : !matchesDiff ? 'El checkpoint quedó obsoleto por cambios posteriores.'
+        : !matchesOwner ? 'El checkpoint pertenece a otro owner.'
+          : checkpoint.reason;
+  checks.push(check(valid, 'plan-checkpoint', detail, checkpoint.path));
+  return { ok: valid, checks, metadata: { configured: true, checkpointRequired: true, owner: execution.owner, featureId: latest?.featureId || null } };
+}
+
 function preWrite(rootDir, input) {
   const request = readRequest(input);
   const policyAudit = enforcement.inspectPolicy(rootDir);
@@ -198,6 +274,9 @@ function stop(rootDir) {
     check(true, 'policy', 'Política válida.', policyAudit.path),
     check(true, 'diff', fingerprint.files.length ? `Cambios relevantes: ${fingerprint.files.length}.` : 'No hay cambios relevantes en el repositorio.', fingerprint.hash)
   ];
+  const planning = plannedClosure(rootDir, fingerprint, policyAudit.policy);
+  checks.push(...planning.checks);
+  if (!planning.ok) return result('BLOCK', 'El cierre requiere cerrar la spec y el plan antes de detenerse.', checks, planning.metadata);
   if (!fingerprint.files.length) return result('ALLOW', 'No hay cambios relevantes; el cierre puede continuar.', checks, { diffHash: fingerprint.hash, changedFiles: [] });
   const receipt = testRunner.readFreshReceipt(rootDir);
   if (policyAudit.policy?.mode !== 'block') {
@@ -208,4 +287,4 @@ function stop(rootDir) {
   return result('ALLOW', 'El cierre tiene un recibo PASS fresco ligado al diff actual.', checks, { receipt: receipt.receipt, diffHash: fingerprint.hash, changedFiles: fingerprint.files });
 }
 
-module.exports = { postWrite, preWrite, readRequest, specScope, stop };
+module.exports = { plannedClosure, postWrite, preWrite, readRequest, readCheckpoint, specScope, stop };

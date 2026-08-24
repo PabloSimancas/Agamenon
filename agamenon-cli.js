@@ -1434,6 +1434,7 @@ function commandPlan() {
       const nextSelection = nextPlanSelection(content, config.owner);
       if (!nextSelection) {
         const result = { action: 'PLAN_COMPLETE', pointer: 'PLAN COMPLETE', nextCommand: null };
+        writeCheckpointReceipt(completedId, config.owner, result, archived);
         console.log(hasFlag('--json') ? JSON.stringify(result) : '[Agamenón] PLAN_COMPLETE');
         return;
       }
@@ -1453,6 +1454,7 @@ function commandPlan() {
         pointer,
         nextCommand: 'node 30_agamenon/agamenon-cli.js plan next'
       };
+      writeCheckpointReceipt(completedId, config.owner, result, archived);
       if (hasFlag('--json')) {
         console.log(JSON.stringify(result));
       } else {
@@ -1470,6 +1472,28 @@ function commandPlan() {
     console.error(`[Agamenón] Plan rechazado: ${error.message}`);
     process.exitCode = 1;
   }
+}
+
+function writeCheckpointReceipt(featureId, owner, transition, archivedSpec) {
+  const target = path.join(logsDir, 'plan-checkpoint-latest.json');
+  const fingerprint = testRunner.diffFingerprint(rootDir);
+  const receipt = {
+    schema: 'agamenon.plan-checkpoint.v1',
+    status: 'PASS',
+    featureId,
+    owner,
+    action: transition.action,
+    pointer: transition.pointer,
+    diffHash: fingerprint.hash,
+    createdAt: new Date().toISOString(),
+    artifacts: [
+      path.relative(rootDir, roadmapPath).replaceAll('\\', '/'),
+      path.join('docs', 'agamenon', 'archive', archivedSpec).replaceAll('\\', '/')
+    ]
+  };
+  ensureDir(logsDir);
+  atomicWrite(target, `${JSON.stringify(receipt, null, 2)}\n`);
+  return target;
 }
 
 function commandArchive() {
@@ -1683,8 +1707,11 @@ function commandSetup() {
 }
 
 function showEnvelope(envelope, asJson = false, details = false) {
-  if (asJson) console.log(JSON.stringify(envelope, null, 2));
-  else console.log(output.renderExecutive(envelope, output.readPolicy(rootDir), { profile: 'executive', details }));
+  const policy = output.readPolicy(rootDir);
+  const validation = output.validateEnvelope(envelope, policy);
+  if (!validation.ok) throw new Error(`Resultado inválido: ${validation.errors.join('; ')}`);
+  if (asJson) console.log(JSON.stringify(validation.value, null, 2));
+  else console.log(output.renderExecutive(validation.value, policy, { profile: 'executive', details }));
 }
 
 function commandTest() {

@@ -37,3 +37,6 @@ jobs:
 
       - name: Run Agamenon full test plan
         run: node agamenon-cli.js test run --profile full --json-out
+
+      - name: Verify local release gates
+        run: node agamenon-cli.js release check --json-out

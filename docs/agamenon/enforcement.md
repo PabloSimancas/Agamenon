@@ -67,13 +67,13 @@ El hueco es de integración: `plan apply` emite el paquete de contexto, pero no 
 
 ### Tests
 
-`test plan` selecciona automáticamente `fast`, `balanced` o `full` según los archivos del diff y los triggers declarados en la política. `test run` ejecuta ese plan —o un perfil explícito—, conserva un log, produce `agamenon.result.v1` y escribe un `agamenon.test-receipt.v1` con `diffHash`, timestamps, estado y artifacts. `guard stop` y `release check` rechazan el cierre si el recibo no existe, no fue PASS o quedó obsoleto por cambios posteriores. `--cmd` se mantiene como compatibilidad para una suite explícita.
+`test plan` selecciona automáticamente `fast`, `balanced` o `full` según los archivos del diff y los triggers declarados en la política. `test run` ejecuta ese plan —o un perfil explícito—, conserva un log, produce `agamenon.result.v1` y escribe un `agamenon.test-receipt.v1` con `diffHash`, timestamps, estado, comandos, allowlist y límites. El recibo también se contrasta con su reporte `result.v1`; no basta con crear un JSON aislado. Los comandos automáticos deben estar en `tests.allowedCommands` y respetan `timeoutMs` y `maxBufferBytes`. `--cmd` se mantiene como override explícito para una suite personalizada, pero no evita el recibo fresco, el guard de cierre ni release.
 
-La selección usa el mismo plan en CI y la invalidación básica por hash del estado actual ya está activa. Quedan validación más estricta de allowlists, límites de ejecución y cobertura de patrones más allá de los perfiles base.
+La selección usa el mismo plan en CI y la invalidación por hash del estado actual ya está activa. `init` migra políticas antiguas para añadir allowlist y límites sin reemplazar el resto de la configuración.
 
 ### Release, output e improve
 
-`release check` combina `doctor`, el test PASS y el recibo fresco; no publica por sí mismo. El cierre runtime ya invoca `guard stop`; debe ampliarse para exigir test plan, checkpoint cuando exista una spec, output lint y package check cuando aplique.
+`release check` combina `doctor`, el test PASS, el recibo fresco, `guard stop`, `output lint` y `package:check` cuando el proyecto lo declara; no publica por sí mismo. El cierre runtime exige además que no quede una spec reclamada y, si hay runner configurado, valida un `plan-checkpoint-latest.json` ligado al diff y al owner.
 
 `output lint` es determinista cuando recibe un artefacto, pero la respuesta final del agente no pasa automáticamente por ese comando. La validación de cierre debe operar sobre un artefacto estable, no depender de interpretar todo el transcript.
 
@@ -141,21 +141,21 @@ No conviene ejecutar la suite completa después de cada herramienta. Los hooks d
 
 Crear la política declarativa, el esquema, el comando `doctor enforcement`, detección de deriva y modos `observe`/`warn`/`block`.
 
-### P1 — Enforcement de tests (parcial)
+### P1 — Enforcement de tests (completo)
 
-Implementados recibos ligados al diff, invalidación de PASS, selección automática de suites, `guard stop`, bloqueo de `release check`, ejecución equivalente en CI y pruebas unitarias/evaluaciones de bypass. Quedan allowlist estricta, límites de ejecución y patrones más expresivos.
+Implementados recibos ligados al diff y al reporte `result.v1`, invalidación de PASS, selección automática de suites, allowlist, límites de ejecución, `guard stop`, bloqueo de `release check`, ejecución equivalente en CI y pruebas unitarias/evaluaciones de bypass. Los comandos explícitos quedan identificados como override y siguen sujetos a evidencia.
 
-### P2 — Guardas de specs y escritura (parcial)
+### P2 — Guardas de specs y escritura (completo dentro de las APIs disponibles)
 
-`guard pre-write` ya integra claims, owner, spec activa, alcance y routing; `guard post-write` detecta cambios y marca la evidencia previa como inválida. Queda ampliar cobertura de eventos y herramientas que no expongan hooks de escritura.
+`guard pre-write` integra claims, owner, spec activa, alcance y routing; `guard post-write` detecta cambios y marca la evidencia previa como inválida; `guard stop` bloquea una spec reclamada sin archivar. La cobertura sigue dependiendo de que el runtime exponga eventos de escritura; Stop, CLI y CI son la red final.
 
-### P3 — Cierre, release y output (parcial)
+### P3 — Cierre, release y output (completo)
 
-`guard stop` y `release check` ya exigen evidencia de test fresca. Queda completar la cadena con verify, output lint, archive, checkpoint y package check cuando corresponda.
+`guard stop` y `release check` exigen evidencia de test fresca; el cierre validado incluye archive, checkpoint cuando hay runner, output lint y package check cuando corresponde. La publicación sigue separada y requiere autorización explícita.
 
-### P4 — Onboarding confiable (parcial)
+### P4 — Onboarding confiable (completo en instalación local)
 
-`init` y `setup doctor` ya instalan y validan los adaptadores de Codex y Claude, fusionando sus hooks sin sobrescribir configuración existente. Queda pendiente extender el mismo gate a reglas, comandos de test, CI y estado de confianza del proyecto.
+`init` y `setup doctor` instalan y validan los adaptadores de Codex y Claude, fusionan sus hooks sin sobrescribir configuración existente y actualizan la policy de enforcement con comandos y límites. CI reproduce los perfiles declarados. La confianza administrada del runtime sigue fuera del alcance de un repositorio.
 
 ### P5 — Roles, feedback y distribución
 

@@ -213,6 +213,71 @@ test('test plan selecciona balanced o full según el diff y test run lo ejecuta'
   assert.equal(envelope.metadata.commands.length, 3);
 });
 
+test('el cierre bloquea una spec activa y exige archivarla antes de continuar', () => {
+  const cwd = workspace();
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ scripts: { test: 'node -e "process.exit(0)"' } }, null, 2), 'utf8');
+  assert.equal(run(cwd, 'init', '--full', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  assert.equal(run(cwd, 'plan', 'configure', '--mode', 'soft', '--boundary', 'spec', '--owner', 'agent-a').status, 0);
+  assert.equal(run(cwd, 'next', '--id', '001-001-001', '--owner', 'agent-a').status, 0);
+  const memory = run(cwd, 'memory', 'set', '--loop', 'auth', '--owner', 'agent-a', '--goal', 'Cerrar auth', '--next', '001-001-002', '--verify', 'npm test');
+  assert.equal(memory.status, 0, memory.stderr);
+
+  const blocked = run(cwd, 'guard', 'stop');
+  assert.notEqual(blocked.status, 0);
+  assert.match(JSON.parse(blocked.stdout).reason, /spec|plan/u);
+
+  const filename = fs.readdirSync(path.join(cwd, 'docs', 'agamenon')).find((name) => name.startsWith('001-001-001-spec-'));
+  assert.ok(filename);
+  assert.equal(run(cwd, 'archive', filename, '--owner', 'agent-a').status, 0);
+  assert.equal(run(cwd, 'test', 'run', '--profile', 'fast').status, 0);
+  const missingCheckpoint = run(cwd, 'guard', 'stop');
+  assert.notEqual(missingCheckpoint.status, 0);
+  assert.match(JSON.parse(missingCheckpoint.stdout).reason, /spec|plan/u);
+  const checkpoint = run(cwd, 'plan', 'checkpoint', '--id', '001-001-001');
+  assert.equal(checkpoint.status, 0, checkpoint.stderr);
+  const allowed = run(cwd, 'guard', 'stop');
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.equal(JSON.parse(allowed.stdout).decision, 'ALLOW');
+});
+
+test('los tests automáticos respetan allowlist y límite de ejecución', () => {
+  const cwd = workspace();
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({
+    scripts: { test: 'node -e "setTimeout(() => {}, 5000)"' }
+  }, null, 2), 'utf8');
+  assert.equal(run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  const policyPath = path.join(cwd, '.agamenon', 'enforcement-policy.json');
+  const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+  policy.tests.limits.timeoutMs = 1000;
+  fs.writeFileSync(policyPath, `${JSON.stringify(policy, null, 2)}\n`, 'utf8');
+  const timedOut = run(cwd, 'test', 'run', '--profile', 'fast');
+  assert.notEqual(timedOut.status, 0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(cwd, 'docs', 'agamenon', 'logs', 'test-receipt-latest.json'), 'utf8')).status, 'BLOCKED');
+
+  policy.tests.allowedCommands = [];
+  fs.writeFileSync(policyPath, `${JSON.stringify(policy, null, 2)}\n`, 'utf8');
+  const rejected = run(cwd, 'test', 'plan', '--profile', 'fast');
+  assert.notEqual(rejected.status, 0);
+  assert.match(rejected.stderr, /allowlist/u);
+});
+
+test('release check bloquea package:check aunque el test principal pase', () => {
+  const cwd = workspace();
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({
+    scripts: {
+      test: 'node -e "process.exit(0)"',
+      'package:check': 'node -e "process.exit(1)"'
+    }
+  }, null, 2), 'utf8');
+  assert.equal(run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  assert.equal(run(cwd, 'test', 'run', '--profile', 'fast').status, 0);
+  const release = run(cwd, 'release', 'check', '--json-out');
+  assert.notEqual(release.status, 0);
+  const envelope = JSON.parse(release.stdout);
+  assert.equal(envelope.status, 'BLOCKED');
+  assert.match(JSON.stringify(envelope.metadata), /package-check/u);
+});
+
 test('improve feedback separa la instancia del núcleo', () => {
   const cwd = workspace();
   assert.equal(run(cwd, 'init', '--no-graph').status, 0);

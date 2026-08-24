@@ -11,7 +11,23 @@
     "authority": { "type": "object" },
     "lifecycle": { "type": "object" },
     "rules": { "type": "array", "minItems": 1 },
-    "tests": { "type": "object" },
+    "tests": {
+      "type": "object",
+      "required": ["profiles", "allowedCommands", "limits", "triggers"],
+      "properties": {
+        "profiles": { "type": "object" },
+        "allowedCommands": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "limits": {
+          "type": "object",
+          "required": ["timeoutMs", "maxBufferBytes"],
+          "properties": {
+            "timeoutMs": { "type": "integer", "minimum": 1000 },
+            "maxBufferBytes": { "type": "integer", "minimum": 1024 }
+          }
+        },
+        "triggers": { "type": "array" }
+      }
+    },
     "evidence": { "type": "object" },
     "actions": { "type": "object" }
   },
