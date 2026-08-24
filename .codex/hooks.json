@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/ASUS/AppData/Local/Programs/Python/Python313/Scripts/graphify.EXE hook-check"
+          }
+        ]
+      },
+      {
+        "matcher": "apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node agamenon-hook.js"
+          }
+        ]
+      }
+    ]
+  }
+}
