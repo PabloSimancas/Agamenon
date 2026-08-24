@@ -213,6 +213,8 @@ ${RTK_END}`;
 function setupProject(rootDir, { buildGraph = true, strict = false, installTools = true, wireGraphify = true } = {}) {
   if (process.env.AGAMENON_TEST_MODE === '1') buildGraph = false;
   const enforcementSetup = enforcement.ensurePolicy(rootDir);
+  const enforcementAdapters = enforcement.ensureAdapters(rootDir);
+  const enforcementAudit = enforcement.inspectPolicy(rootDir);
   const policy = output.ensurePolicy(rootDir);
   const index = upsertIndex(rootDir);
   const rtkGuide = upsertRtkGuide(rootDir);
@@ -247,7 +249,8 @@ function setupProject(rootDir, { buildGraph = true, strict = false, installTools
   }
 
   const checks = [
-    { check: 'Enforcement kernel', ok: enforcementSetup.audit.ok, detail: enforcementSetup.path },
+    { check: 'Enforcement kernel', ok: enforcementAudit.ok, detail: enforcementSetup.path },
+    { check: 'Enforcement adapters', ok: enforcementAdapters.ok, detail: enforcementAdapters.codex.path },
     { check: 'output-policy', ok: fs.existsSync(policy), detail: policy },
     { check: 'AGAMENON.md', ok: fs.existsSync(index), detail: index },
     { check: 'RTK.md', ok: fs.existsSync(rtkGuide), detail: rtkGuide },
@@ -256,7 +259,7 @@ function setupProject(rootDir, { buildGraph = true, strict = false, installTools
     { check: 'Graphify project integration', ok: integrations.graphifyProject.ok, detail: integrations.graphifyProject.state + (integrations.graphifyProject.error ? `: ${integrations.graphifyProject.error}` : '') },
     { check: 'Grafo inicial', ok: graph.ok, detail: graph.state + (graph.error ? `: ${graph.error}` : '') }
   ];
-  const result = { ok: checks.every((item) => item.ok), root: rootDir, policy, index, integrations, graph, enforcement: enforcementSetup, checks };
+  const result = { ok: checks.every((item) => item.ok), root: rootDir, policy, index, integrations, graph, enforcement: { ...enforcementSetup, audit: enforcementAudit, adapters: enforcementAdapters }, checks };
   if (strict && !result.ok) throw new Error(`Setup incompleto: ${checks.filter((item) => !item.ok).map((item) => item.check).join(', ')}`);
   return result;
 }
@@ -277,6 +280,7 @@ function inspectProject(rootDir) {
   const graphifySkill = graphifySkillCandidates.find((candidate) => fs.existsSync(candidate)) || null;
   const checks = [
     { check: 'Enforcement kernel', ok: enforcementAudit.ok, detail: enforcementAudit.ok ? enforcementAudit.path : enforcementAudit.errors.join(' ') },
+    { check: 'Enforcement adapters', ok: enforcementAudit.adapters.codex.configured, detail: enforcementAudit.adapters.codex.configured ? 'Codex PreToolUse' : 'ausente; ejecuta init' },
     { check: 'output-policy', ok: fs.existsSync(policy), detail: fs.existsSync(policy) ? policy : 'ausente' },
     { check: 'AGAMENON.md', ok: fs.existsSync(index), detail: fs.existsSync(index) ? index : 'ausente' },
     { check: 'RTK.md', ok: fs.existsSync(rtkGuide), detail: fs.existsSync(rtkGuide) ? rtkGuide : 'ausente' },

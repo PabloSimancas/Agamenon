@@ -488,3 +488,26 @@ test('EVAL-30: adaptador Codex traduce apply_patch y devuelve deny nativo', () =
   const decision = JSON.parse(blocked.stdout);
   assert.equal(decision.hookSpecificOutput.permissionDecision, 'deny');
 });
+
+test('EVAL-31: init fusiona el hook de Codex y es idempotente', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'agamenon-init-hooks-'));
+  fs.mkdirSync(path.join(cwd, '.codex'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, '.codex', 'hooks.json'), JSON.stringify({
+    hooks: {
+      PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'graphify hook-check' }] }]
+    }
+  }, null, 2), 'utf8');
+
+  const first = run(cwd, 'init', '--no-graph');
+  assert.equal(first.status, 0, first.stderr);
+  const hookPath = path.join(cwd, '.codex', 'hooks.json');
+  const installed = JSON.parse(fs.readFileSync(hookPath, 'utf8'));
+  assert.ok(installed.hooks.PreToolUse.some((entry) => entry.matcher === 'Bash'));
+  assert.equal(installed.hooks.PreToolUse.filter((entry) => /apply_patch\|Edit\|Write/u.test(entry.matcher)).length, 1);
+  assert.equal(JSON.parse(run(cwd, 'doctor', 'enforcement', '--json').stdout).adapters.codex.configured, true);
+  const snapshot = fs.readFileSync(hookPath, 'utf8');
+
+  const second = run(cwd, 'init', '--no-graph');
+  assert.equal(second.status, 0, second.stderr);
+  assert.equal(fs.readFileSync(hookPath, 'utf8'), snapshot);
+});

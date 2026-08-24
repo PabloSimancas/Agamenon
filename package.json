@@ -12,7 +12,8 @@
   },
   "homepage": "https://github.com/PabloSimancas/Agamenon#readme",
   "bin": {
-    "agamenon": "./agamenon-cli.js"
+    "agamenon": "./agamenon-cli.js",
+    "agamenon-hook": "./agamenon-hook.js"
   },
   "files": [
     "agamenon-cli.js",

@@ -30,6 +30,7 @@ if (packageJson.name !== 'agamenon') errors.push('El nombre npm debe ser agameno
 if (packageJson.private !== false) errors.push('El paquete publicable debe declarar private:false.');
 if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(packageJson.version || '')) errors.push('La versión no cumple SemVer básico.');
 if (packageJson.bin?.agamenon !== './agamenon-cli.js') errors.push('bin.agamenon debe apuntar a ./agamenon-cli.js.');
+if (packageJson.bin?.['agamenon-hook'] !== './agamenon-hook.js') errors.push('bin.agamenon-hook debe apuntar a ./agamenon-hook.js.');
 for (const relativePath of requiredFiles) {
   if (!fs.existsSync(path.join(rootDir, relativePath))) errors.push(`Falta el archivo distribuible: ${relativePath}.`);
 }
