@@ -1,0 +1,183 @@
+# Diseño de enforcement de Agamenon
+
+**Estado:** propuesta de arquitectura para la siguiente evolución de Agamenon.  
+**Fecha:** 2026-08-24  
+**Alcance:** onboarding, contexto, routing, specs, tests, release, output, improve y agentes.
+
+## Decisión
+
+Agamenon debe aplicar enforcement por capas. Los archivos Markdown, las skills y los prompts deben explicar el flujo y orientar al agente, pero no deben ser la autoridad única. La autoridad debe distribuirse así:
+
+1. **Política declarativa:** JSON canónico de Agamenon.
+2. **CLI determinista:** valida estado, transiciones, comandos y evidencia.
+3. **Hooks de runtime:** interceptan herramientas y eventos del agente.
+4. **CI:** confirma los gates antes de integrar o publicar.
+5. **Configuración administrada:** impone restricciones de Codex cuando existe una organización que pueda administrarlas.
+
+La recomendación es construir primero el kernel de enforcement y el enforcement de tests. Convertir Agamenon en plugin puede resolver distribución y composición, pero no concede autoridad adicional por sí mismo.
+
+## Modelo de autoridad
+
+| Capa | Responsabilidad | Fortaleza | Límite |
+|---|---|---:|---|
+| `AGENTS.md`, skills y contexto | Explicar propósito, precedencia, routing y procedimiento | Baja | El agente puede omitir o interpretar la instrucción |
+| `.agamenon/*.json` | Declarar políticas, estados, esquemas y excepciones | Media | Sólo tiene efecto cuando un verificador la lee |
+| CLI de Agamenon | Comprobar invariantes y producir evidencia | Alta dentro del repositorio | Debe ser invocado o ejecutado por CI |
+| Hooks | Validar antes/después de herramientas y al cerrar una sesión | Alta durante el runtime | Requieren proyecto confiado y no cubren todos los caminos posibles |
+| CI y protección de ramas | Autorizar integración y release | Muy alta | No impide por sí sola una edición local incorrecta |
+| `requirements.toml` y managed hooks | Imponer restricciones a nivel de organización | Máxima disponible | Requiere administración del entorno; no lo puede instalar un repositorio por sí solo |
+
+Codex usa TOML para su configuración (`config.toml`, perfiles, agentes y requisitos administrados). Agamenon puede conservar sus políticas en JSON, pero debe generar o validar los adaptadores de Codex sin confundir ambos formatos.
+
+El system prompt interno principal de Codex no es una superficie pública para modificación directa. Los agentes personalizados y sus `developer_instructions` sirven para separar roles, no para crear una frontera de seguridad.
+
+## Estado actual
+
+### Onboarding y contexto
+
+`setup init --strict` verifica contexto, política de salida, índice, RTK, Graphify, integración del proyecto y grafo. También instala los bloques administrados en `AGENTS.md`, `CLAUDE.md` y `GEMINI.md`.
+
+Esto garantiza que el arnés esté instalado, pero no garantiza que el runtime vaya a detener una edición que ignore el flujo. El onboarding todavía debe comprobar la política de enforcement, los hooks, la configuración de Codex, la confianza del proyecto y la CI.
+
+La política de contexto debe seguir tratando longitud y carga progresiva como heurísticas. Las reglas críticas sí deben tener una verificación mecánica; el tamaño del Markdown no debe convertirse automáticamente en un gate duro.
+
+### Routing
+
+El CLI clasifica `NONE`, `DIRECT`, `MICRO` y `FULL` por riesgo, incertidumbre, transversalidad y número estimado de archivos. El override explícito es útil para diagnóstico, pero `off` no debe poder saltarse gates de seguridad, tests, release o acciones externas.
+
+El routing debe validarse contra el diff real en el momento de escribir, no sólo contra los argumentos iniciales de `route`.
+
+### Specs y planificación
+
+La implementación actual ya tiene invariantes valiosas:
+
+- claims con owner;
+- locks y escrituras atómicas;
+- WIP por owner y loop;
+- dependencias y selección explícita;
+- linaje Investigación → Plan → Spec;
+- archive repetible y con control de ownership;
+- `plan checkpoint` y fronteras `hard`/`soft`.
+
+El hueco es de integración: `plan apply` emite el paquete de contexto, pero no intercepta la siguiente edición. La spec puede existir y el agente todavía puede modificar archivos sin que un hook confirme claim, owner, alcance o ruta.
+
+### Tests
+
+`test run` conserva un log y produce `agamenon.result.v1`, pero `fast`, `balanced` y `full` son actualmente metadata. El comando se recibe libremente mediante `--cmd` y se ejecuta con shell.
+
+El enforcement objetivo debe añadir una política de tests que relacione archivos cambiados, ruta y riesgo con suites ejecutables. Un PASS debe quedar ligado al diff o commit que verificó y debe invalidarse si cambian los archivos cubiertos.
+
+### Release, output e improve
+
+`release check` ya combina `doctor` y un test PASS, y no publica por sí mismo. Debe ampliarse para exigir test plan, evidencia no obsoleta, checkpoint cuando exista una spec, output lint y package check cuando aplique.
+
+`output lint` es determinista cuando recibe un artefacto, pero la respuesta final del agente no pasa automáticamente por ese comando. La validación de cierre debe operar sobre un artefacto estable, no depender de interpretar todo el transcript.
+
+`improve feedback` conserva casos reproducibles y distingue `instance` de `core`. La promoción de un caso a regla global debe requerir repetición, evidencia y una spec aprobada; nunca debe ocurrir automáticamente por una señal aislada.
+
+## Arquitectura objetivo
+
+### 1. Política de enforcement
+
+Crear `.agamenon/enforcement-policy.json` como fuente única para:
+
+- modo `observe`, `warn` o `block`;
+- gates obligatorios por módulo y ruta;
+- comandos y suites permitidos;
+- archivos protegidos;
+- evidencia requerida;
+- autoridad de excepciones;
+- versión y hash de la política.
+
+Añadir `agamenon doctor enforcement` para comprobar presencia, coherencia y deriva de todos los adaptadores.
+
+### 2. Guardas del CLI
+
+Añadir operaciones conceptuales equivalentes a:
+
+- `guard pre-write`: verifica ruta, owner, claim, spec y alcance;
+- `guard post-write`: registra cambios y marca evidencia previa como potencialmente obsoleta;
+- `guard stop`: exige test, evidencia, output lint, archive y checkpoint;
+- `test plan`: selecciona suites reales a partir del diff y la política.
+
+El CLI debe producir recibos con comando, diff/base, hash, timestamps, estado y artefactos. La política debe fallar cerrado sólo en gates críticos y poder operar en modo observación durante la migración.
+
+### 3. Hooks de runtime
+
+Los hooks deben delegar la decisión al CLI:
+
+| Evento | Uso de Agamenon |
+|---|---|
+| `SessionStart` | Preflight de onboarding, política y estado de plan |
+| `PreToolUse` | Bloquear escrituras fuera de alcance o comandos no permitidos |
+| `PostToolUse` | Registrar cambios y detectar invalidación de evidencia |
+| `Stop` / `SubagentStop` | Ejecutar guard de cierre y reportar gates faltantes |
+| `PermissionRequest` | Aplicar reglas de comandos y acciones externas |
+
+La instalación debe fusionar hooks existentes. No debe reemplazar hooks de Graphify, plugins u otras integraciones. Los comandos no deben contener rutas absolutas específicas de una máquina.
+
+### 4. Test enforcement
+
+La política de tests debe incluir:
+
+- perfiles que representen suites reales;
+- patrones de archivos que disparen cada suite;
+- comandos permitidos y límites de tiempo;
+- selección basada en el diff;
+- hash de los archivos cubiertos;
+- invalidación de PASS tras nuevos cambios;
+- ejecución equivalente en CI;
+- pruebas de bypass para verificar que una suite incompleta no habilita el siguiente gate.
+
+No conviene ejecutar la suite completa después de cada herramienta. Los hooks deben hacer comprobaciones baratas antes de escribir y reservar el test plan completo para el cierre o para CI.
+
+## Roadmap de implementación
+
+### P0 — Kernel de enforcement
+
+Crear la política declarativa, el esquema, el comando `doctor enforcement`, detección de deriva y modos `observe`/`warn`/`block`.
+
+### P1 — Enforcement de tests
+
+Implementar test plan, suites reales, allowlist, recibos ligados al diff e invalidación de PASS. Añadir pruebas unitarias y evaluaciones de bypass.
+
+### P2 — Guardas de specs y escritura
+
+Integrar claims, owner, spec activa, alcance y routing en `guard pre-write`. Añadir invalidación de evidencia en `guard post-write`.
+
+### P3 — Cierre, release y output
+
+Hacer que `guard stop` y `release check` exijan la cadena completa: verify, evidencia, output lint, archive, checkpoint y package check cuando corresponda.
+
+### P4 — Onboarding confiable
+
+Extender `setup init --strict` y `setup doctor` para instalar o validar adaptadores, hooks, reglas, comandos de test, CI y estado de confianza del proyecto.
+
+### P5 — Roles, feedback y distribución
+
+Añadir agentes especializados como separación operativa, promoción controlada de feedback y empaquetado como plugin cuando el kernel ya sea estable. El plugin distribuirá capacidades; la autoridad seguirá en CLI, hooks, CI y configuración administrada.
+
+## Criterios de aceptación
+
+La evolución podrá considerarse funcional cuando:
+
+1. una edición fuera de una spec activa sea bloqueada en modo `block`;
+2. un test PASS anterior al último cambio no habilite release;
+3. `fast`, `balanced` y `full` ejecuten suites distintas y declaradas;
+4. `doctor enforcement` detecte hooks ausentes, deriva y configuración no confiable;
+5. `release check` no pueda pasar sin evidencia vigente;
+6. los hooks de Agamenon se fusionen con Graphify sin sobrescribirlos;
+7. CI reproduzca los gates sin depender de la obediencia del agente;
+8. cada excepción deje owner, motivo y evidencia.
+
+## Referencias
+
+- [AGENTS.md](../../AGENTS.md)
+- [skill/agamenon/SKILL.md](../../skill/agamenon/SKILL.md)
+- [docs/agamenon/context-philosophy.md](context-philosophy.md)
+- [test-runner.js](../../test-runner.js)
+- [release.js](../../release.js)
+- [Codex hooks](https://learn.chatgpt.com/docs/hooks)
+- [Codex configuration](https://learn.chatgpt.com/docs/config-file/config-basic)
+- [Codex managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration)
+- [Codex custom agents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
