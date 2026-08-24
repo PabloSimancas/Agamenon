@@ -280,7 +280,7 @@ function inspectProject(rootDir) {
   const graphifySkill = graphifySkillCandidates.find((candidate) => fs.existsSync(candidate)) || null;
   const checks = [
     { check: 'Enforcement kernel', ok: enforcementAudit.ok, detail: enforcementAudit.ok ? enforcementAudit.path : enforcementAudit.errors.join(' ') },
-    { check: 'Enforcement adapters', ok: enforcementAudit.adapters.codex.configured, detail: enforcementAudit.adapters.codex.configured ? 'Codex PreToolUse' : 'ausente; ejecuta init' },
+    { check: 'Enforcement adapters', ok: enforcementAudit.adapters.codex.configured && enforcementAudit.adapters.claude.configured, detail: enforcementAudit.adapters.codex.configured && enforcementAudit.adapters.claude.configured ? 'Codex y Claude PreToolUse' : 'ausente; ejecuta init' },
     { check: 'output-policy', ok: fs.existsSync(policy), detail: fs.existsSync(policy) ? policy : 'ausente' },
     { check: 'AGAMENON.md', ok: fs.existsSync(index), detail: fs.existsSync(index) ? index : 'ausente' },
     { check: 'RTK.md', ok: fs.existsSync(rtkGuide), detail: fs.existsSync(rtkGuide) ? rtkGuide : 'ausente' },

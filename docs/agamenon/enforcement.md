@@ -41,6 +41,8 @@ Esto garantiza que el arnés esté instalado, pero no garantiza que el runtime v
 
 La política de contexto debe seguir tratando longitud y carga progresiva como heurísticas. Las reglas críticas sí deben tener una verificación mecánica; el tamaño del Markdown no debe convertirse automáticamente en un gate duro.
 
+`init` instala también los adaptadores de runtime de forma idempotente: fusiona el `PreToolUse` de Codex en `.codex/hooks.json` y el de Claude en `.claude/settings.json`, preservando las entradas existentes. Ambos ejecutan `agamenon-hook.js` antes de `apply_patch`/`Edit`/`Write`; `doctor enforcement` marca la instalación como incompleta si alguno falta o no está configurado.
+
 ### Routing
 
 El CLI clasifica `NONE`, `DIRECT`, `MICRO` y `FULL` por riesgo, incertidumbre, transversalidad y número estimado de archivos. El override explícito es útil para diagnóstico, pero `off` no debe poder saltarse gates de seguridad, tests, release o acciones externas.
@@ -149,9 +151,9 @@ Integrar claims, owner, spec activa, alcance y routing en `guard pre-write`. Añ
 
 Hacer que `guard stop` y `release check` exijan la cadena completa: verify, evidencia, output lint, archive, checkpoint y package check cuando corresponda.
 
-### P4 — Onboarding confiable
+### P4 — Onboarding confiable (parcial)
 
-Extender `setup init --strict` y `setup doctor` para instalar o validar adaptadores, hooks, reglas, comandos de test, CI y estado de confianza del proyecto.
+`init` y `setup doctor` ya instalan y validan los adaptadores de Codex y Claude, fusionando sus hooks sin sobrescribir configuración existente. Queda pendiente extender el mismo gate a reglas, comandos de test, CI y estado de confianza del proyecto.
 
 ### P5 — Roles, feedback y distribución
 
@@ -178,6 +180,7 @@ La evolución podrá considerarse funcional cuando:
 - [test-runner.js](../../test-runner.js)
 - [release.js](../../release.js)
 - [Codex hooks](https://learn.chatgpt.com/docs/hooks)
+- [Claude Code hooks](https://code.claude.com/docs/en/hooks)
 - [Codex configuration](https://learn.chatgpt.com/docs/config-file/config-basic)
 - [Codex managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration)
 - [Codex custom agents](https://learn.chatgpt.com/docs/agent-configuration/subagents)

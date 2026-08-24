@@ -511,3 +511,32 @@ test('EVAL-31: init fusiona el hook de Codex y es idempotente', () => {
   assert.equal(second.status, 0, second.stderr);
   assert.equal(fs.readFileSync(hookPath, 'utf8'), snapshot);
 });
+
+test('EVAL-32: init fusiona el hook de Claude y es idempotente', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'agamenon-init-claude-'));
+  fs.mkdirSync(path.join(cwd, '.claude'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, '.claude', 'settings.json'), JSON.stringify({
+    permissions: { allow: ['Bash(npm test)'] },
+    hooks: {
+      SessionStart: [{ matcher: '', hooks: [{ type: 'command', command: 'echo existing' }] }],
+      PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'graphify hook-check' }] }]
+    }
+  }, null, 2), 'utf8');
+
+  const first = run(cwd, 'init', '--no-graph');
+  assert.equal(first.status, 0, first.stderr);
+  const settingsPath = path.join(cwd, '.claude', 'settings.json');
+  const installed = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+  assert.deepEqual(installed.permissions, { allow: ['Bash(npm test)'] });
+  assert.ok(installed.hooks.SessionStart.some((entry) => entry.hooks[0].command === 'echo existing'));
+  assert.ok(installed.hooks.PreToolUse.some((entry) => entry.matcher === 'Bash'));
+  assert.equal(installed.hooks.PreToolUse.filter((entry) => /Edit\|Write/u.test(entry.matcher)).length, 1);
+  assert.ok(installed.hooks.PreToolUse.some((entry) => entry.hooks.some((hook) => /agamenon-hook/u.test(hook.command))));
+  const report = JSON.parse(run(cwd, 'doctor', 'enforcement', '--json').stdout);
+  assert.equal(report.adapters.claude.configured, true);
+  const snapshot = fs.readFileSync(settingsPath, 'utf8');
+
+  const second = run(cwd, 'init', '--no-graph');
+  assert.equal(second.status, 0, second.stderr);
+  assert.equal(fs.readFileSync(settingsPath, 'utf8'), snapshot);
+});

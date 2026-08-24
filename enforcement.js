@@ -8,6 +8,7 @@ const AUDIT_SCHEMA = 'agamenon.enforcement-audit.v1';
 const POLICY_PATH = path.join('.agamenon', 'enforcement-policy.json');
 const POLICY_SCHEMA_PATH = path.join('.agamenon', 'enforcement-policy.schema.json');
 const CODEX_HOOK_PATH = path.join('.codex', 'hooks.json');
+const CLAUDE_SETTINGS_PATH = path.join('.claude', 'settings.json');
 const MODES = new Set(['observe', 'warn', 'block']);
 const ROUTES = new Set(['NONE', 'DIRECT', 'MICRO', 'FULL']);
 
@@ -126,10 +127,19 @@ function ensurePolicy(rootDir) {
   return { path: target, created: true, audit: inspectPolicy(rootDir) };
 }
 
-function codexHookCommand(rootDir) {
+function adapterHookCommand(rootDir) {
   return fs.existsSync(path.join(rootDir, 'agamenon-hook.js'))
     ? 'node agamenon-hook.js'
     : 'npx --no-install agamenon-hook';
+}
+
+function hasAgamenonHook(config, matcherPattern) {
+  const entries = config?.hooks?.PreToolUse;
+  if (!Array.isArray(entries)) return false;
+  return entries.some((entry) => {
+    if (!isObject(entry) || !matcherPattern.test(String(entry.matcher || ''))) return false;
+    return Array.isArray(entry.hooks) && entry.hooks.some((hook) => /agamenon-hook\.js|agamenon-hook\b/iu.test(String(hook?.command || '')));
+  });
 }
 
 function installCodexHook(rootDir) {
@@ -150,19 +160,59 @@ function installCodexHook(rootDir) {
     if (!isObject(entry) || !/apply_patch|Edit|Write/iu.test(String(entry.matcher || ''))) return false;
     return Array.isArray(entry.hooks) && entry.hooks.some((hook) => /agamenon-hook\.js|agamenon-hook\b/iu.test(String(hook?.command || '')));
   });
-  if (configured) return { schema: 'agamenon.adapter-install.v1', ok: true, changed: false, path: target, command: codexHookCommand(rootDir) };
+  if (configured) return { schema: 'agamenon.adapter-install.v1', ok: true, changed: false, path: target, command: adapterHookCommand(rootDir) };
 
   config.hooks.PreToolUse.push({
     matcher: 'apply_patch|Edit|Write',
-    hooks: [{ type: 'command', command: codexHookCommand(rootDir) }]
+    hooks: [{ type: 'command', command: adapterHookCommand(rootDir) }]
   });
   writeJson(target, config);
-  return { schema: 'agamenon.adapter-install.v1', ok: true, changed: true, path: target, command: codexHookCommand(rootDir) };
+  return { schema: 'agamenon.adapter-install.v1', ok: true, changed: true, path: target, command: adapterHookCommand(rootDir) };
+}
+
+function installClaudeHook(rootDir) {
+  const target = path.join(rootDir, CLAUDE_SETTINGS_PATH);
+  let config = {};
+  if (fs.existsSync(target)) {
+    try {
+      config = JSON.parse(fs.readFileSync(target, 'utf8'));
+    } catch (error) {
+      return { schema: 'agamenon.adapter-install.v1', ok: false, changed: false, path: target, errors: [`JSON inválido: ${error.message}`] };
+    }
+  }
+  if (!isObject(config)) return { schema: 'agamenon.adapter-install.v1', ok: false, changed: false, path: target, errors: ['.claude/settings.json debe ser un objeto JSON.'] };
+  if (config.hooks !== undefined && !isObject(config.hooks)) {
+    return { schema: 'agamenon.adapter-install.v1', ok: false, changed: false, path: target, errors: ['.claude/settings.json: hooks debe ser un objeto JSON.'] };
+  }
+  const hooks = isObject(config.hooks) ? config.hooks : {};
+  if (hooks.PreToolUse !== undefined && !Array.isArray(hooks.PreToolUse)) {
+    return { schema: 'agamenon.adapter-install.v1', ok: false, changed: false, path: target, errors: ['.claude/settings.json: hooks.PreToolUse debe ser un arreglo.'] };
+  }
+  if (hasAgamenonHook(config, /Edit|Write/iu)) {
+    return { schema: 'agamenon.adapter-install.v1', ok: true, changed: false, path: target, command: adapterHookCommand(rootDir) };
+  }
+
+  const next = {
+    ...config,
+    hooks: {
+      ...hooks,
+      PreToolUse: [
+        ...(Array.isArray(hooks.PreToolUse) ? hooks.PreToolUse : []),
+        {
+          matcher: 'Edit|Write',
+          hooks: [{ type: 'command', command: adapterHookCommand(rootDir) }]
+        }
+      ]
+    }
+  };
+  writeJson(target, next);
+  return { schema: 'agamenon.adapter-install.v1', ok: true, changed: true, path: target, command: adapterHookCommand(rootDir) };
 }
 
 function ensureAdapters(rootDir) {
   const codex = installCodexHook(rootDir);
-  return { schema: 'agamenon.adapters.v1', ok: codex.ok, codex };
+  const claude = installClaudeHook(rootDir);
+  return { schema: 'agamenon.adapters.v1', ok: codex.ok && claude.ok, codex, claude };
 }
 
 function isObject(value) {
@@ -216,14 +266,21 @@ function adapterStatus(rootDir) {
   const ci = path.join(rootDir, '.github', 'workflows');
   const codexHookPath = path.join(rootDir, '.codex', 'hooks.json');
   const codexHookContent = fs.existsSync(codexHookPath) ? fs.readFileSync(codexHookPath, 'utf8') : '';
-  const agamenonHookConfigured = /agamenon-hook(?:\.js|\b)|guard\s+pre-write/iu.test(codexHookContent);
+  const claudeHookConfigured = claude.some((file) => {
+    if (!fs.existsSync(file)) return false;
+    try {
+      return hasAgamenonHook(JSON.parse(fs.readFileSync(file, 'utf8')), /Edit|Write/iu);
+    } catch (_) {
+      return false;
+    }
+  });
   return {
     codex: {
       present: codex.some(fs.existsSync),
-      configured: agamenonHookConfigured,
+      configured: /agamenon-hook(?:\.js|\b)|guard\s+pre-write/iu.test(codexHookContent),
       files: codex.filter(fs.existsSync).map((file) => path.relative(rootDir, file))
     },
-    claude: { present: claude.some(fs.existsSync), files: claude.filter(fs.existsSync).map((file) => path.relative(rootDir, file)) },
+    claude: { present: claude.some(fs.existsSync), configured: claudeHookConfigured, files: claude.filter(fs.existsSync).map((file) => path.relative(rootDir, file)) },
     ci: { present: fs.existsSync(ci), path: path.relative(rootDir, ci) }
   };
 }
@@ -240,6 +297,7 @@ function inspectPolicy(rootDir) {
     if (!adapters.codex.present) validation.warnings.push('No se detectó adaptador de Codex en .codex/.');
     else if (!adapters.codex.configured) validation.warnings.push('Codex existe, pero no tiene registrado el hook agamenon-hook.js.');
     if (!adapters.claude.present) validation.warnings.push('No se detectó adaptador de Claude en .claude/.');
+    else if (!adapters.claude.configured) validation.warnings.push('Claude existe, pero no tiene registrado el hook agamenon-hook.js.');
     if (!adapters.ci.present) validation.warnings.push('No se detectó .github/workflows/.');
     return { schema: AUDIT_SCHEMA, ok: validation.ok, path: path.relative(rootDir, target), policy, errors: validation.errors, warnings: validation.warnings, adapters };
   } catch (error) {
@@ -247,4 +305,4 @@ function inspectPolicy(rootDir) {
   }
 }
 
-module.exports = { AUDIT_SCHEMA, CODEX_HOOK_PATH, POLICY_PATH, POLICY_SCHEMA_PATH, SCHEMA, defaultPolicy, defaultSchema, ensureAdapters, ensurePolicy, installCodexHook, inspectPolicy, policyPath, validatePolicy };
+module.exports = { AUDIT_SCHEMA, CLAUDE_SETTINGS_PATH, CODEX_HOOK_PATH, POLICY_PATH, POLICY_SCHEMA_PATH, SCHEMA, defaultPolicy, defaultSchema, ensureAdapters, ensurePolicy, installClaudeHook, installCodexHook, inspectPolicy, policyPath, validatePolicy };
