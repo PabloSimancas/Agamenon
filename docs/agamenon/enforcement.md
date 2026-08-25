@@ -41,9 +41,9 @@ Esto garantiza que el arnés esté instalado, pero no garantiza que el runtime v
 
 La política de contexto debe seguir tratando longitud y carga progresiva como heurísticas. Las reglas críticas sí deben tener una verificación mecánica; el tamaño del Markdown no debe convertirse automáticamente en un gate duro.
 
-`init` instala también los adaptadores de runtime de forma idempotente: fusiona `PreToolUse`, `PostToolUse` y `Stop` de Codex en `.codex/hooks.json` y de Claude en `.claude/settings.json`, preservando las entradas existentes. Todos ejecutan `agamenon-hook.js`; `PreToolUse` bloquea escrituras no autorizadas, `PostToolUse` registra la invalidación de evidencia y `Stop` bloquea el cierre si falta un recibo fresco. `doctor enforcement` marca la instalación como incompleta si falta alguno.
+`init` instala también los adaptadores de runtime de forma idempotente: fusiona `SessionStart`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `Stop` y `SubagentStop` de Codex en `.codex/hooks.json` y de Claude en `.claude/settings.json`, preservando las entradas existentes. Todos ejecutan `agamenon-hook.js`; `SessionStart` valida el arnés, `PreToolUse` y `PermissionRequest` bloquean operaciones no autorizadas, `PostToolUse` detecta la invalidación de evidencia y `Stop`/`SubagentStop` bloquean el cierre si faltan gates. `doctor enforcement` marca la instalación como incompleta si falta alguno.
 
-La cobertura de eventos de Codex depende de la versión y del tipo de herramienta; algunas herramientas internas de edición pueden no emitir `PreToolUse`/`PostToolUse`. Por eso `Stop`, la CLI y CI siguen siendo gates autoritativos. Claude expone los tres eventos de forma nativa.
+La cobertura de eventos depende de la versión y del tipo de herramienta; un runtime puede no exponer todos los eventos o no interceptar una herramienta interna. Por eso la CLI, el cierre y CI siguen siendo gates autoritativos. Cuando un runtime no soporte un evento, `doctor enforcement` lo reporta y no debe tratarse como cobertura completa.
 
 ### Routing
 
@@ -67,7 +67,7 @@ El hueco es de integración: `plan apply` emite el paquete de contexto, pero no 
 
 ### Tests
 
-`test plan` selecciona automáticamente `fast`, `balanced` o `full` según los archivos del diff y los triggers declarados en la política. `test run` ejecuta ese plan —o un perfil explícito—, conserva un log, produce `agamenon.result.v1` y escribe un `agamenon.test-receipt.v1` con `diffHash`, timestamps, estado, comandos, allowlist y límites. El recibo también se contrasta con su reporte `result.v1`; no basta con crear un JSON aislado. Los comandos automáticos deben estar en `tests.allowedCommands` y respetan `timeoutMs` y `maxBufferBytes`. `--cmd` se mantiene como override explícito para una suite personalizada, pero no evita el recibo fresco, el guard de cierre ni release.
+`test diagnose` detecta scripts, frameworks, archivos de test y brechas de confianza. `test design` valida y guarda una matriz `agamenon.test-design.v1` que conecta resultados de negocio con casos unitarios, contractuales, integración, negocio, e2e, seguridad o rendimiento. `test plan` selecciona automáticamente `fast`, `balanced` o `full` según los archivos del diff y los triggers declarados en la política. `test run` ejecuta ese plan —o un perfil explícito—, conserva un log, produce `agamenon.result.v1` y escribe un `agamenon.test-receipt.v1` con `diffHash`, timestamps, estado, comandos, allowlist y límites. En perfil `full`, `release check` exige además un diseño válido. `--cmd` se mantiene como override explícito para una suite personalizada, pero no evita el recibo fresco, el guard de cierre ni release.
 
 La selección usa el mismo plan en CI y la invalidación por hash del estado actual ya está activa. `init` migra políticas antiguas para añadir allowlist y límites sin reemplazar el resto de la configuración.
 

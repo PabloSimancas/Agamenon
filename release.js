@@ -9,12 +9,15 @@ const guard = require('./guard');
 function check(rootDir, doctor, testResult = null) {
   const receipt = testRunner.readFreshReceipt(rootDir);
   const testPass = testResult ? testResult.envelope.status === 'PASS' : receipt.receipt?.status === 'PASS';
+  const profile = testResult?.plan?.profile || receipt.receipt?.profile || null;
+  const designGate = designCheck(rootDir, profile);
   const closure = guard.stop(rootDir);
   const packageGate = packageCheck(rootDir);
   const checks = [
     { check: 'doctor', ok: Boolean(doctor?.ok), detail: doctor?.ok ? 'verde' : 'requiere corrección' },
     { check: 'test', ok: testPass, detail: testResult ? testResult.envelope.status : receipt.receipt?.status || 'no ejecutado' },
     { check: 'fresh-test-receipt', ok: receipt.ok, detail: receipt.reason },
+    { check: 'test-design', ok: designGate.ok, detail: designGate.detail },
     { check: 'guard-stop', ok: closure.decision === 'ALLOW', detail: closure.reason },
     { check: 'package-check', ok: packageGate.ok, detail: packageGate.detail },
     { check: 'artefacto result.v1', ok: true, detail: 'presente' }
@@ -22,6 +25,7 @@ function check(rootDir, doctor, testResult = null) {
   const evidence = [{ path: path.relative(rootDir, path.join(rootDir, 'AGAMENON.md')), label: 'arnés local' }];
   if (testResult?.logPath) evidence.push({ path: path.relative(rootDir, testResult.logPath), label: 'log de pruebas' });
   if (receipt.path) evidence.push({ path: receipt.path, label: 'recibo de test' });
+  if (designGate.path) evidence.push({ path: designGate.path, label: 'diseño de pruebas' });
   const buildEnvelope = (finalChecks, finalStatus = null) => ({
     schema: output.SCHEMA,
     status: finalStatus || (finalChecks.every((item) => item.ok) ? 'PASS' : 'BLOCKED'),
@@ -38,6 +42,7 @@ function check(rootDir, doctor, testResult = null) {
       checks: finalChecks,
       diffHash: receipt.fingerprint?.hash || receipt.receipt?.diffHash || null,
       packageCheck: packageGate,
+      testDesign: designGate,
       guard: closure.metadata
     }
   });
@@ -63,6 +68,18 @@ function check(rootDir, doctor, testResult = null) {
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, `${JSON.stringify(envelope, null, 2)}\n`, 'utf8');
   return { envelope, reportPath, checks };
+}
+
+function designCheck(rootDir, profile) {
+  const policyPath = path.join(rootDir, '.agamenon', 'enforcement-policy.json');
+  let policy;
+  try { policy = JSON.parse(fs.readFileSync(policyPath, 'utf8')); } catch (error) {
+    return { ok: false, required: true, detail: `No se pudo leer la policy de tests: ${error.message}.` };
+  }
+  const required = Array.isArray(policy.tests?.design?.requiredFor) && policy.tests.design.requiredFor.includes(profile);
+  if (!required) return { ok: true, required: false, detail: `No se exige diseño para el perfil ${profile || 'no determinado'}.` };
+  const design = testRunner.readTestDesign(rootDir);
+  return { ok: design.ok, required: true, path: design.path, detail: design.ok ? design.reason : design.reason };
 }
 
 function packageCheck(rootDir) {

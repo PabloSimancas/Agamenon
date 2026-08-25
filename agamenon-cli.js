@@ -1083,6 +1083,7 @@ function commandClaim() {
       resolveItemLineage(result.item);
       if (result.changed) atomicWrite(roadmapPath, result.content);
       updatePlanStatus(result.item.meta.plan, result.content);
+      if (result.changed) writeClaimBaseline(id, owner);
       console.log(`[Agamenón] ${id} reclamada por ${owner}${result.changed ? '' : ' (ya pertenecía al owner)'}.`);
     });
   } catch (error) {
@@ -1300,6 +1301,7 @@ function commandNext() {
       resolveItemLineage(claimed.item);
       if (claimed.changed || reconciled.changed) atomicWrite(roadmapPath, claimed.content);
       updatePlanStatus(claimed.item.meta.plan, claimed.content);
+      if (claimed.changed) writeClaimBaseline(claimed.item.id, owner);
       selected = claimed.item;
     });
     if (!selected) return;
@@ -1401,6 +1403,7 @@ function commandPlan() {
         resolveItemLineage(claimed.item);
         if (claimed.changed || reconciled.changed) atomicWrite(roadmapPath, claimed.content);
         updatePlanStatus(claimed.item.meta.plan, claimed.content);
+        if (claimed.changed) writeClaimBaseline(claimed.item.id, latestExecution.config.owner);
         selected = claimed.item;
       });
       if (!selected) {
@@ -1486,6 +1489,10 @@ function writeCheckpointReceipt(featureId, owner, transition, archivedSpec) {
     pointer: transition.pointer,
     diffHash: fingerprint.hash,
     createdAt: new Date().toISOString(),
+    allowedPaths: (() => {
+      const archivedPath = path.join(archiveDir, archivedSpec);
+      return fs.existsSync(archivedPath) ? guard.specScope({ path: archivedPath, content: fs.readFileSync(archivedPath, 'utf8') }).allowed : [];
+    })(),
     artifacts: [
       path.relative(rootDir, roadmapPath).replaceAll('\\', '/'),
       path.join('docs', 'agamenon', 'archive', archivedSpec).replaceAll('\\', '/')
@@ -1494,6 +1501,30 @@ function writeCheckpointReceipt(featureId, owner, transition, archivedSpec) {
   ensureDir(logsDir);
   atomicWrite(target, `${JSON.stringify(receipt, null, 2)}\n`);
   return target;
+}
+
+function writeClaimBaseline(featureId, owner) {
+  const target = path.join(logsDir, `claim-${featureId}.json`);
+  const fingerprint = testRunner.diffFingerprint(rootDir);
+  ensureDir(logsDir);
+  atomicWrite(target, `${JSON.stringify({ schema: 'agamenon.claim-baseline.v1', featureId, owner, files: fingerprint.files, hash: fingerprint.hash, createdAt: new Date().toISOString() }, null, 2)}\n`);
+}
+
+function writeArchiveReceipt(featureId, owner, filename, specContent) {
+  const target = path.join(logsDir, 'spec-archive-latest.json');
+  const fingerprint = testRunner.diffFingerprint(rootDir);
+  const scope = guard.specScope({ path: path.join(archiveDir, filename), content: specContent });
+  ensureDir(logsDir);
+  atomicWrite(target, `${JSON.stringify({
+    schema: 'agamenon.spec-archive.v1',
+    status: 'PASS',
+    featureId,
+    owner,
+    diffHash: fingerprint.hash,
+    allowedPaths: scope.allowed,
+    artifacts: [path.relative(rootDir, roadmapPath).replaceAll('\\', '/'), path.join('docs', 'agamenon', 'archive', filename).replaceAll('\\', '/')],
+    createdAt: new Date().toISOString()
+  }, null, 2)}\n`);
 }
 
 function commandArchive() {
@@ -1525,18 +1556,21 @@ function commandArchive() {
           if (completed.changed) atomicWrite(roadmapPath, completed.content);
           if (roadmapItem?.meta.plan) updatePlanStatus(roadmapItem.meta.plan, completed.content);
         }
+        writeArchiveReceipt(id, owner || roadmapItem?.meta.owner || null, filename, fs.readFileSync(target, 'utf8'));
         console.log(`[Agamenón] Ya estaba archivada: docs/agamenon/archive/${filename}`);
         return;
       }
       if (!fs.existsSync(source)) throw new Error(`No existe docs/agamenon/${filename}.`);
       if (fs.existsSync(target)) throw new Error(`Conflicto: ya existe archive/${filename}; no se sobrescribió.`);
 
+      const sourceContent = fs.readFileSync(source, 'utf8');
       fs.renameSync(source, target);
       if (roadmap) {
         const completed = completeItem(roadmap, id, filename, owner || null);
         if (completed.changed) atomicWrite(roadmapPath, completed.content);
         if (roadmapItem?.meta.plan) updatePlanStatus(roadmapItem.meta.plan, completed.content);
       }
+      writeArchiveReceipt(id, owner || roadmapItem?.meta.owner || null, filename, sourceContent);
       console.log(`[Agamenón] Archivada: docs/agamenon/archive/${filename}`);
     });
   } catch (error) {
@@ -1717,12 +1751,25 @@ function showEnvelope(envelope, asJson = false, details = false) {
 function commandTest() {
   const action = args[1] || 'run';
   try {
-    if (action === 'plan') {
-      const plan = testRunner.selectTestPlan(rootDir, option('--profile'));
-      showEnvelope(testRunner.testPlanEnvelope(plan), hasFlag('--json-out'), hasFlag('--details'));
+    if (action === 'diagnose') {
+      const diagnosis = testRunner.diagnose(rootDir);
+      const envelope = testRunner.diagnoseEnvelope(diagnosis);
+      showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (envelope.status !== 'PASS') process.exitCode = 1;
       return;
     }
-    if (action !== 'run') throw new Error('Usa `test plan [--profile fast|balanced|full]` o `test run [--cmd "<comando>"] [--profile fast|balanced|full]`.');
+    if (action === 'design') {
+      const payload = inputForOutput();
+      const result = testRunner.writeTestDesign(rootDir, payload);
+      showEnvelope(testRunner.designEnvelope(result), hasFlag('--json-out'), hasFlag('--details'));
+      return;
+    }
+    if (action === 'plan') {
+      const plan = testRunner.selectTestPlan(rootDir, option('--profile'));
+      showEnvelope(testRunner.testPlanEnvelope(plan, rootDir), hasFlag('--json-out'), hasFlag('--details'));
+      return;
+    }
+    if (action !== 'run') throw new Error('Usa `test diagnose`, `test design --json <matriz>`, `test plan [--profile fast|balanced|full]` o `test run [--cmd "<comando>"] [--profile fast|balanced|full]`.');
     const profile = option('--profile', option('--cmd') ? 'balanced' : null);
     const result = testRunner.runTest(rootDir, option('--cmd'), profile);
     showEnvelope(result.envelope, hasFlag('--json-out'), hasFlag('--details'));
@@ -1845,6 +1892,8 @@ function printHelp() {
   spec doctor       Valida el linaje Investigación→Plan→Spec.
   spec next         Alias de selección de la siguiente spec.
   spec claim release Libera un claim sin ocupar el módulo release.
+  test diagnose     Diagnostica scripts, frameworks, archivos y brechas de confianza.
+  test design       Valida y guarda una matriz técnica, de negocio y de usuario: --json|--file|--stdin.
   test plan         Selecciona la suite según diff y policy: --profile fast|balanced|full.
   test run          Ejecuta el plan seleccionado o una suite explícita: [--cmd "<comando>"] [--profile fast|balanced|full].
   improve scan      Busca señales reproducibles sin modificar el código.

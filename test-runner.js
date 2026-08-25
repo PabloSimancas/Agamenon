@@ -7,6 +7,8 @@ const { spawnSync } = require('child_process');
 const output = require('./output');
 
 const RECEIPT_SCHEMA = 'agamenon.test-receipt.v1';
+const DESIGN_SCHEMA = 'agamenon.test-design.v1';
+const DESIGN_PATH = path.join('docs', 'agamenon', 'test-design.json');
 const IGNORED_PREFIXES = ['docs/agamenon/logs/', 'graphify-out/'];
 const DEFAULT_LIMITS = Object.freeze({ timeoutMs: 15 * 60 * 1000, maxBufferBytes: 20 * 1024 * 1024 });
 
@@ -148,6 +150,148 @@ function readTestPolicy(rootDir) {
   }
 }
 
+function designPath(rootDir, policy = null) {
+  return path.join(rootDir, policy?.tests?.design?.path || DESIGN_PATH);
+}
+
+function validateDesign(input = {}, policy = {}) {
+  const value = input && typeof input === 'object' ? input : {};
+  const errors = [];
+  const levels = new Set(['unit', 'contract', 'integration', 'business', 'e2e', 'security', 'performance']);
+  if (value.schema !== DESIGN_SCHEMA) errors.push(`schema debe ser ${DESIGN_SCHEMA}.`);
+  if (value.version !== 1) errors.push('version debe ser 1.');
+  for (const field of ['title', 'objective']) if (typeof value[field] !== 'string' || !value[field].trim()) errors.push(`${field} es obligatorio.`);
+  if (!['DIRECT', 'MICRO', 'FULL'].includes(value.route)) errors.push('route debe ser DIRECT, MICRO o FULL.');
+  if (!Array.isArray(value.businessOutcomes)) errors.push('businessOutcomes debe ser un arreglo.');
+  if (!Array.isArray(value.cases)) errors.push('cases debe ser un arreglo.');
+  const minimumOutcomes = Number.isInteger(policy.tests?.design?.minimumBusinessOutcomes) ? policy.tests.design.minimumBusinessOutcomes : 0;
+  const minimumCases = policy.tests?.design?.minimumCases || {};
+  if (Array.isArray(value.businessOutcomes) && value.businessOutcomes.length < minimumOutcomes) errors.push(`Se requieren al menos ${minimumOutcomes} resultado(s) de negocio.`);
+  const caseCounts = {};
+  const outcomeIds = new Set();
+  for (const outcome of value.businessOutcomes || []) {
+    if (!outcome?.id || !outcome?.actor || !outcome?.outcome || !outcome?.acceptance) errors.push('Cada resultado de negocio requiere id, actor, outcome y acceptance.');
+    else if (outcomeIds.has(String(outcome.id))) errors.push(`Resultado de negocio duplicado: ${outcome.id}.`);
+    else outcomeIds.add(String(outcome.id));
+  }
+  const caseIds = new Set();
+  for (const testCase of value.cases || []) {
+    if (!testCase?.id || !levels.has(testCase.level) || !testCase?.objective || !testCase?.expected || !testCase?.automation) {
+      errors.push('Cada caso requiere id, level válido, objective, expected y automation.');
+    }
+    if (testCase?.id && caseIds.has(String(testCase.id))) errors.push(`Caso de prueba duplicado: ${testCase.id}.`);
+    else if (testCase?.id) caseIds.add(String(testCase.id));
+    if (testCase?.level === 'business' && (!testCase.businessOutcome || !outcomeIds.has(String(testCase.businessOutcome)))) {
+      errors.push(`El caso de negocio ${testCase.id || '(sin id)'} debe referenciar un businessOutcome válido.`);
+    }
+    if (testCase?.level) caseCounts[testCase.level] = (caseCounts[testCase.level] || 0) + 1;
+  }
+  for (const [level, minimum] of Object.entries(minimumCases)) {
+    if (Number(minimum) > 0 && (caseCounts[level] || 0) < Number(minimum)) errors.push(`Se requieren al menos ${minimum} caso(s) de nivel ${level}.`);
+  }
+  return { ok: errors.length === 0, errors, value, caseCounts };
+}
+
+function readTestDesign(rootDir) {
+  const { policy } = readTestPolicy(rootDir);
+  const target = designPath(rootDir, policy);
+  const relative = path.relative(rootDir, target).replaceAll('\\', '/');
+  if (!fs.existsSync(target)) return { ok: false, path: relative, design: null, reason: 'No existe un diseño de pruebas de negocio.' };
+  try {
+    const design = JSON.parse(fs.readFileSync(target, 'utf8'));
+    const validation = validateDesign(design, policy);
+    return { ok: validation.ok, path: relative, design, validation, reason: validation.ok ? 'Diseño de pruebas válido.' : validation.errors.join(' ') };
+  } catch (error) {
+    return { ok: false, path: relative, design: null, reason: `El diseño de pruebas es JSON inválido: ${error.message}.` };
+  }
+}
+
+function writeTestDesign(rootDir, input) {
+  const { policy } = readTestPolicy(rootDir);
+  const design = { ...input, schema: DESIGN_SCHEMA, version: 1 };
+  const validation = validateDesign(design, policy);
+  if (!validation.ok) throw new Error(validation.errors.join(' '));
+  const target = designPath(rootDir, policy);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, `${JSON.stringify(design, null, 2)}\n`, 'utf8');
+  return { path: path.relative(rootDir, target).replaceAll('\\', '/'), design, validation };
+}
+
+function diagnose(rootDir) {
+  const { policy } = readTestPolicy(rootDir);
+  const packagePath = path.join(rootDir, 'package.json');
+  let packageJson = {};
+  if (fs.existsSync(packagePath)) {
+    try { packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8')); } catch (_) { packageJson = {}; }
+  }
+  const files = collectFiles(rootDir);
+  const testFiles = files.filter((file) => /(?:^|\/)(?:test|tests|__tests__|e2e|spec)(?:\/|\.)/iu.test(file) || /\.(?:test|spec)\.[a-z0-9]+$/iu.test(file));
+  const scripts = packageJson.scripts || {};
+  const frameworks = [
+    ['node:test', files.some((file) => file.endsWith('.test.js')) || /node --test/iu.test(Object.values(scripts).join(' '))],
+    ['jest', /jest/iu.test(Object.values(scripts).join(' ')) || files.some((file) => /jest\.config/iu.test(file))],
+    ['vitest', /vitest/iu.test(Object.values(scripts).join(' ')) || files.some((file) => /vitest\.config/iu.test(file))],
+    ['playwright', /playwright/iu.test(Object.values(scripts).join(' ')) || files.some((file) => /playwright/iu.test(file))],
+    ['cypress', /cypress/iu.test(Object.values(scripts).join(' ')) || files.some((file) => /cypress/iu.test(file))]
+  ].filter(([, found]) => found).map(([name]) => name);
+  const design = readTestDesign(rootDir);
+  const gaps = [];
+  if (!scripts.test) gaps.push('Falta script test.');
+  if (!testFiles.length) gaps.push('No se detectaron archivos de prueba.');
+  if (!design.ok) gaps.push(design.reason);
+  return {
+    schema: 'agamenon.test-diagnosis.v1',
+    scripts: Object.keys(scripts),
+    frameworks,
+    testFiles: testFiles.slice(0, 200),
+    testFileCount: testFiles.length,
+    design,
+    gaps,
+    recommendations: [
+      'Cubrir lógica con unit y contratos.',
+      'Cubrir integraciones reales con datos representativos.',
+      'Definir resultados de negocio y casos que representen el flujo del usuario final.',
+      'Agregar al menos un caso negativo y uno de repetición/idempotencia para cada flujo crítico.'
+    ],
+    policy: policy.tests?.design || null
+  };
+}
+
+function diagnoseEnvelope(diagnosis) {
+  const status = diagnosis.gaps.length ? 'BLOCKED' : 'PASS';
+  return {
+    schema: output.SCHEMA,
+    status,
+    decision: status === 'PASS' ? 'La base de pruebas tiene diagnóstico suficiente.' : 'La base de pruebas tiene brechas antes de confiar en el flujo.',
+    recommendation: status === 'PASS' ? 'Diseñar y ejecutar la matriz apropiada para el cambio.' : 'Resolver las brechas y crear el diseño de pruebas de negocio.',
+    benefits: ['Hace visibles las capas que faltan.', 'Evita confundir pruebas unitarias con confianza de usuario final.'],
+    risks: diagnosis.gaps.slice(0, 3).map((gap) => ({ description: gap, mitigation: 'Ejecutar test diagnose y test design después de corregir.' })),
+    technical_required: false,
+    technical_basis: [],
+    next_action: status === 'PASS' ? 'Ejecutar `test design` para el flujo que se va a cambiar.' : 'Corregir las brechas del diagnóstico.',
+    evidence: [{ path: 'package.json', label: 'scripts del proyecto' }],
+    artifacts: [],
+    metadata: { diagnosis }
+  };
+}
+
+function designEnvelope(result) {
+  return {
+    schema: output.SCHEMA,
+    status: 'PASS',
+    decision: 'El diseño de pruebas técnicas y de negocio quedó validado.',
+    recommendation: 'Crear o actualizar los casos automatizados descritos en la matriz.',
+    benefits: ['Relaciona cada prueba con un resultado de negocio.', 'Define cobertura mínima por nivel.', 'Permite revisar el flujo desde la perspectiva del usuario.'],
+    risks: [],
+    technical_required: false,
+    technical_basis: [],
+    next_action: 'Ejecutar `test plan` y `test run` después de implementar los casos.',
+    evidence: [{ path: result.path, label: 'diseño de pruebas' }],
+    artifacts: [result.path],
+    metadata: { design: result.design, caseCounts: result.validation.caseCounts }
+  };
+}
+
 function selectTestPlan(rootDir, requestedProfile = null) {
   const { policyPath, policy } = readTestPolicy(rootDir);
   const profiles = policy.tests?.profiles || {};
@@ -190,12 +334,14 @@ function selectTestPlan(rootDir, requestedProfile = null) {
   };
 }
 
-function testPlanEnvelope(plan) {
+function testPlanEnvelope(plan, rootDir = process.cwd()) {
+  let design = null;
+  try { design = readTestDesign(rootDir); } catch (_) { design = null; }
   return {
     schema: output.SCHEMA,
     status: 'PASS',
     decision: `El plan de test seleccionó el perfil ${plan.profile}.`,
-    recommendation: 'Ejecutar `test run` para producir el recibo ligado al diff.',
+    recommendation: plan.profile === 'full' && !design?.ok ? 'Crear `test design` antes de solicitar release; luego ejecutar `test run`.' : 'Ejecutar `test run` para producir el recibo ligado al diff.',
     benefits: ['Selecciona la suite según los archivos afectados.', 'Permite reproducir el mismo plan en CI.'],
     risks: [],
     technical_required: false,
@@ -203,7 +349,7 @@ function testPlanEnvelope(plan) {
     next_action: 'Ejecutar `test run`.',
     evidence: [{ path: plan.policy, label: 'policy de enforcement' }],
     artifacts: [],
-    metadata: { plan }
+    metadata: { plan, design }
   };
 }
 
@@ -324,4 +470,4 @@ function runTest(rootDir, commandLine = null, profile = null) {
   return { envelope, receipt, receiptPath: receiptFilePath, reportPath, logPath, plan, exitCode: passed ? 0 : failure.status || 1 };
 }
 
-module.exports = { diffFingerprint, executionLimits, readFreshReceipt, receiptPath, runCommand, runTest, selectTestPlan, testPlanEnvelope };
+module.exports = { DESIGN_PATH, DESIGN_SCHEMA, designEnvelope, diagnose, diagnoseEnvelope, diffFingerprint, executionLimits, readFreshReceipt, readTestDesign, receiptPath, runCommand, runTest, selectTestPlan, testPlanEnvelope, validateDesign, writeTestDesign };

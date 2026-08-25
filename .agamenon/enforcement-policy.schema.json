@@ -25,6 +25,16 @@
             "maxBufferBytes": { "type": "integer", "minimum": 1024 }
           }
         },
+        "design": {
+          "type": "object",
+          "required": ["path", "requiredFor", "minimumBusinessOutcomes", "minimumCases"],
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "requiredFor": { "type": "array", "items": { "enum": ["fast", "balanced", "full"] } },
+            "minimumBusinessOutcomes": { "type": "integer", "minimum": 0 },
+            "minimumCases": { "type": "object" }
+          }
+        },
         "triggers": { "type": "array" }
       }
     },

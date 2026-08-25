@@ -9,6 +9,9 @@ const FEATURE_RE = /^\d{3}-\d{3}-\d{3}$/u;
 const OWNER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
 const ROUTES = new Set(['NONE', 'DIRECT', 'MICRO', 'FULL']);
 const CHECKPOINT_SCHEMA = 'agamenon.plan-checkpoint.v1';
+const MUTATING_COMMAND_RE = /(?:^|[;&|])\s*(?:echo|printf|set-content|add-content|out-file|sed\s+-i|perl\s+-i|python(?:3)?\b.*(?:open\s*\([^)]*["']w|write_text|write_bytes|rename|unlink)|node\b.*(?:writeFile|appendFile|rename|unlink|mkdir|copyFile)|ruby\b.*(?:File\.write|File\.open)|git\s+(?:apply|merge|cherry-pick|checkout|restore|reset)|npm\s+(?:install|uninstall|update)|pnpm\s+(?:install|add|remove|update)|yarn\s+(?:add|remove|install)|mv|move|copy|cp|rm|del|remove-item)\b/iu;
+const EXTERNAL_COMMAND_RE = /\b(?:git\s+(?:commit|push)|npm\s+publish|pnpm\s+publish|yarn\s+publish|docker\s+push|terraform\s+apply|kubectl\s+apply|deploy|release\s+publish)\b/iu;
+const HIGH_RISK_COMMAND_RE = /\b(?:git\s+(?:clean|merge|cherry-pick|checkout|restore|reset)|(?:rm|del|remove-item)\b)\b/iu;
 
 function relativePath(rootDir, candidate) {
   const absolute = path.resolve(rootDir, candidate);
@@ -133,6 +136,34 @@ function findActiveSpecs(rootDir) {
   return fs.readdirSync(docsDir).filter((name) => /^\d{3}-\d{3}-\d{3}-spec-[a-z0-9][a-z0-9-]*\.md$/u.test(name));
 }
 
+function sessionStart(rootDir) {
+  const audit = enforcement.inspectPolicy(rootDir);
+  if (!audit.ok) return result('BLOCK', 'Agamenon no puede iniciar: la policy es inválida.', [check(false, 'policy', audit.errors.join(' '), audit.path)]);
+  const adaptersReady = audit.adapters.codex.configured && audit.adapters.claude.configured;
+  const adapterCheck = check(adaptersReady, 'adapters', adaptersReady ? 'Codex y Claude tienen todos los eventos instalados.' : 'Faltan eventos de runtime en Codex o Claude.');
+  if (!adaptersReady && audit.policy?.mode === 'block') return result('BLOCK', 'Agamenon no puede iniciar porque faltan controles de runtime.', [check(true, 'policy', 'Policy válida.', audit.path), adapterCheck], { adapters: audit.adapters });
+  return result('ALLOW', 'Agamenon inició con la policy y los adaptadores disponibles.', [check(true, 'policy', 'Policy válida.', audit.path), adapterCheck], { adapters: audit.adapters, warnings: audit.warnings });
+}
+
+function preCommand(rootDir, input = {}) {
+  const command = String(input.command || '').trim();
+  const audit = enforcement.inspectPolicy(rootDir);
+  if (!audit.ok) return result('BLOCK', 'La política de enforcement es inválida.', [check(false, 'policy', audit.errors.join(' '), audit.path)]);
+  const baseChecks = [check(true, 'policy', 'Política válida.', audit.path)];
+  if (!command) return result('BLOCK', 'El comando no fue declarado; no se puede autorizar.', baseChecks.concat(check(false, 'command', 'Falta command.')));
+  if (EXTERNAL_COMMAND_RE.test(command) && input.explicitApproval !== true) {
+    return result('BLOCK', 'El comando tiene efectos externos y requiere aprobación explícita.', baseChecks.concat(check(false, 'external-effect', command)));
+  }
+  if (HIGH_RISK_COMMAND_RE.test(command) && input.explicitApproval !== true) {
+    return result('BLOCK', 'El comando puede destruir o reemplazar trabajo y requiere aprobación explícita.', baseChecks.concat(check(false, 'high-risk-command', command)));
+  }
+  if (!MUTATING_COMMAND_RE.test(command)) return result('ALLOW', 'Comando de lectura o verificación; no modifica el repositorio según las reglas conocidas.', baseChecks.concat(check(true, 'command', 'Comando no mutante.')), { command, mutation: false });
+  const paths = Array.isArray(input.paths) ? input.paths.map(String).filter(Boolean) : [];
+  if (!paths.length && input.explicitApproval !== true) return result('BLOCK', 'El comando puede modificar archivos, pero no declara cuáles; requiere rutas o aprobación explícita.', baseChecks.concat(check(false, 'command-scope', 'No hay paths verificables.')), { command, mutation: true });
+  const route = input.route || (paths.length > 5 ? 'FULL' : paths.length > 2 ? 'MICRO' : 'DIRECT');
+  return preWrite(rootDir, { ...input, event: 'pre-write', tool: input.tool || 'bash', command, paths, route });
+}
+
 function readCheckpoint(rootDir) {
   const target = path.join(rootDir, 'docs', 'agamenon', 'logs', 'plan-checkpoint-latest.json');
   const relative = path.relative(rootDir, target).replaceAll('\\', '/');
@@ -152,6 +183,37 @@ function readCheckpoint(rootDir) {
     return { ok: true, path: relative, checkpoint, reason: 'Checkpoint PASS verificable.' };
   } catch (error) {
     return { ok: false, path: relative, checkpoint: null, reason: `El checkpoint es JSON inválido: ${error.message}.` };
+  }
+}
+
+function readArchiveReceipt(rootDir) {
+  const target = path.join(rootDir, 'docs', 'agamenon', 'logs', 'spec-archive-latest.json');
+  const relative = path.relative(rootDir, target).replaceAll('\\', '/');
+  if (!fs.existsSync(target)) return { ok: false, path: relative, receipt: null, reason: 'No existe un recibo de archive de spec.' };
+  try {
+    const receipt = JSON.parse(fs.readFileSync(target, 'utf8'));
+    if (receipt.schema !== 'agamenon.spec-archive.v1' || receipt.status !== 'PASS') return { ok: false, path: relative, receipt, reason: 'El recibo de archive no está en estado PASS.' };
+    if (!receipt.featureId || !receipt.diffHash || !Array.isArray(receipt.allowedPaths) || !Array.isArray(receipt.artifacts) || !receipt.artifacts.length) return { ok: false, path: relative, receipt, reason: 'El recibo de archive no declara alcance ni artifacts verificables.' };
+    const missingArtifact = receipt.artifacts.find((artifact) => {
+      const absolute = path.resolve(rootDir, String(artifact));
+      const artifactRelative = path.relative(rootDir, absolute);
+      return !artifactRelative || artifactRelative === '..' || artifactRelative.startsWith(`..${path.sep}`) || !fs.existsSync(absolute);
+    });
+    if (missingArtifact) return { ok: false, path: relative, receipt, reason: `El artifact del archive no existe: ${missingArtifact}.` };
+    return { ok: true, path: relative, receipt, reason: 'Archive PASS verificable.' };
+  } catch (error) {
+    return { ok: false, path: relative, receipt: null, reason: `El recibo de archive es JSON inválido: ${error.message}.` };
+  }
+}
+
+function baselineFiles(rootDir, featureId) {
+  const target = path.join(rootDir, 'docs', 'agamenon', 'logs', `claim-${featureId}.json`);
+  if (!fs.existsSync(target)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(target, 'utf8'));
+    return Array.isArray(parsed.files) ? parsed.files.map(String) : [];
+  } catch (_) {
+    return [];
   }
 }
 
@@ -175,7 +237,19 @@ function plannedClosure(rootDir, fingerprint, policy) {
   checks.push(check(true, 'spec-closure', 'No hay claims ni specs activas pendientes.', roadmap.path));
 
   const executionLine = fs.readFileSync(roadmap.path, 'utf8').match(/<!-- AGAMENON:EXECUTION (\{[\s\S]*?\}) -->/u);
-  if (!executionLine) return { ok: true, checks, metadata: { configured: true, checkpointRequired: false } };
+  if (!executionLine) {
+    const completed = roadmap.items.filter((item) => item.status === 'done');
+    if (!completed.length) return { ok: true, checks, metadata: { configured: true, checkpointRequired: false } };
+    const archive = readArchiveReceipt(rootDir);
+    const latest = archive.receipt;
+    const feature = completed.find((item) => item.id === latest?.featureId);
+    const matchesDiff = Boolean(latest && latest.diffHash === fingerprint.hash);
+    const relevantChanged = fingerprint.files.filter((file) => !baselineFiles(rootDir, latest?.featureId).includes(file) && !/^(?:\.agamenon\/|docs\/agamenon\/|graphify-out\/|\.codex\/|\.claude\/|AGENTS\.md$|CLAUDE\.md$|GEMINI\.md$)/iu.test(file));
+    const outOfScope = latest?.allowedPaths?.length ? relevantChanged.filter((file) => !latest.allowedPaths.some((pattern) => matchesPattern(pattern, file))) : relevantChanged;
+    const valid = archive.ok && Boolean(feature) && matchesDiff && outOfScope.length === 0;
+    checks.push(check(valid, 'final-spec-scope', valid ? 'El diff final respeta la spec archivada.' : `${archive.reason}${outOfScope.length ? ` Fuera de alcance: ${outOfScope.join(', ')}.` : ''}`, archive.path));
+    return { ok: valid, checks, metadata: { configured: true, checkpointRequired: false, outOfScope } };
+  }
   let execution;
   try {
     execution = JSON.parse(executionLine[1]);
@@ -198,8 +272,13 @@ function plannedClosure(rootDir, fingerprint, policy) {
       : !matchesDiff ? 'El checkpoint quedó obsoleto por cambios posteriores.'
         : !matchesOwner ? 'El checkpoint pertenece a otro owner.'
           : checkpoint.reason;
-  checks.push(check(valid, 'plan-checkpoint', detail, checkpoint.path));
-  return { ok: valid, checks, metadata: { configured: true, checkpointRequired: true, owner: execution.owner, featureId: latest?.featureId || null } };
+  const allowedPaths = Array.isArray(latest?.allowedPaths) ? latest.allowedPaths : [];
+  const relevantChanged = fingerprint.files.filter((file) => !baselineFiles(rootDir, latest?.featureId).includes(file) && !/^(?:\.agamenon\/|docs\/agamenon\/|graphify-out\/|\.codex\/|\.claude\/|AGENTS\.md$|CLAUDE\.md$|GEMINI\.md$)/iu.test(file));
+  const outOfScope = allowedPaths.length ? relevantChanged.filter((file) => !allowedPaths.some((pattern) => matchesPattern(pattern, file))) : [];
+  const scopeValid = outOfScope.length === 0;
+  if (!scopeValid) checks.push(check(false, 'final-spec-scope', `El diff final contiene archivos fuera de la spec: ${outOfScope.join(', ')}.`, checkpoint.path));
+  checks.push(check(valid && scopeValid, 'plan-checkpoint', scopeValid ? detail : 'El checkpoint no puede cerrar cambios fuera del alcance.', checkpoint.path));
+  return { ok: valid && scopeValid, checks, metadata: { configured: true, checkpointRequired: true, owner: execution.owner, featureId: latest?.featureId || null, outOfScope } };
 }
 
 function preWrite(rootDir, input) {
@@ -287,4 +366,4 @@ function stop(rootDir) {
   return result('ALLOW', 'El cierre tiene un recibo PASS fresco ligado al diff actual.', checks, { receipt: receipt.receipt, diffHash: fingerprint.hash, changedFiles: fingerprint.files });
 }
 
-module.exports = { plannedClosure, postWrite, preWrite, readRequest, readCheckpoint, specScope, stop };
+module.exports = { plannedClosure, postWrite, preCommand, preWrite, readRequest, readCheckpoint, sessionStart, specScope, stop };

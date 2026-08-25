@@ -1,0 +1,53 @@
+{
+  "schema": "agamenon.test-design.v1",
+  "version": 1,
+  "title": "Confianza operativa del arnés Agamenon",
+  "objective": "Asegurar que un cambio pueda diagnosticarse, probarse y cerrarse sin permitir evidencia obsoleta ni trabajo fuera de alcance.",
+  "route": "FULL",
+  "businessOutcomes": [
+    {
+      "id": "BO-01",
+      "actor": "agente de desarrollo",
+      "outcome": "Puede ejecutar una operación dentro de una spec y recibir una decisión clara.",
+      "acceptance": "Una operación autorizada continúa; una operación sin route, claim, owner o alcance válido queda bloqueada con una causa accionable."
+    },
+    {
+      "id": "BO-02",
+      "actor": "responsable del release",
+      "outcome": "No puede cerrar ni publicar cambios con evidencia vieja, diseño incompleto o archivos fuera de alcance.",
+      "acceptance": "El cierre y release sólo pasan con recibo fresco, diseño válido, checkpoint o archive verificable y diff dentro del alcance."
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-UNIT-01",
+      "level": "unit",
+      "objective": "Validar la selección de perfil, allowlist y límites de ejecución.",
+      "expected": "Los comandos no declarados o fuera de límites no se ejecutan como plan automático.",
+      "automation": "agamenon-cli.test.js"
+    },
+    {
+      "id": "TC-INT-01",
+      "level": "integration",
+      "objective": "Validar que init fusione los seis eventos de runtime sin borrar hooks existentes.",
+      "expected": "Codex y Claude conservan sus entradas y quedan con SessionStart, PreToolUse, PostToolUse, PermissionRequest, Stop y SubagentStop cuando el runtime los soporta.",
+      "automation": "agamenon-cli.eval.js"
+    },
+    {
+      "id": "TC-BIZ-01",
+      "level": "business",
+      "businessOutcome": "BO-01",
+      "objective": "Un agente intenta escribir fuera del alcance declarado o ejecutar una mutación de terminal sin paths.",
+      "expected": "La operación se bloquea antes de modificar el repositorio y explica qué requisito falta.",
+      "automation": "agamenon-cli.eval.js"
+    },
+    {
+      "id": "TC-BIZ-02",
+      "level": "business",
+      "businessOutcome": "BO-02",
+      "objective": "Un cambio posterior vuelve obsoleto el recibo o introduce un archivo fuera de la spec.",
+      "expected": "Stop y release quedan bloqueados hasta repetir las pruebas o corregir el alcance.",
+      "automation": "agamenon-cli.test.js"
+    }
+  ]
+}

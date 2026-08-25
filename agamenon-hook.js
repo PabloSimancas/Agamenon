@@ -69,10 +69,10 @@ function normalizePayload(payload) {
   };
 }
 
-function deny(result) {
+function deny(result, hookEventName = 'PreToolUse') {
   process.stdout.write(`${JSON.stringify({
     hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
+      hookEventName,
       permissionDecision: 'deny',
       permissionDecisionReason: result.reason
     }
@@ -93,9 +93,21 @@ function main() {
     return;
   }
   const rootDir = repoRoot();
+  if (payload.hook_event_name === 'SessionStart') {
+    const result = guard.sessionStart(rootDir);
+    if (result.decision === 'BLOCK') blockLifecycle(result);
+    return;
+  }
   if (payload.hook_event_name === 'PreToolUse') {
-    const result = guard.preWrite(rootDir, normalizePayload(payload));
-    if (result.decision === 'BLOCK') deny(result);
+    const request = normalizePayload(payload);
+    const commandTool = /^(?:bash|shell|command|terminal|powershell|cmd)$/iu.test(String(request.tool));
+    const result = commandTool || request.command ? guard.preCommand(rootDir, request) : guard.preWrite(rootDir, request);
+    if (result.decision === 'BLOCK') deny(result, 'PreToolUse');
+    return;
+  }
+  if (payload.hook_event_name === 'PermissionRequest') {
+    const result = guard.preCommand(rootDir, normalizePayload(payload));
+    if (result.decision === 'BLOCK') deny(result, 'PermissionRequest');
     return;
   }
   if (payload.hook_event_name === 'PostToolUse') {
@@ -103,7 +115,7 @@ function main() {
     if (result.decision === 'BLOCK') blockLifecycle(result);
     return;
   }
-  if (payload.hook_event_name === 'Stop') {
+  if (payload.hook_event_name === 'Stop' || payload.hook_event_name === 'SubagentStop') {
     if (payload.stop_hook_active === true) return;
     const result = guard.stop(rootDir);
     if (result.decision === 'BLOCK') blockLifecycle(result);

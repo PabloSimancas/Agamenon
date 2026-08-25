@@ -35,7 +35,7 @@ Los módulos se pueden ejecutar por separado o encadenar. Todos producen un sobr
 |---|---|---|
 | `setup` | Configura reglas, contexto canónico, integraciones RTK/Graphify, política e índice | arnés, mapa y grafo disponibles |
 | `spec` | Valida linaje, alcance, ownership y claims | Investigación→Plan→Spec |
-| `test` | Ejecuta una suite y conserva log/evidencia | exit code del comando |
+| `test` | Diagnostica, diseña y ejecuta pruebas técnicas y de negocio | diseño válido + exit code + recibo fresco |
 | `release` | Comprueba gates locales | no publica sin autorización |
 | `improve` | Escanea señales y registra feedback reproducible | feedback.v1 |
 | `output` | Valida y renderiza la comunicación | result.v1 |
@@ -108,6 +108,10 @@ node agamenon-cli.js setup migrate --legacy --apply
 # Diagnostica carga, capitalización, duplicados y WIP
 node agamenon-cli.js doctor
 
+# Diagnostica la base de pruebas y guarda la matriz de confianza del flujo
+node agamenon-cli.js test diagnose --json-out
+node agamenon-cli.js test design --file docs/agamenon/test-design.json --json-out
+
 # Sólo para un proyecto que necesita el flujo completo
 node agamenon-cli.js init --full
 ```
@@ -125,6 +129,8 @@ La corrección de contexto es mixta. El CLI normaliza y audita de forma determin
 La especificación operativa completa está en [docs/agamenon/context-philosophy.md](docs/agamenon/context-philosophy.md).
 
 `setup audit` es de sólo lectura. `setup migrate` requiere `--apply` para escribir; `--legacy` mueve únicamente archivos con nomenclatura reconocible a `docs/agamenon/` y se detiene ante conflictos o archivos no reconocidos.
+
+El módulo de pruebas no considera suficiente que un botón “haga click” o que una función devuelva el valor esperado. La matriz debe declarar qué resultado de negocio cambia, quién lo ejecuta, qué precondiciones tiene, qué estado persistente y feedback debe producir, y cómo se recupera ante rechazo o repetición. La skill especializada está en `skill/agamenon-testing/SKILL.md`.
 
 ### Salida ejecutiva obligatoria
 

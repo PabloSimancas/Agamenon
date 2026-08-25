@@ -608,3 +608,60 @@ test('EVAL-34: los hooks Stop y PostToolUse cierran el circuito y respetan la re
   assert.equal(JSON.parse(stale.stdout).decision, 'block');
   assert.equal(invoke('Stop', { stop_hook_active: true }).stdout.trim(), '');
 });
+
+test('EVAL-35: terminal, permisos, sesión y subagentes quedan dentro del circuito', () => {
+  const cwd = workspace();
+  const hook = path.join(__dirname, 'agamenon-hook.js');
+  const invoke = (event, toolInput = {}, extra = {}) => spawnSync(process.execPath, [hook], {
+    cwd,
+    input: JSON.stringify({ hook_event_name: event, tool_name: 'Bash', tool_input: toolInput, ...extra }),
+    encoding: 'utf8',
+    env: { ...process.env, AGAMENON_TEST_MODE: '1' }
+  });
+  const codex = JSON.parse(fs.readFileSync(path.join(cwd, '.codex', 'hooks.json'), 'utf8'));
+  const claude = JSON.parse(fs.readFileSync(path.join(cwd, '.claude', 'settings.json'), 'utf8'));
+  for (const config of [codex, claude]) {
+    for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'PermissionRequest', 'Stop', 'SubagentStop']) {
+      assert.ok(config.hooks[event].some((entry) => entry.hooks.some((item) => /agamenon-hook/u.test(item.command))), `${event} no instalado`);
+    }
+  }
+
+  const safe = invoke('PreToolUse', { command: 'npm test' });
+  assert.equal(safe.status, 0, safe.stderr);
+  assert.equal(safe.stdout.trim(), '');
+
+  const mutating = invoke('PreToolUse', { command: 'Set-Content src/example.js "x"' });
+  assert.equal(mutating.status, 0, mutating.stderr);
+  assert.equal(JSON.parse(mutating.stdout).hookSpecificOutput.permissionDecision, 'deny');
+
+  const dangerous = invoke('PreToolUse', { command: 'git restore src/example.js', paths: ['src/example.js'] });
+  assert.equal(dangerous.status, 0, dangerous.stderr);
+  assert.equal(JSON.parse(dangerous.stdout).hookSpecificOutput.permissionDecision, 'deny');
+
+  const external = invoke('PermissionRequest', { command: 'git push origin main' });
+  assert.equal(external.status, 0, external.stderr);
+  assert.equal(JSON.parse(external.stdout).hookSpecificOutput.permissionDecision, 'deny');
+
+  assert.equal(invoke('SessionStart').stdout.trim(), '');
+  assert.equal(invoke('SubagentStop').stdout.trim(), '');
+});
+
+test('EVAL-36: el cierre final detecta un archivo creado fuera de la spec', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'next', '--id', '001-001-001', '--owner', 'agent-a').status, 0);
+  const filename = activeSpecs(cwd).find((name) => name.startsWith('001-001-001-'));
+  const specPath = path.join(cwd, 'docs', 'agamenon', filename);
+  const spec = fs.readFileSync(specPath, 'utf8').replace('`ruta/al/archivo1.js`', '`src/allowed.js`');
+  fs.writeFileSync(specPath, spec, 'utf8');
+  fs.mkdirSync(path.join(cwd, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'src', 'allowed.js'), 'module.exports = true;\n', 'utf8');
+  assert.equal(run(cwd, 'archive', filename, '--owner', 'agent-a').status, 0);
+  assert.equal(run(cwd, 'test', 'run', '--cmd', 'node -e "process.exit(0)"', '--profile', 'fast').status, 0);
+  fs.writeFileSync(path.join(cwd, 'src', 'outside.js'), 'module.exports = false;\n', 'utf8');
+
+  const stopped = run(cwd, 'guard', 'stop');
+  assert.notEqual(stopped.status, 0);
+  const payload = JSON.parse(stopped.stdout);
+  assert.match(JSON.stringify(payload.checks), /final-spec-scope/u);
+  assert.match(JSON.stringify(payload.metadata), /outside\.js/u);
+});

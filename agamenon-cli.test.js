@@ -150,6 +150,42 @@ test('test run conserva evidencia y devuelve result.v1', () => {
   assert.match(receipt.diffHash, /^[a-f0-9]{64}$/u);
 });
 
+test('test diagnose y test design convierten brechas de confianza en una matriz validada', () => {
+  const cwd = workspace();
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ scripts: { test: 'node -e "process.exit(0)"' } }, null, 2), 'utf8');
+  fs.mkdirSync(path.join(cwd, 'tests'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'tests', 'flow.test.js'), 'module.exports = true;\n', 'utf8');
+  assert.equal(run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+
+  const before = run(cwd, 'test', 'diagnose', '--json-out');
+  assert.notEqual(before.status, 0);
+  const beforeEnvelope = JSON.parse(before.stdout);
+  assert.equal(beforeEnvelope.schema, 'agamenon.result.v1');
+  assert.equal(beforeEnvelope.status, 'BLOCKED');
+  assert.match(JSON.stringify(beforeEnvelope.metadata.diagnosis.gaps), /diseño de pruebas/u);
+
+  const design = {
+    title: 'Flujo de guardas',
+    objective: 'Demostrar que un cambio se puede autorizar y cerrar con evidencia fresca.',
+    route: 'FULL',
+    businessOutcomes: [{ id: 'BO-TEST', actor: 'agente', outcome: 'Puede cerrar un cambio válido.', acceptance: 'El cierre pasa sólo con pruebas y alcance verificados.' }],
+    cases: [
+      { id: 'UNIT-01', level: 'unit', objective: 'Validar una regla local.', expected: 'La regla devuelve la decisión correcta.', automation: 'tests/flow.test.js' },
+      { id: 'INT-01', level: 'integration', objective: 'Validar persistencia de la evidencia.', expected: 'El recibo se conserva y coincide con el diff.', automation: 'tests/flow.test.js' },
+      { id: 'BIZ-01', level: 'business', businessOutcome: 'BO-TEST', objective: 'Cerrar un cambio válido.', expected: 'La persona responsable recibe PASS.', automation: 'tests/flow.test.js' },
+      { id: 'BIZ-02', level: 'business', businessOutcome: 'BO-TEST', objective: 'Intentar cerrar con evidencia vieja.', expected: 'El cierre queda bloqueado.', automation: 'tests/flow.test.js' }
+    ]
+  };
+  const designed = run(cwd, 'test', 'design', '--json', JSON.stringify(design), '--json-out');
+  assert.equal(designed.status, 0, designed.stderr);
+  assert.equal(JSON.parse(designed.stdout).status, 'PASS');
+  assert.ok(fs.existsSync(path.join(cwd, 'docs', 'agamenon', 'test-design.json')));
+
+  const after = run(cwd, 'test', 'diagnose', '--json-out');
+  assert.equal(after.status, 0, after.stderr);
+  assert.equal(JSON.parse(after.stdout).status, 'PASS');
+});
+
 test('guard stop y release check bloquean un recibo obsoleto', () => {
   const cwd = workspace();
   assert.equal(run(cwd, 'init', '--no-graph').status, 0);
