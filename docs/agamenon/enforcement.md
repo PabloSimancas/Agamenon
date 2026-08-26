@@ -41,9 +41,9 @@ Esto garantiza que el arnés esté instalado, pero no garantiza que el runtime v
 
 La política de contexto debe seguir tratando longitud y carga progresiva como heurísticas. Las reglas críticas sí deben tener una verificación mecánica; el tamaño del Markdown no debe convertirse automáticamente en un gate duro.
 
-`init` instala también los adaptadores de runtime de forma idempotente: fusiona `SessionStart`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `Stop` y `SubagentStop` de Codex en `.codex/hooks.json` y de Claude en `.claude/settings.json`, preservando las entradas existentes. Todos ejecutan `agamenon-hook.js`; `SessionStart` valida el arnés, `PreToolUse` y `PermissionRequest` bloquean operaciones no autorizadas, `PostToolUse` detecta la invalidación de evidencia y `Stop`/`SubagentStop` bloquean el cierre si faltan gates. `doctor enforcement` marca la instalación como incompleta si falta alguno.
+`init` instala los adaptadores de runtime de forma idempotente. El perfil activo es deliberadamente `output-only`: Codex y Claude sólo registran `Stop` y `SubagentStop` para validar `last_assistant_message` con la política de output. `SessionStart`, `PreToolUse`, `PostToolUse` y `PermissionRequest` no tienen gates de Agamenon; por tanto, comandos, escrituras, permisos, `commit`, `pull` y `push` no se bloquean desde este runtime. `doctor enforcement` considera suficiente la presencia de los dos eventos de output.
 
-La cobertura de eventos depende de la versión y del tipo de herramienta; un runtime puede no exponer todos los eventos o no interceptar una herramienta interna. Por eso la CLI, el cierre y CI siguen siendo gates autoritativos. Cuando un runtime no soporte un evento, `doctor enforcement` lo reporta y no debe tratarse como cobertura completa.
+La cobertura de output depende de la versión y del tipo de herramienta; un runtime puede no exponer `Stop` o no entregar `last_assistant_message`. En ese caso, el hook no inventa datos ni activa otros bloqueos: la validación explícita de output/CI sigue disponible por CLI.
 
 ### Routing
 
@@ -67,15 +67,17 @@ El hueco es de integración: `plan apply` emite el paquete de contexto, pero no 
 
 ### Tests
 
-`test diagnose` detecta scripts, frameworks, archivos de test y brechas de confianza. `test design` valida y guarda una matriz `agamenon.test-design.v1` que conecta resultados de negocio con casos unitarios, contractuales, integración, negocio, e2e, seguridad o rendimiento. `test plan` selecciona automáticamente `fast`, `balanced` o `full` según los archivos del diff y los triggers declarados en la política. `test run` ejecuta ese plan —o un perfil explícito—, conserva un log, produce `agamenon.result.v1` y escribe un `agamenon.test-receipt.v1` con `diffHash`, timestamps, estado, comandos, allowlist y límites. En perfil `full`, `release check` exige además un diseño válido. `--cmd` se mantiene como override explícito para una suite personalizada, pero no evita el recibo fresco, el guard de cierre ni release.
+`test diagnose` detecta scripts, frameworks, archivos de test y brechas de confianza. `test design` valida y guarda una matriz `agamenon.test-design.v1` que conecta resultados de negocio con casos unitarios, contractuales, integración, negocio, e2e, seguridad o rendimiento. Cuando recibe `--file`, fusiona la entrada con el diseño canónico por `id`: conserva lo existente, actualiza IDs repetidos y agrega elementos nuevos; un JSON canónico inválido detiene la operación sin sobrescribirlo. `test plan` selecciona automáticamente `fast`, `balanced` o `full` según los archivos del diff y los triggers declarados en la política. `test run` ejecuta ese plan —o un perfil explícito—, conserva un log, produce `agamenon.result.v1` y escribe un `agamenon.test-receipt.v1` con `diffHash`, timestamps, estado, comandos, allowlist y límites. En perfil `full`, `release check` exige además un diseño válido. `--cmd` se mantiene como override explícito para una suite personalizada, pero no evita el recibo fresco, el guard de cierre ni release.
 
 La selección usa el mismo plan en CI y la invalidación por hash del estado actual ya está activa. `init` migra políticas antiguas para añadir allowlist y límites sin reemplazar el resto de la configuración.
 
 ### Release, output e improve
 
-`release check` combina `doctor`, el test PASS, el recibo fresco, `guard stop`, `output lint` y `package:check` cuando el proyecto lo declara; no publica por sí mismo. El cierre runtime exige además que no quede una spec reclamada y, si hay runner configurado, valida un `plan-checkpoint-latest.json` ligado al diff y al owner.
+`release check` conserva sus comprobaciones explícitas de CLI —doctor, test PASS, recibo, `guard stop`, `output lint` y `package:check` cuando el proyecto lo declara— y no publica por sí mismo. El runtime relajado no ejecuta esos gates de plan, diff, spec o recibo: sólo valida output al detenerse.
 
-`output lint` es determinista cuando recibe un artefacto, pero la respuesta final del agente no pasa automáticamente por ese comando. La validación de cierre debe operar sobre un artefacto estable, no depender de interpretar todo el transcript.
+`output lint` valida tanto el sobre `agamenon.result.v1` como el artefacto persistente `agamenon.output.v2`. `release check` genera `docs/agamenon/logs/output-latest.json`, CI lo vuelve a validar y los perfiles `executive`, `handoff`, `research` y `diagnostic` se declaran en `.agamenon/output-policy.json`. Los hooks `Stop` y `SubagentStop` leen `last_assistant_message` en Claude y Codex, generan `docs/agamenon/logs/output-runtime-latest.json` y bloquean el cierre si la respuesta no cumple el perfil. Si un runtime no entrega ese campo, el gate determinista de release/CI sigue siendo la autoridad final.
+
+El JSON de política puede conducir el formato, tono, instrucciones y secciones requeridas de cada perfil. No modifica el system prompt interno principal de Codex: esa superficie no es una API pública. Sí controla la política determinista, los bloques administrados de agentes y la representación de salida que el CLI puede validar.
 
 `improve feedback` conserva casos reproducibles y distingue `instance` de `core`. La promoción de un caso a regla global debe requerir repetición, evidencia y una spec aprobada; nunca debe ocurrir automáticamente por una señal aislada.
 
@@ -100,6 +102,7 @@ Añadir `agamenon doctor enforcement` para comprobar presencia, coherencia y der
 Añadir operaciones conceptuales equivalentes a:
 
 - `guard pre-write`: verifica ruta, owner, claim, spec y alcance;
+- Las rutas de otros repositorios se aceptan por defecto (`actions.crossRepositoryWrites=allow`) y se registran como `crossRepository`; el fencing del repositorio actual sólo aplica a sus rutas locales.
 - `guard post-write`: registra cambios y marca evidencia previa como potencialmente obsoleta;
 - `guard stop`: exige test PASS y recibo fresco cuando la policy está en `block`; respeta `warn` cuando no hay test configurado;
 - `test plan`: selecciona suites reales a partir del diff y la política.
@@ -112,15 +115,19 @@ Los hooks deben delegar la decisión al CLI:
 
 | Evento | Uso de Agamenon |
 |---|---|
-| `SessionStart` | Preflight de onboarding, política y estado de plan |
-| `PreToolUse` | Bloquear escrituras fuera de alcance o comandos no permitidos |
-| `PostToolUse` | Registrar cambios y detectar invalidación de evidencia |
-| `Stop` / `SubagentStop` | Ejecutar guard de cierre y reportar gates faltantes |
-| `PermissionRequest` | Aplicar reglas de comandos y acciones externas |
+| `SessionStart` | Sin gate de Agamenon en el perfil relajado |
+| `PreToolUse` | Sin gate de comandos o escrituras en el perfil relajado |
+| `PostToolUse` | Sin escaneo de diff ni invalidación en el perfil relajado |
+| `Stop` / `SubagentStop` | Validar únicamente el contrato de output |
+| `PermissionRequest` | Sin gate de permisos o acciones externas en el perfil relajado |
 
 La instalación debe fusionar hooks existentes. No debe reemplazar hooks de Graphify, plugins u otras integraciones. Los comandos no deben contener rutas absolutas específicas de una máquina.
 
-### 4. Test enforcement
+### 4. Output enforcement
+
+La salida debe separar datos semánticos y presentación. `output artifact` envuelve un `result.v1` sin convertirlo en texto libre; `output render --style-profile <id>` produce la vista elegida y `output lint` valida el artefacto antes de comunicarlo. Los perfiles no sustituyen evidencia ni permiten saltarse gates.
+
+### 5. Test enforcement
 
 La política de tests debe incluir:
 
@@ -147,11 +154,11 @@ Implementados recibos ligados al diff y al reporte `result.v1`, invalidación de
 
 ### P2 — Guardas de specs y escritura (completo dentro de las APIs disponibles)
 
-`guard pre-write` integra claims, owner, spec activa, alcance y routing; `guard post-write` detecta cambios y marca la evidencia previa como inválida; `guard stop` bloquea una spec reclamada sin archivar. La cobertura sigue dependiendo de que el runtime exponga eventos de escritura; Stop, CLI y CI son la red final.
+Las APIs `guard pre-write`, `guard post-write` y `guard stop` siguen disponibles para flujos CLI explícitos, pero no se registran en los runtimes relajados. Codex y Claude sólo ejecutan la validación de output en Stop; los gates de CLI y CI quedan fuera del circuito interactivo.
 
 ### P3 — Cierre, release y output (completo)
 
-`guard stop` y `release check` exigen evidencia de test fresca; el cierre validado incluye archive, checkpoint cuando hay runner, output lint y package check cuando corresponde. La publicación sigue separada y requiere autorización explícita.
+El runtime actual deja activo únicamente el output enforcement en `Stop`/`SubagentStop`. `guard stop` y `release check` siguen disponibles como comandos explícitos para quien quiera ejecutar el cierre completo; no se invocan automáticamente desde Codex o Claude.
 
 ### P4 — Onboarding confiable (completo en instalación local)
 

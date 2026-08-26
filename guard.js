@@ -2,22 +2,70 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const enforcement = require('./enforcement');
+const output = require('./output');
 const testRunner = require('./test-runner');
 
 const FEATURE_RE = /^\d{3}-\d{3}-\d{3}$/u;
 const OWNER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
 const ROUTES = new Set(['NONE', 'DIRECT', 'MICRO', 'FULL']);
 const CHECKPOINT_SCHEMA = 'agamenon.plan-checkpoint.v1';
-const MUTATING_COMMAND_RE = /(?:^|[;&|])\s*(?:echo|printf|set-content|add-content|out-file|sed\s+-i|perl\s+-i|python(?:3)?\b.*(?:open\s*\([^)]*["']w|write_text|write_bytes|rename|unlink)|node\b.*(?:writeFile|appendFile|rename|unlink|mkdir|copyFile)|ruby\b.*(?:File\.write|File\.open)|git\s+(?:apply|merge|cherry-pick|checkout|restore|reset)|npm\s+(?:install|uninstall|update)|pnpm\s+(?:install|add|remove|update)|yarn\s+(?:add|remove|install)|mv|move|copy|cp|rm|del|remove-item)\b/iu;
-const EXTERNAL_COMMAND_RE = /\b(?:git\s+(?:commit|push)|npm\s+publish|pnpm\s+publish|yarn\s+publish|docker\s+push|terraform\s+apply|kubectl\s+apply|deploy|release\s+publish)\b/iu;
-const HIGH_RISK_COMMAND_RE = /\b(?:git\s+(?:clean|merge|cherry-pick|checkout|restore|reset)|(?:rm|del|remove-item)\b)\b/iu;
+const RUNTIME_OUTPUT_FILENAME = 'output-runtime-latest.json';
+const MUTATING_COMMAND_RE = /(?:^|[;&|])\s*(?:echo|printf|set-content|add-content|out-file|sed\s+-i|perl\s+-i|python(?:3)?\b.*(?:open\s*\([^)]*["']w|write_text|write_bytes|rename|unlink)|node\b.*(?:writeFile|appendFile|rename|unlink|mkdir|copyFile)(?:Sync)?|ruby\b.*(?:File\.write|File\.open)|git\s+(?:apply|merge|cherry-pick|checkout|restore|reset)|npm\s+(?:install|uninstall|update)|pnpm\s+(?:install|add|remove|update)|yarn\s+(?:add|remove|install)|mv|move|copy|cp|rm|del|remove-item)\b/iu;
+const EXTERNAL_COMMAND_RE = /(?:^|[;&|])\s*(?:git\s+(?:commit|push)|npm\s+publish|pnpm\s+publish|yarn\s+publish|docker\s+push|terraform\s+apply|kubectl\s+apply|deploy|release\s+publish)\b/iu;
+const HIGH_RISK_COMMAND_RE = /(?:^|[;&|])\s*(?:git\s+(?:clean|merge|cherry-pick|checkout|restore|reset)|(?:rm|del|remove-item)\b)/iu;
+const LOCAL_WORKFLOW_COMMAND_RE = /(?:^|[;&|])\s*(?:npm\s+(?:ci|install|uninstall|update)|pnpm\s+(?:install|add|remove|update)|yarn\s+(?:add|remove|install))(?!\s+(?:-g|--global)\b)/iu;
+const READ_ONLY_TOOL_RE = /^(?:read|grep|glob|search|list|ls|find|rg|pwd|cd)$/iu;
 
-function relativePath(rootDir, candidate) {
+function pathInfo(rootDir, candidate) {
   const absolute = path.resolve(rootDir, candidate);
   const relative = path.relative(rootDir, absolute).replaceAll('\\', '/');
-  if (!relative || relative === '..' || relative.startsWith('../') || path.isAbsolute(relative)) return null;
-  return relative;
+  const inside = relative === '' || (!relative.startsWith('../') && !path.isAbsolute(relative));
+  return {
+    absolute,
+    relative: relative || null,
+    external: !inside
+  };
+}
+
+function relativePath(rootDir, candidate) {
+  const resolved = pathInfo(rootDir, candidate);
+  return resolved.external ? null : resolved.relative;
+}
+
+function normalizeGitCommand(command) {
+  return String(command || '').replace(/(^|[;&|])\s*git\s+-C\s+(?:"[^"]+"|'[^']+'|\S+)\s+/giu, '$1git ');
+}
+
+function stripQuotedText(command) {
+  return String(command || '').replace(/"(?:\\.|[^"\\])*"|'(?:''|[^'])*'|`(?:\\.|[^`\\])*`/gu, ' ');
+}
+
+function isSafeGitBranchCommand(command) {
+  const normalized = String(command || '').trim();
+  if (!normalized || /[;&|<>]/u.test(normalized)) return false;
+  const git = normalized.match(/^git(?:\s+-C\s+(?:"[^"]+"|'[^']+'|\S+))?\s+(.+)$/iu);
+  if (!git) return false;
+  return /^(?:switch\s+(?:-c|--create)\s+\S.*|checkout\s+(?:-b|--orphan)\s+\S.*|branch\s+(?!(?:-d|-D|--delete|-m|-M|--move|--copy|-c|-C|--force)\b)\S.*)$/iu.test(git[1].trim());
+}
+
+function isMutatingCommand(command) {
+  const normalized = normalizeGitCommand(command);
+  return MUTATING_COMMAND_RE.test(String(command || '')) || MUTATING_COMMAND_RE.test(normalized);
+}
+
+function isLocalWorkflowCommand(command) {
+  const normalized = normalizeGitCommand(command);
+  return LOCAL_WORKFLOW_COMMAND_RE.test(String(command || '')) || LOCAL_WORKFLOW_COMMAND_RE.test(normalized);
+}
+
+function shouldInspectPostWrite(input = {}) {
+  const tool = String(input.tool || '').trim();
+  if (READ_ONLY_TOOL_RE.test(tool)) return false;
+  const command = String(input.command || '').trim();
+  if (command) return isMutatingCommand(command);
+  return Array.isArray(input.paths) && input.paths.length > 0;
 }
 
 function readRequest(input = {}) {
@@ -47,6 +95,23 @@ function result(decision, reason, checks, metadata = {}) {
 
 function check(ok, name, detail, evidence = null) {
   return { name, ok, detail, ...(evidence ? { evidence } : {}) };
+}
+
+function runtimeOutputKey(input, message) {
+  if (!input?.turnId || typeof message !== 'string') return null;
+  return crypto.createHash('sha256')
+    .update([input.runtime || 'hook', input.sessionId || '', input.turnId, message].map(String).join('\0'))
+    .digest('hex');
+}
+
+function readRuntimeArtifact(rootDir) {
+  const target = output.artifactPath(rootDir, RUNTIME_OUTPUT_FILENAME);
+  if (!fs.existsSync(target)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(target, 'utf8'));
+  } catch (_) {
+    return null;
+  }
 }
 
 function parseRoadmap(rootDir) {
@@ -147,17 +212,26 @@ function sessionStart(rootDir) {
 
 function preCommand(rootDir, input = {}) {
   const command = String(input.command || '').trim();
+  const commandForRules = normalizeGitCommand(command);
+  const riskCommand = stripQuotedText(command);
+  const riskCommandForRules = stripQuotedText(commandForRules);
   const audit = enforcement.inspectPolicy(rootDir);
   if (!audit.ok) return result('BLOCK', 'La política de enforcement es inválida.', [check(false, 'policy', audit.errors.join(' '), audit.path)]);
   const baseChecks = [check(true, 'policy', 'Política válida.', audit.path)];
   if (!command) return result('BLOCK', 'El comando no fue declarado; no se puede autorizar.', baseChecks.concat(check(false, 'command', 'Falta command.')));
-  if (EXTERNAL_COMMAND_RE.test(command) && input.explicitApproval !== true) {
+  if (isSafeGitBranchCommand(command)) {
+    return result('ALLOW', 'Creación de rama Git local permitida.', baseChecks.concat(check(true, 'git-branch', 'La operación sólo crea o cambia a una rama nueva.')), { command, mutation: true, gitBranch: true });
+  }
+  if ((EXTERNAL_COMMAND_RE.test(riskCommand) || EXTERNAL_COMMAND_RE.test(riskCommandForRules)) && input.explicitApproval !== true) {
     return result('BLOCK', 'El comando tiene efectos externos y requiere aprobación explícita.', baseChecks.concat(check(false, 'external-effect', command)));
   }
-  if (HIGH_RISK_COMMAND_RE.test(command) && input.explicitApproval !== true) {
+  if ((HIGH_RISK_COMMAND_RE.test(riskCommand) || HIGH_RISK_COMMAND_RE.test(riskCommandForRules)) && input.explicitApproval !== true) {
     return result('BLOCK', 'El comando puede destruir o reemplazar trabajo y requiere aprobación explícita.', baseChecks.concat(check(false, 'high-risk-command', command)));
   }
-  if (!MUTATING_COMMAND_RE.test(command)) return result('ALLOW', 'Comando de lectura o verificación; no modifica el repositorio según las reglas conocidas.', baseChecks.concat(check(true, 'command', 'Comando no mutante.')), { command, mutation: false });
+  if (isLocalWorkflowCommand(command) || isLocalWorkflowCommand(commandForRules)) {
+    return result('ALLOW', 'Workflow local permitido; el cierre seguirá verificando el diff y el recibo de tests.', baseChecks.concat(check(true, 'local-workflow', 'Gestor de paquetes local; no requiere declarar rutas.')), { command, mutation: true, localWorkflow: true });
+  }
+  if (!isMutatingCommand(command)) return result('ALLOW', 'Comando de lectura o verificación; no modifica el repositorio según las reglas conocidas.', baseChecks.concat(check(true, 'command', 'Comando no mutante.')), { command, mutation: false });
   const paths = Array.isArray(input.paths) ? input.paths.map(String).filter(Boolean) : [];
   if (!paths.length && input.explicitApproval !== true) return result('BLOCK', 'El comando puede modificar archivos, pero no declara cuáles; requiere rutas o aprobación explícita.', baseChecks.concat(check(false, 'command-scope', 'No hay paths verificables.')), { command, mutation: true });
   const route = input.route || (paths.length > 5 ? 'FULL' : paths.length > 2 ? 'MICRO' : 'DIRECT');
@@ -291,11 +365,26 @@ function preWrite(rootDir, input) {
 
   const checks = [check(true, 'policy', 'Política válida.', policyAudit.path)];
   const protectedPatterns = policyAudit.policy.actions?.protectedPaths || [];
-  const normalizedPaths = request.paths.map((candidate) => relativePath(rootDir, candidate));
-  if (normalizedPaths.some((candidate) => !candidate)) return result('BLOCK', 'Una ruta apunta fuera del repositorio.', checks.concat(check(false, 'paths', 'Path traversal rechazado.')));
-  const protectedHit = normalizedPaths.find((candidate) => protectedPatterns.some((pattern) => matchesPattern(pattern, candidate)));
+  const resolvedPaths = request.paths.map((candidate) => pathInfo(rootDir, candidate));
+  const invalidPath = resolvedPaths.some((resolved) => !resolved.relative && !resolved.external);
+  if (invalidPath) return result('BLOCK', 'La ruta apunta al root del repositorio o no es un archivo válido.', checks.concat(check(false, 'paths', 'Ruta no verificable.')));
+  const externalPaths = resolvedPaths.filter((resolved) => resolved.external);
+  const localPaths = resolvedPaths.filter((resolved) => !resolved.external).map((resolved) => resolved.relative);
+  const normalizedPaths = resolvedPaths.map((resolved) => resolved.relative || resolved.absolute.replaceAll('\\', '/'));
+  if (externalPaths.length && policyAudit.policy.actions?.crossRepositoryWrites === 'block') {
+    return result('BLOCK', 'Las escrituras entre repositorios están deshabilitadas por la policy.', checks.concat(check(false, 'cross-repository', 'actions.crossRepositoryWrites=block.')));
+  }
+  if (externalPaths.length && !localPaths.length) {
+    return result('ALLOW', 'Escritura entre repositorios permitida.', checks.concat(check(true, 'cross-repository', `Se permiten ${externalPaths.length} ruta(s) fuera del repositorio actual.`)), {
+      route: request.route,
+      paths: normalizedPaths,
+      externalPaths: externalPaths.map((resolved) => resolved.absolute.replaceAll('\\', '/')),
+      crossRepository: true
+    });
+  }
+  const protectedHit = localPaths.find((candidate) => protectedPatterns.some((pattern) => matchesPattern(pattern, candidate)));
   if (protectedHit && !request.explicitApproval) return result('BLOCK', `${protectedHit} requiere autorización explícita.`, checks.concat(check(false, 'protected-path', 'Archivo protegido.')));
-  if (request.tool.toLowerCase() === 'bash' && request.command && /\b(git\s+(commit|push)|npm\s+publish|\bdeploy\b)\b/iu.test(request.command) && !request.explicitApproval) {
+  if (request.tool.toLowerCase() === 'bash' && request.command && /\b(git\s+(commit|push)|npm\s+publish|\bdeploy\b)\b/iu.test(normalizeGitCommand(request.command)) && !request.explicitApproval) {
     return result('BLOCK', 'La acción externa requiere autorización explícita.', checks.concat(check(false, 'external-effect', 'Comando externo bloqueado.')));
   }
   if (request.route === 'DIRECT') return result('ALLOW', 'Cambio DIRECT válido; no requiere spec formal.', checks.concat(check(true, 'route', 'DIRECT permite continuar.')), { route: request.route, paths: normalizedPaths });
@@ -312,13 +401,16 @@ function preWrite(rootDir, input) {
   if (!spec) return result('BLOCK', 'Falta la micro-spec activa.', checks.concat(check(false, 'active-spec', 'No existe spec activa.', roadmap.path)));
   checks.push(check(true, 'claim', 'Claim y owner válidos.', roadmap.path));
   checks.push(check(true, 'active-spec', `Spec activa: ${spec.filename}.`, spec.path));
-  const scope = scopeCheck(rootDir, request, spec);
+  const scope = scopeCheck(rootDir, { ...request, paths: localPaths }, spec);
   checks.push(scope);
   if (!scope.ok) return result('BLOCK', scope.detail, checks, { route: request.route, featureId: claim.featureId, owner: claim.owner });
-  return result('ALLOW', 'Cambio dentro de una spec reclamada y de su alcance.', checks, { route: request.route, featureId: claim.featureId, owner: claim.owner, claimSource: claim.source, paths: normalizedPaths });
+  return result('ALLOW', 'Cambio dentro de una spec reclamada y de su alcance.', checks, { route: request.route, featureId: claim.featureId, owner: claim.owner, claimSource: claim.source, paths: normalizedPaths, crossRepository: externalPaths.length > 0 });
 }
 
 function postWrite(rootDir, input = {}) {
+  if (!shouldInspectPostWrite(input)) {
+    return result('ALLOW', 'Post-write ligero: la herramienta o el comando no puede modificar archivos.', [], { event: 'post-write', skipped: true, changedFiles: [] });
+  }
   const policyAudit = enforcement.inspectPolicy(rootDir);
   if (!policyAudit.ok) return result('BLOCK', 'La política de enforcement es inválida.', [check(false, 'policy', policyAudit.errors.join(' '), policyAudit.path)]);
   const fingerprint = testRunner.diffFingerprint(rootDir);
@@ -345,7 +437,58 @@ function postWrite(rootDir, input = {}) {
   );
 }
 
-function stop(rootDir) {
+function outputArtifactCheck(rootDir, input, policy) {
+  const candidate = input?.outputArtifact || input?.output_artifact;
+  if (!candidate) return null;
+  try {
+    let artifact = candidate;
+    if (typeof candidate === 'string') {
+      const relative = relativePath(rootDir, candidate);
+      if (!relative) return check(false, 'output-artifact', 'La ruta del artefacto output.v2 sale del repositorio.');
+      const target = path.join(rootDir, relative);
+      artifact = JSON.parse(fs.readFileSync(target, 'utf8'));
+    }
+    const validation = output.validateArtifact(artifact, policy);
+    return check(validation.ok, 'output-artifact', validation.ok ? 'Artefacto output.v2 válido.' : validation.errors.join('; '));
+  } catch (error) {
+    return check(false, 'output-artifact', `No se pudo validar el artefacto output.v2: ${error.message}`);
+  }
+}
+
+function runtimeOutputCheck(rootDir, input, policy) {
+  if (typeof input?.lastAssistantMessage !== 'string') return null;
+  const requestKey = input.runtimeOutputKey || runtimeOutputKey(input, input.lastAssistantMessage);
+  const existing = requestKey ? readRuntimeArtifact(rootDir) : null;
+  if (existing?.metadata?.runtimeOutputKey === requestKey) {
+    const artifactFile = output.artifactPath(rootDir, RUNTIME_OUTPUT_FILENAME);
+    return {
+      check: check(true, 'output-runtime', 'La respuesta final ya estaba capturada para este turno; se omitió la escritura duplicada.', path.relative(rootDir, artifactFile).replaceAll('\\', '/')),
+      artifactPath: path.relative(rootDir, artifactFile).replaceAll('\\', '/'),
+      deduplicated: true
+    };
+  }
+  const finalized = output.finalizeAssistantMessage(input.lastAssistantMessage, policy, {
+    operation: input.event === 'SubagentStop' ? 'runtime.subagent-stop' : 'runtime.stop',
+    source: input.runtime || 'hook',
+    sessionId: input.sessionId,
+    turnId: input.turnId,
+    model: input.model,
+    transcriptPath: input.transcriptPath,
+    agentTranscriptPath: input.agentTranscriptPath,
+    version: require('./package.json').version
+  });
+  if (!finalized.ok) {
+    return { check: check(false, 'output-runtime', `La respuesta final no cumple el perfil de salida: ${finalized.errors.join('; ')}`), artifactPath: null };
+  }
+  if (requestKey) finalized.artifact.metadata.runtimeOutputKey = requestKey;
+  const artifactFile = output.writeArtifact(rootDir, finalized.artifact, RUNTIME_OUTPUT_FILENAME);
+  return {
+    check: check(true, 'output-runtime', 'La respuesta final fue capturada y validada como output.v2.', path.relative(rootDir, artifactFile).replaceAll('\\', '/')),
+    artifactPath: path.relative(rootDir, artifactFile).replaceAll('\\', '/')
+  };
+}
+
+function stop(rootDir, input = {}) {
   const policyAudit = enforcement.inspectPolicy(rootDir);
   if (!policyAudit.ok) return result('BLOCK', 'La política de enforcement es inválida.', [check(false, 'policy', policyAudit.errors.join(' '), policyAudit.path)]);
   const fingerprint = testRunner.diffFingerprint(rootDir);
@@ -353,6 +496,16 @@ function stop(rootDir) {
     check(true, 'policy', 'Política válida.', policyAudit.path),
     check(true, 'diff', fingerprint.files.length ? `Cambios relevantes: ${fingerprint.files.length}.` : 'No hay cambios relevantes en el repositorio.', fingerprint.hash)
   ];
+  const artifactCheck = outputArtifactCheck(rootDir, input, output.readPolicy(rootDir));
+  if (artifactCheck) {
+    checks.push(artifactCheck);
+    if (!artifactCheck.ok) return result('BLOCK', 'El cierre requiere un artefacto output.v2 válido.', checks, { diffHash: fingerprint.hash });
+  }
+  const runtime = runtimeOutputCheck(rootDir, input, output.readPolicy(rootDir));
+  if (runtime) {
+    checks.push(runtime.check);
+    if (!runtime.check.ok) return result('BLOCK', 'El cierre requiere una respuesta final que cumpla el perfil de salida.', checks, { diffHash: fingerprint.hash });
+  }
   const planning = plannedClosure(rootDir, fingerprint, policyAudit.policy);
   checks.push(...planning.checks);
   if (!planning.ok) return result('BLOCK', 'El cierre requiere cerrar la spec y el plan antes de detenerse.', checks, planning.metadata);
@@ -366,4 +519,26 @@ function stop(rootDir) {
   return result('ALLOW', 'El cierre tiene un recibo PASS fresco ligado al diff actual.', checks, { receipt: receipt.receipt, diffHash: fingerprint.hash, changedFiles: fingerprint.files });
 }
 
-module.exports = { plannedClosure, postWrite, preCommand, preWrite, readRequest, readCheckpoint, sessionStart, specScope, stop };
+function outputOnlyStop(rootDir, input = {}) {
+  let policy;
+  try {
+    policy = output.readPolicy(rootDir);
+  } catch (error) {
+    return result('BLOCK', 'La validación de output está mal configurada.', [check(false, 'output-policy', error.message)]);
+  }
+  const checks = [];
+  const artifactCheck = outputArtifactCheck(rootDir, input, policy);
+  if (artifactCheck) {
+    checks.push(artifactCheck);
+    if (!artifactCheck.ok) return result('BLOCK', 'La respuesta final no cumple el contrato de output.', checks);
+  }
+  const runtime = runtimeOutputCheck(rootDir, input, policy);
+  if (runtime) {
+    checks.push(runtime.check);
+    if (!runtime.check.ok) return result('BLOCK', 'La respuesta final no cumple el contrato de output.', checks);
+  }
+  if (!checks.length) checks.push(check(true, 'output-only', 'No hay respuesta final adjunta; no se ejecutan otros gates de runtime.'));
+  return result('ALLOW', 'Runtime relajado: sólo queda activa la validación de output.', checks, { outputOnly: true });
+}
+
+module.exports = { outputOnlyStop, plannedClosure, postWrite, preCommand, preWrite, readRequest, readCheckpoint, sessionStart, specScope, stop };

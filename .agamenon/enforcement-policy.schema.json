@@ -39,7 +39,12 @@
       }
     },
     "evidence": { "type": "object" },
-    "actions": { "type": "object" }
+    "actions": {
+      "type": "object",
+      "properties": {
+        "crossRepositoryWrites": { "enum": ["allow", "block"] }
+      }
+    }
   },
   "additionalProperties": true
 }

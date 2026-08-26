@@ -13,6 +13,9 @@ function check(rootDir, doctor, testResult = null) {
   const designGate = designCheck(rootDir, profile);
   const closure = guard.stop(rootDir);
   const packageGate = packageCheck(rootDir);
+  const policy = output.readPolicy(rootDir);
+  const artifactFile = output.artifactPath(rootDir);
+  const artifactRelative = path.relative(rootDir, artifactFile).replaceAll('\\', '/');
   const checks = [
     { check: 'doctor', ok: Boolean(doctor?.ok), detail: doctor?.ok ? 'verde' : 'requiere corrección' },
     { check: 'test', ok: testPass, detail: testResult ? testResult.envelope.status : receipt.receipt?.status || 'no ejecutado' },
@@ -22,7 +25,7 @@ function check(rootDir, doctor, testResult = null) {
     { check: 'package-check', ok: packageGate.ok, detail: packageGate.detail },
     { check: 'artefacto result.v1', ok: true, detail: 'presente' }
   ];
-  const evidence = [{ path: path.relative(rootDir, path.join(rootDir, 'AGAMENON.md')), label: 'arnés local' }];
+  const evidence = [{ path: path.relative(rootDir, path.join(rootDir, 'AGAMENON.md')), label: 'arnés local' }, { path: artifactRelative, label: 'artefacto output.v2' }];
   if (testResult?.logPath) evidence.push({ path: path.relative(rootDir, testResult.logPath), label: 'log de pruebas' });
   if (receipt.path) evidence.push({ path: receipt.path, label: 'recibo de test' });
   if (designGate.path) evidence.push({ path: designGate.path, label: 'diseño de pruebas' });
@@ -37,7 +40,7 @@ function check(rootDir, doctor, testResult = null) {
     technical_basis: [],
     next_action: finalChecks.every((item) => item.ok) ? 'Obtener autorización explícita y usar el flujo de publicación configurado.' : 'Corregir los gates fallidos.',
     evidence,
-    artifacts: [],
+    artifacts: [artifactRelative],
     metadata: {
       checks: finalChecks,
       diffHash: receipt.fingerprint?.hash || receipt.receipt?.diffHash || null,
@@ -47,27 +50,64 @@ function check(rootDir, doctor, testResult = null) {
     }
   });
   const preliminary = buildEnvelope(checks);
-  const outputValidation = output.validateEnvelope(preliminary, output.readPolicy(rootDir));
+  const outputValidation = output.validateEnvelope(preliminary, policy);
   let renderError = null;
   if (outputValidation.ok) {
     try {
-      output.renderExecutive(preliminary, output.readPolicy(rootDir), { profile: 'executive' });
+      output.renderOutput(preliminary, policy, { styleProfile: policy.styleProfile });
     } catch (error) {
       renderError = error.message;
     }
   }
   const outputOk = outputValidation.ok && !renderError;
-  checks.push({ check: 'output-lint', ok: outputOk, detail: outputOk ? 'result.v1 y render ejecutivo válidos' : [...outputValidation.errors, renderError].filter(Boolean).join('; ') });
-  const envelope = buildEnvelope(checks);
-  const finalValidation = output.validateEnvelope(envelope, output.readPolicy(rootDir));
+  checks.push({ check: 'output-lint', ok: outputOk, detail: outputOk ? 'result.v1 y renderer output.v2 válidos' : [...outputValidation.errors, renderError].filter(Boolean).join('; ') });
+  let envelope = buildEnvelope(checks);
+  let artifact = output.createArtifact(envelope, {
+    operation: 'release.check',
+    kind: 'change',
+    mode: 'standard',
+    styleProfile: policy.styleProfile,
+    diffHash: envelope.metadata.diffHash,
+    producer: { name: 'agamenon-release', version: require('./package.json').version },
+    metadata: { source: 'release-check', report: 'docs/agamenon/logs/release-latest.json' }
+  });
+  let artifactValidation = output.validateArtifact(artifact, policy);
+  checks.push({ check: 'output-artifact', ok: artifactValidation.ok, detail: artifactValidation.ok ? `${artifactRelative} válido` : artifactValidation.errors.join('; ') });
+  envelope = buildEnvelope(checks);
+  artifact = output.createArtifact(envelope, {
+    operation: 'release.check',
+    kind: 'change',
+    mode: 'standard',
+    styleProfile: policy.styleProfile,
+    diffHash: envelope.metadata.diffHash,
+    producer: { name: 'agamenon-release', version: require('./package.json').version },
+    metadata: { source: 'release-check', report: 'docs/agamenon/logs/release-latest.json' }
+  });
+  artifactValidation = output.validateArtifact(artifact, policy);
+  if (!artifactValidation.ok) {
+    checks[checks.length - 1] = { check: 'output-artifact', ok: false, detail: artifactValidation.errors.join('; ') };
+    envelope = buildEnvelope(checks);
+    artifact = output.createArtifact(envelope, {
+      operation: 'release.check',
+      kind: 'change',
+      mode: 'standard',
+      styleProfile: policy.styleProfile,
+      diffHash: envelope.metadata.diffHash,
+      producer: { name: 'agamenon-release', version: require('./package.json').version },
+      metadata: { source: 'release-check', report: 'docs/agamenon/logs/release-latest.json' }
+    });
+  }
+  const finalValidation = output.validateEnvelope(envelope, policy);
   if (!finalValidation.ok) {
-    checks[checks.length - 1] = { check: 'output-lint', ok: false, detail: finalValidation.errors.join('; ') };
+    const outputLintIndex = checks.findIndex((item) => item.check === 'output-lint');
+    if (outputLintIndex >= 0) checks[outputLintIndex] = { check: 'output-lint', ok: false, detail: finalValidation.errors.join('; ') };
     envelope.status = 'BLOCKED';
   }
   const reportPath = path.join(rootDir, 'docs', 'agamenon', 'logs', 'release-latest.json');
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, `${JSON.stringify(envelope, null, 2)}\n`, 'utf8');
-  return { envelope, reportPath, checks };
+  output.writeArtifact(rootDir, artifact);
+  return { envelope, reportPath, artifactPath: artifactFile, checks };
 }
 
 function designCheck(rootDir, profile) {

@@ -6,6 +6,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const test = require('node:test');
+const guard = require('./guard');
+const output = require('./output');
 
 const cli = path.join(__dirname, 'agamenon-cli.js');
 
@@ -64,6 +66,46 @@ test('init instala los tres triggers y es idempotente', () => {
   assert.equal(contextMap.rootAgent, 'AGENTS.md');
 });
 
+test('init instala las skills de Agamenon para Codex y Claude y conserva las ajenas', () => {
+  const cwd = workspace();
+  const customSkillPath = path.join(cwd, '.codex', 'skills', 'custom', 'SKILL.md');
+  const staleSkillPath = path.join(cwd, '.claude', 'skills', 'agamenon', 'SKILL.md');
+  fs.mkdirSync(path.dirname(customSkillPath), { recursive: true });
+  fs.mkdirSync(path.dirname(staleSkillPath), { recursive: true });
+  fs.writeFileSync(customSkillPath, '# Skill propia\n', 'utf8');
+  fs.writeFileSync(staleSkillPath, '# Contenido obsoleto\n', 'utf8');
+
+  const first = run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify');
+  assert.equal(first.status, 0, first.stderr);
+  const expected = [
+    '.codex/skills/agamenon/SKILL.md',
+    '.codex/skills/agamenon-testing/SKILL.md',
+    '.claude/skills/agamenon/SKILL.md',
+    '.claude/skills/agamenon-testing/SKILL.md'
+  ];
+  const snapshot = new Map(expected.map((relativePath) => [
+    relativePath,
+    fs.readFileSync(path.join(cwd, relativePath), 'utf8')
+  ]));
+  for (const [relativePath, content] of snapshot) {
+    assert.ok(content.length > 0, relativePath);
+  }
+  assert.match(snapshot.get('.claude/skills/agamenon/SKILL.md'), /# Agamenon/u);
+  assert.equal(fs.readFileSync(customSkillPath, 'utf8'), '# Skill propia\n');
+
+  const second = run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify');
+  assert.equal(second.status, 0, second.stderr);
+  for (const [relativePath, content] of snapshot) {
+    assert.equal(fs.readFileSync(path.join(cwd, relativePath), 'utf8'), content);
+  }
+
+  const setup = run(cwd, 'setup', 'init', '--no-graph', '--no-tools', '--no-graphify', '--json');
+  assert.equal(setup.status, 0, setup.stderr);
+  const report = JSON.parse(setup.stdout);
+  assert.equal(report.skills.ok, true);
+  assert.equal(report.skills.installed.length, 4);
+});
+
 test('setup context audita y aplica la parte mecánica sin ocultar ambigüedad', () => {
   const cwd = workspace();
   assert.equal(run(cwd, 'init', '--no-graph').status, 0);
@@ -102,6 +144,36 @@ test('route elige la menor ceremonia suficiente', () => {
   assert.match(run(cwd, 'route', '--override', 'direct', '--risk', 'high').stdout, /DIRECT/);
 });
 
+test('guard permite escrituras entre repositorios y creación segura de ramas', () => {
+  const cwd = workspace();
+  const target = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+
+  const crossRepo = guard.preWrite(cwd, {
+    event: 'pre-write',
+    tool: 'Edit',
+    route: 'MICRO',
+    featureId: '001-001-001',
+    owner: 'agent-a',
+    paths: [path.join(target, 'scripts', 'verify-paridad.mjs')]
+  });
+  assert.equal(crossRepo.decision, 'ALLOW');
+  assert.equal(crossRepo.metadata.crossRepository, true);
+
+  const branch = guard.preCommand(cwd, {
+    tool: 'bash',
+    command: `git -C "${target}" checkout -b fix/cross-repo`
+  });
+  assert.equal(branch.decision, 'ALLOW');
+  assert.equal(branch.metadata.gitBranch, true);
+
+  const destructive = guard.preCommand(cwd, {
+    tool: 'bash',
+    command: `git -C "${target}" reset --hard`
+  });
+  assert.equal(destructive.decision, 'BLOCK');
+});
+
 test('output render produce primero decisión, tabla y siguiente acción', () => {
   const cwd = workspace();
   assert.equal(run(cwd, 'init', '--no-graph').status, 0);
@@ -132,6 +204,55 @@ test('output lint rechaza un resultado sin decisión o evidencia', () => {
   const parsed = JSON.parse(result.stdout);
   assert.equal(parsed.ok, false);
   assert.match(parsed.errors.join(' '), /decision|evidence/u);
+});
+
+test('output artifact persiste output.v2 y selecciona perfiles JSON', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  const payload = JSON.stringify({
+    status: 'PASS',
+    decision: 'Usar el contrato persistente.',
+    recommendation: 'Continuar con el handoff.',
+    benefits: ['Permite validación posterior.'],
+    risks: ['Requiere conservar el artefacto.'],
+    next_action: 'Ejecutar el gate de salida.',
+    evidence: ['reports/test.json']
+  });
+  const created = run(cwd, 'output', 'artifact', '--json', payload, '--kind', 'change', '--style-profile', 'handoff', '--out', 'handoff.json');
+  assert.equal(created.status, 0, created.stderr);
+  const artifact = JSON.parse(created.stdout);
+  assert.equal(artifact.schema, output.ARTIFACT_SCHEMA);
+  assert.equal(artifact.style_profile, 'handoff');
+  assert.equal(output.validateArtifact(artifact, output.readPolicy(cwd)).ok, true);
+  const prompt = run(cwd, 'output', 'prompt', '--style-profile', 'handoff');
+  assert.equal(prompt.status, 0, prompt.stderr);
+  assert.match(prompt.stdout, /Perfil de salida: handoff/u);
+  assert.match(prompt.stdout, /next operator|siguiente operador/u);
+  const lint = run(cwd, 'output', 'lint', '--file', 'docs/agamenon/logs/handoff.json', '--json');
+  assert.equal(lint.status, 0, lint.stderr);
+  const rendered = run(cwd, 'output', 'render', '--file', 'docs/agamenon/logs/handoff.json', '--style-profile', 'handoff');
+  assert.equal(rendered.status, 0, rendered.stderr);
+  assert.match(rendered.stdout, /## Resultado/u);
+  assert.match(rendered.stdout, /## Verificación/u);
+});
+
+test('guard stop bloquea el bypass de un artefacto output.v2 inválido', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph').status, 0);
+  const artifact = output.createArtifact({
+    status: 'NOT_RUN',
+    decision: 'Pendiente de ejecución.',
+    recommendation: 'No comunicar como PASS.',
+    next_action: 'Ejecutar la verificación.',
+    evidence: []
+  }, { operation: 'test', kind: 'change', styleProfile: 'handoff', producer: { name: 'test', version: '1.0.0' } });
+  const allowed = guard.stop(cwd, { outputArtifact: artifact });
+  assert.equal(allowed.decision, 'ALLOW');
+  assert.equal(allowed.checks.find((item) => item.name === 'output-artifact').ok, true);
+  const invalid = { ...artifact, schema: 'agamenon.result.v1' };
+  const blocked = guard.stop(cwd, { outputArtifact: invalid });
+  assert.equal(blocked.decision, 'BLOCK');
+  assert.match(blocked.reason, /output\.v2/u);
 });
 
 test('test run conserva evidencia y devuelve result.v1', () => {
@@ -184,6 +305,54 @@ test('test diagnose y test design convierten brechas de confianza en una matriz 
   const after = run(cwd, 'test', 'diagnose', '--json-out');
   assert.equal(after.status, 0, after.stderr);
   assert.equal(JSON.parse(after.stdout).status, 'PASS');
+});
+
+test('test design --file fusiona sin perder la matriz canónica existente', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  const canonicalPath = path.join(cwd, 'docs', 'agamenon', 'test-design.json');
+  const incomingPath = path.join(cwd, 'incoming-design.json');
+  fs.mkdirSync(path.dirname(canonicalPath), { recursive: true });
+  fs.writeFileSync(canonicalPath, JSON.stringify({
+    schema: 'agamenon.test-design.v1',
+    version: 1,
+    title: 'Mesa y compras',
+    objective: 'Proteger los flujos de mesa y compras.',
+    route: 'FULL',
+    businessOutcomes: [
+      { id: 'BO-MESA', actor: 'mesero', outcome: 'Puede cerrar una mesa.', acceptance: 'La mesa queda libre y el cobro trazable.' },
+      { id: 'BO-COMPRAS', actor: 'comprador', outcome: 'Puede recibir una compra.', acceptance: 'La recepción conserva inventario y cuenta por pagar.' }
+    ],
+    cases: [
+      { id: 'TC-MESA-01', level: 'unit', objective: 'Validar el cierre de mesa.', expected: 'La mesa vuelve a estar disponible.', automation: 'tests/mesa.test.js' },
+      { id: 'TC-COMPRAS-01', level: 'integration', objective: 'Validar la recepción.', expected: 'La recepción conserva la trazabilidad.', automation: 'tests/compras.test.js' },
+      { id: 'TC-MESA-02', level: 'business', businessOutcome: 'BO-MESA', objective: 'Cobrar una mesa.', expected: 'El cliente recibe su comprobante.', automation: 'tests/mesa.test.js' },
+      { id: 'TC-COMPRAS-02', level: 'business', businessOutcome: 'BO-COMPRAS', objective: 'Conciliar una compra.', expected: 'El pago queda vinculado a la recepción.', automation: 'tests/compras.test.js' }
+    ]
+  }, null, 2), 'utf8');
+  fs.writeFileSync(incomingPath, JSON.stringify({
+    schema: 'agamenon.test-design.v1',
+    version: 1,
+    title: 'Mesa, compras y reservas',
+    objective: 'Proteger los flujos operativos completos.',
+    route: 'FULL',
+    businessOutcomes: [
+      { id: 'BO-RESERVAS', actor: 'anfitrión', outcome: 'Puede coordinar una reserva.', acceptance: 'La reserva llega a mesa sin perder el abono.' }
+    ],
+    cases: [
+      { id: 'TC-RESERVAS-01', level: 'business', businessOutcome: 'BO-RESERVAS', objective: 'Confirmar una reserva.', expected: 'El pre-pedido y el abono quedan trazables.', automation: 'tests/reservas.test.js' }
+    ]
+  }, null, 2), 'utf8');
+
+  const result = run(cwd, 'test', 'design', '--file', incomingPath, '--json-out');
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = JSON.parse(result.stdout);
+  assert.equal(envelope.status, 'PASS');
+  assert.equal(envelope.metadata.mergedExisting, true);
+  const saved = JSON.parse(fs.readFileSync(canonicalPath, 'utf8'));
+  assert.deepEqual(saved.businessOutcomes.map((item) => item.id), ['BO-MESA', 'BO-COMPRAS', 'BO-RESERVAS']);
+  assert.deepEqual(saved.cases.map((item) => item.id), ['TC-MESA-01', 'TC-COMPRAS-01', 'TC-MESA-02', 'TC-COMPRAS-02', 'TC-RESERVAS-01']);
+  assert.equal(saved.businessOutcomes.find((item) => item.id === 'BO-MESA').outcome, 'Puede cerrar una mesa.');
 });
 
 test('guard stop y release check bloquean un recibo obsoleto', () => {

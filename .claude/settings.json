@@ -1,0 +1,6 @@
+{
+  "hooks": {
+    "Stop": [{ "hooks": [{ "type": "command", "command": "node agamenon-hook.js" }] }],
+    "SubagentStop": [{ "hooks": [{ "type": "command", "command": "node agamenon-hook.js" }] }]
+  }
+}

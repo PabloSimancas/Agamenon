@@ -1,15 +1,6 @@
 {
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "C:/Users/ASUS/AppData/Local/Programs/Python/Python313/Scripts/graphify.EXE hook-check"
-          }
-        ]
-      }
-    ]
+    "Stop": [{ "hooks": [{ "type": "command", "command": "node agamenon-hook.js" }] }],
+    "SubagentStop": [{ "hooks": [{ "type": "command", "command": "node agamenon-hook.js" }] }]
   }
 }

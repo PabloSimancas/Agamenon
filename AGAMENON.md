@@ -19,12 +19,14 @@ La fuente canónica del diseño de enforcement es [docs/agamenon/enforcement.md]
 
 ## Contrato de salida
 
-Toda operación produce agamenon.result.v1 y pasa por output lint antes de comunicarse. La salida empieza por decisión y recomendación; después muestra beneficios y riesgos; la justificación técnica aparece únicamente cuando cambia la decisión.
+Toda operación produce agamenon.result.v1 y, cuando necesita persistencia o handoff, lo envuelve en agamenon.output.v2 antes de comunicarse. La salida empieza por decisión y recomendación; después muestra beneficios y riesgos; la justificación técnica aparece únicamente cuando cambia la decisión. Los perfiles de estilo se declaran en `.agamenon/output-policy.json` y se seleccionan con `--style-profile` o `@style`.
 
 Comandos frecuentes desde un repositorio con la dependencia instalada:
 
 npx --no-install agamenon setup doctor --json
 npx --no-install agamenon setup context audit --json
 npx --no-install agamenon output policy
+npx --no-install agamenon output prompt --style-profile handoff
 npx --no-install agamenon output render --file report.json
+npx --no-install agamenon output artifact --file report.json --kind change --style-profile handoff --out output-latest.json
 <!-- AGAMENON:INDEX:END -->

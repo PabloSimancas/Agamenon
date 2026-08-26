@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agamenon Testing"
+  short_description: "Diseña pruebas técnicas, de negocio y de usuario final"
+  default_prompt: "Usa esta skill para diagnosticar, diseñar, ejecutar y evaluar pruebas de un flujo completo."

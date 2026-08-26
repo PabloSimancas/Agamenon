@@ -1,0 +1,78 @@
+{
+  "schema": "agamenon.context-map.v1",
+  "version": 1,
+  "rootAgent": "AGENTS.md",
+  "agentFiles": [
+    {
+      "file": "AGENTS.md",
+      "role": "kernel-and-map",
+      "precedence": "project-root"
+    },
+    {
+      "file": "CLAUDE.md",
+      "role": "compatibility-entrypoint",
+      "precedence": "consumer-specific"
+    },
+    {
+      "file": "GEMINI.md",
+      "role": "compatibility-entrypoint",
+      "precedence": "consumer-specific"
+    }
+  ],
+  "policy": ".agamenon/context-policy.json",
+  "loading": {
+    "always": [
+      "AGENTS.md"
+    ],
+    "justInTime": [
+      "activeWork",
+      "verification"
+    ],
+    "excludedByDefault": [
+      "docs/agamenon/archive",
+      "docs/archive",
+      "node_modules",
+      "dist",
+      "build"
+    ]
+  },
+  "sources": [
+    {
+      "category": "activeWork",
+      "paths": [
+        "docs/agamenon"
+      ]
+    },
+    {
+      "category": "verification",
+      "paths": [
+        "package.json",
+        ".github/workflows"
+      ]
+    }
+  ],
+  "placement": {
+    "keepInRoot": [
+      "mission and non-negotiable purpose",
+      "instruction precedence and authority",
+      "route, safety and external-side-effect guardrails",
+      "evidence and verification gates",
+      "short project map and overlays"
+    ],
+    "moveToCanonical": {
+      "domain": "docs/domain, docs/business or docs/product",
+      "architecture": "docs/architecture or ARCHITECTURE.md",
+      "operations": "docs/runbooks, docs/operations or RUNBOOK.md",
+      "verification": "package.json, pyproject.toml, Makefile, scripts or CI workflows",
+      "security": "docs/security, docs/policies or SECURITY.md",
+      "history": "docs/incidents, docs/agamenon/archive or the project history system"
+    },
+    "ambiguity": "Preserve the source and report the conflict; never delete or relocate an unclear rule automatically."
+  },
+  "policySummary": {
+    "targetLines": 100,
+    "targetWords": 1200,
+    "warningLines": 140,
+    "warningWords": 1800
+  }
+}

@@ -51,9 +51,10 @@ function diffFingerprint(rootDir) {
   if (status.status === 0 && diff.status === 0) {
     const statusLines = String(status.stdout || '').split(/\r?\n/u).filter(Boolean);
     const entries = statusLines.map((line) => ({ raw: line, file: line.slice(3).trim().replace(/^"|"$/gu, '') })).filter((entry) => entry.file && !ignoredPath(entry.file));
+    const relevantStatus = entries.map((entry) => entry.raw);
     const changedFiles = entries.map((entry) => entry.file);
     const untrackedFiles = entries.filter((entry) => entry.raw.startsWith('?? ')).map((entry) => entry.file);
-    const parts = ['git', status.stdout || '', diff.stdout || ''];
+    const parts = ['git', relevantStatus.join('\n'), diff.stdout || ''];
     for (const file of untrackedFiles) {
       const absolute = path.join(rootDir, file);
       if (fs.existsSync(absolute) && fs.statSync(absolute).isFile()) parts.push(file, fs.readFileSync(absolute));
@@ -206,15 +207,64 @@ function readTestDesign(rootDir) {
   }
 }
 
+function mergeArrayValues(existing, incoming) {
+  const result = Array.isArray(existing) ? existing.map((item) => item) : [];
+  const positions = new Map();
+  for (let index = 0; index < result.length; index += 1) {
+    const item = result[index];
+    const key = item && typeof item === 'object' && item.id !== undefined
+      ? `id:${String(item.id)}`
+      : `value:${JSON.stringify(item)}`;
+    if (!positions.has(key)) positions.set(key, index);
+  }
+  for (const item of Array.isArray(incoming) ? incoming : []) {
+    const key = item && typeof item === 'object' && item.id !== undefined
+      ? `id:${String(item.id)}`
+      : `value:${JSON.stringify(item)}`;
+    const position = positions.get(key);
+    if (position === undefined) {
+      positions.set(key, result.length);
+      result.push(item);
+    } else if (item && typeof item === 'object' && !Array.isArray(item) && result[position] && typeof result[position] === 'object' && !Array.isArray(result[position])) {
+      result[position] = { ...result[position], ...item };
+    }
+  }
+  return result;
+}
+
+function mergeTestDesign(existing, incoming) {
+  if (!existing) return { ...incoming, schema: DESIGN_SCHEMA, version: 1 };
+  const design = { ...existing, ...incoming, schema: DESIGN_SCHEMA, version: 1 };
+  for (const key of new Set([...Object.keys(existing), ...Object.keys(incoming)])) {
+    if (Array.isArray(existing[key]) || Array.isArray(incoming[key])) {
+      design[key] = mergeArrayValues(existing[key], incoming[key]);
+    }
+  }
+  return design;
+}
+
 function writeTestDesign(rootDir, input) {
   const { policy } = readTestPolicy(rootDir);
-  const design = { ...input, schema: DESIGN_SCHEMA, version: 1 };
+  const target = designPath(rootDir, policy);
+  let existing = null;
+  if (fs.existsSync(target)) {
+    try {
+      existing = JSON.parse(fs.readFileSync(target, 'utf8'));
+    } catch (error) {
+      throw new Error(`No se actualizó el diseño canónico porque su JSON es inválido: ${error.message}.`);
+    }
+  }
+  const design = mergeTestDesign(existing, input);
   const validation = validateDesign(design, policy);
   if (!validation.ok) throw new Error(validation.errors.join(' '));
-  const target = designPath(rootDir, policy);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, `${JSON.stringify(design, null, 2)}\n`, 'utf8');
-  return { path: path.relative(rootDir, target).replaceAll('\\', '/'), design, validation };
+  return {
+    path: path.relative(rootDir, target).replaceAll('\\', '/'),
+    design,
+    validation,
+    merged: Boolean(existing)
+  };
 }
 
 function diagnose(rootDir) {
@@ -288,7 +338,7 @@ function designEnvelope(result) {
     next_action: 'Ejecutar `test plan` y `test run` después de implementar los casos.',
     evidence: [{ path: result.path, label: 'diseño de pruebas' }],
     artifacts: [result.path],
-    metadata: { design: result.design, caseCounts: result.validation.caseCounts }
+    metadata: { design: result.design, caseCounts: result.validation.caseCounts, mergedExisting: result.merged === true }
   };
 }
 
@@ -470,4 +520,4 @@ function runTest(rootDir, commandLine = null, profile = null) {
   return { envelope, receipt, receiptPath: receiptFilePath, reportPath, logPath, plan, exitCode: passed ? 0 : failure.status || 1 };
 }
 
-module.exports = { DESIGN_PATH, DESIGN_SCHEMA, designEnvelope, diagnose, diagnoseEnvelope, diffFingerprint, executionLimits, readFreshReceipt, readTestDesign, receiptPath, runCommand, runTest, selectTestPlan, testPlanEnvelope, validateDesign, writeTestDesign };
+module.exports = { DESIGN_PATH, DESIGN_SCHEMA, designEnvelope, diagnose, diagnoseEnvelope, diffFingerprint, executionLimits, mergeTestDesign, readFreshReceipt, readTestDesign, receiptPath, runCommand, runTest, selectTestPlan, testPlanEnvelope, validateDesign, writeTestDesign };

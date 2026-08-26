@@ -20,11 +20,13 @@ const requiredFiles = [
   'plan-template.md',
   '01-fase-0-investigacion-y-aprendizaje.md',
   '02-fase-1-roadmap-maestro-vivo.md',
+  '03-fase-2-micro-spec-atomica.md',
   'docs/agamenon/distribution.md',
   'docs/agamenon/context-philosophy.md',
   'docs/agamenon/enforcement.md',
   'docs/agamenon/feedback-future.md',
-  'skill/agamenon/SKILL.md'
+  'skill/agamenon/SKILL.md',
+  'skill/agamenon-testing/SKILL.md'
 ];
 
 const errors = [];

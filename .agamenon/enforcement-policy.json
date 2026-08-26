@@ -53,6 +53,7 @@
   },
   "actions": {
     "externalEffects": "explicit-approval",
+    "crossRepositoryWrites": "allow",
     "protectedPaths": [".agamenon/**", ".github/workflows/**", "AGENTS.md", "CLAUDE.md", "GEMINI.md"],
     "disallowedWithoutApproval": ["commit", "push", "publish", "deploy"]
   }

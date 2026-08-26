@@ -67,7 +67,7 @@ For Agamenon-planned work, completion is a local state transition: after PASS, a
 
 Master Roadmap is the global index, not the concrete plan. Use \`plan apply --id <feature> --owner <agent> --json\` to load the Investigación→Plan→Spec execution packet, and \`plan validate\` to detect lineage drift.
 
-Output contract: every operation must produce \`agamenon.result.v1\` and pass \`output lint\` before communication. Start with decision and recommendation, then a small benefits/risks table, then technical justification only when decision-relevant, then one next action. Executive output is the default, short, non-technical, and free of raw code, logs, traces, dense charts, and ceremonial prose. \`@output compact|standard|deep\` changes detail only; every mode starts with the executive block.
+Output contract: every operation must produce \`agamenon.result.v1\`; persisted handoffs use \`agamenon.output.v2\` and pass \`output lint\` before communication. Stop/SubagentStop capture \`last_assistant_message\` in Claude and Codex and block responses that fail the selected profile. Start with decision and recommendation, then a small benefits/risks table, then technical justification only when decision-relevant, then one next action. Executive output is the default, short, non-technical, and free of raw code, logs, traces, dense charts, and ceremonial prose. \`@output compact|standard|deep\` changes detail only; \`@style executive|handoff|research|diagnostic\` selects the JSON-driven presentation profile.
 
 For software work, respect architecture boundaries, preserve unrelated worktree changes, and use the narrowest test capable of falsifying the change.
 Feedback records reproducible friction as evidence; it never changes rules automatically.
@@ -1632,8 +1632,13 @@ function commandOutput() {
       const target = path.resolve(rootDir, file);
       const content = fs.readFileSync(target, 'utf8');
       let result;
-      if (/\.json$/iu.test(target)) result = output.validateEnvelope(JSON.parse(content), output.readPolicy(rootDir));
-      else result = output.lintMarkdown(content, output.readPolicy(rootDir));
+      if (/\.json$/iu.test(target)) {
+        const parsed = JSON.parse(content);
+        const policy = output.readPolicy(rootDir);
+        result = parsed.schema === output.ARTIFACT_SCHEMA
+          ? output.validateArtifact(parsed, policy)
+          : output.validateEnvelope(parsed, policy);
+      } else result = output.lintMarkdown(content, output.readPolicy(rootDir));
       console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `${result.ok ? 'PASS' : 'FAIL'} output lint${result.errors.length ? `: ${result.errors.join('; ')}` : ''}`);
       if (!result.ok) process.exitCode = 1;
       return;
@@ -1642,10 +1647,38 @@ function commandOutput() {
       const payload = inputForOutput();
       const policy = output.readPolicy(rootDir);
       const profile = option('--profile', policy.profile);
-      console.log(output.renderExecutive(payload, policy, { profile, details: hasFlag('--details') }));
+      const styleProfile = option('--style-profile', policy.styleProfile);
+      console.log(output.renderOutput(payload, policy, { profile, styleProfile, details: hasFlag('--details') }));
       return;
     }
-    throw new Error('Usa `output policy`, `output lint --file <reporte>` o `output render --file <reporte>`.');
+    if (action === 'prompt') {
+      const policy = output.readPolicy(rootDir);
+      const styleProfile = option('--style-profile', policy.styleProfile);
+      const prompt = output.styleInstruction(policy, styleProfile);
+      console.log(hasFlag('--json') ? JSON.stringify({ styleProfile, prompt }, null, 2) : prompt);
+      return;
+    }
+    if (action === 'artifact') {
+      const payload = inputForOutput();
+      const policy = output.readPolicy(rootDir);
+      const artifact = output.createArtifact(payload, {
+        operation: option('--operation', 'manual'),
+        kind: option('--kind', 'answer'),
+        mode: option('--mode', 'compact'),
+        styleProfile: option('--style-profile', policy.styleProfile),
+        diffHash: option('--diff-hash'),
+        requestId: option('--request-id'),
+        producer: { name: 'agamenon-cli', version: VERSION }
+      });
+      const validation = output.validateArtifact(artifact, policy);
+      if (!validation.ok) throw new Error(validation.errors.join('; '));
+      const filename = option('--out');
+      const artifactFile = filename ? output.writeArtifact(rootDir, artifact, filename) : null;
+      const result = { ...artifact, ...(artifactFile ? { artifactFile: path.relative(rootDir, artifactFile).replaceAll('\\', '/') } : {}) };
+      console.log(hasFlag('--json') || artifactFile ? JSON.stringify(result, null, 2) : output.renderOutput(artifact, policy, { styleProfile: artifact.style_profile }));
+      return;
+    }
+    throw new Error('Usa `output policy`, `output prompt`, `output lint --file <reporte>`, `output render --file <reporte>` o `output artifact --file <reporte>`.');
   } catch (error) {
     console.error(`[Agamenon] Output rechazado: ${error.message}`);
     process.exitCode = 1;
@@ -1887,8 +1920,10 @@ function printHelp() {
   setup migrate     Migra agentes o documentos legacy; requiere --apply para escribir.
   setup doctor      Comprueba el arnés de instalación.
   output policy     Muestra la política determinista de comunicación.
-  output lint       Valida un JSON result.v1 o Markdown renderizado: --file <reporte>.
-  output render     Renderiza salida ejecutiva: --file|--json|--stdin [--details].
+  output lint       Valida un JSON result.v1/output.v2 o Markdown renderizado: --file <reporte>.
+  output render     Renderiza salida según perfil: --file|--json|--stdin [--style-profile <id>].
+  output prompt     Materializa la instrucción del perfil para un adaptador: [--style-profile <id>].
+  output artifact   Envuelve un result.v1 en output.v2: --file|--json|--stdin [--out <nombre>].
   spec doctor       Valida el linaje Investigación→Plan→Spec.
   spec next         Alias de selección de la siguiente spec.
   spec claim release Libera un claim sin ocupar el módulo release.

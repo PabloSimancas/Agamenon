@@ -14,7 +14,11 @@ npx --no-install agamenon setup init --strict
 
 La instalación global (`npm install --global agamenon`) queda disponible como comodidad, pero no sustituye la dependencia local en CI. La guía completa de publicación está en [docs/agamenon/distribution.md](docs/agamenon/distribution.md).
 
+`npm install` sólo instala la CLI en `node_modules`. Las skills se instalan en el proyecto consumidor al ejecutar `init`: `skill/agamenon` y `skill/agamenon-testing` se copian a `.codex/skills/` y `.claude/skills/`. Repetir `init` las actualiza y conserva las skills ajenas del proyecto.
+
 El diseño de enforcement por capas —política, CLI, hooks, CI y configuración administrada— está documentado en [docs/agamenon/enforcement.md](docs/agamenon/enforcement.md).
+
+Las escrituras dirigidas a otro repositorio están permitidas por defecto y quedan marcadas como `crossRepository`. Para bloquearlas deliberadamente, configura `actions.crossRepositoryWrites` como `block` en `.agamenon/enforcement-policy.json`.
 
 ## El cambio central
 
@@ -29,7 +33,7 @@ v4.6 instala el mismo kernel breve y un perfil determinista de proyecto en `AGEN
 
 ## Módulos públicos
 
-Los módulos se pueden ejecutar por separado o encadenar. Todos producen un sobre `agamenon.result.v1`; antes de comunicarlo, `output lint` aplica límites deterministas y `output render` genera la vista ejecutiva.
+Los módulos se pueden ejecutar por separado o encadenar. Todos producen un sobre `agamenon.result.v1`; cuando el resultado debe persistir o pasar a otro operador, `output artifact` lo envuelve en `agamenon.output.v2`. Antes de comunicarlo, `output lint` aplica límites deterministas y `output render --style-profile <id>` genera la vista elegida.
 
 | Módulo | Función | Gate principal |
 |---|---|---|
@@ -38,7 +42,7 @@ Los módulos se pueden ejecutar por separado o encadenar. Todos producen un sobr
 | `test` | Diagnostica, diseña y ejecuta pruebas técnicas y de negocio | diseño válido + exit code + recibo fresco |
 | `release` | Comprueba gates locales | no publica sin autorización |
 | `improve` | Escanea señales y registra feedback reproducible | feedback.v1 |
-| `output` | Valida y renderiza la comunicación | result.v1 |
+| `output` | Valida, envuelve y renderiza la comunicación | result.v1/output.v2 |
 
 ## Jerarquía canónica de artefactos
 
@@ -116,11 +120,11 @@ node agamenon-cli.js test design --file docs/agamenon/test-design.json --json-ou
 node agamenon-cli.js init --full
 ```
 
-Después de `init`, inicia una sesión nueva del agente: Codex y Gemini construyen su contexto de instrucciones al arrancar o recargar la sesión.
+Después de `init`, inicia una sesión nueva del agente: Codex, Claude y Gemini construyen su contexto de instrucciones al arrancar o recargar la sesión.
 
 `init` reemplaza un bloque administrado entre marcadores y conserva el resto de cada archivo. Repetirlo con el mismo estado produce los mismos bytes. También migra el bloque XML legado sin duplicarlo.
 
-`init` crea o actualiza `.agamenon/output-policy.json`, `.agamenon/context-policy.json`, `.agamenon/context-map.json`, `AGAMENON.md` y el perfil determinista de proyecto en los archivos de agente. `setup init --strict` instala silenciosamente RTK/Graphify sólo cuando faltan, registra la integración de Graphify en el proyecto y falla cerrado si no puede verificar una de las ocho gates. `--no-tools` y `--no-graphify` permiten diagnosticar sin instalar, pero no convierten el setup en PASS cuando falta una integración requerida.
+`init` crea o actualiza `.agamenon/output-policy.json`, `.agamenon/context-policy.json`, `.agamenon/context-map.json`, `AGAMENON.md`, las skills de Agamenon y el perfil determinista de proyecto en los archivos de agente. `setup init --strict` instala silenciosamente RTK/Graphify sólo cuando faltan, registra la integración de Graphify en el proyecto y falla cerrado si no puede verificar sus gates. `--no-tools` y `--no-graphify` permiten diagnosticar sin instalar, pero no convierten el setup en PASS cuando falta una integración requerida.
 
 El contexto sigue una regla de kernel y mapa: `AGENTS.md` contiene las instrucciones que cambian decisiones del agente y un mapa breve; `CLAUDE.md` y `GEMINI.md` son entradas de compatibilidad. Las reglas de negocio, arquitectura, operaciones, verificación, seguridad detallada e historial deben vivir en una fuente canónica y cargarse bajo demanda. Los objetivos de aproximadamente 100 líneas/1.200 palabras y las advertencias de 140/1.800 son heurísticos: el auditor marca exceso, pero no borra contenido crítico.
 
@@ -138,9 +142,16 @@ La salida comienza por estado, decisión y recomendación; continúa con una tab
 
 ```bash
 node agamenon-cli.js output policy
+node agamenon-cli.js output prompt --style-profile handoff
 node agamenon-cli.js output lint --file docs/agamenon/logs/test-latest.json
 node agamenon-cli.js output render --file docs/agamenon/logs/test-latest.json
+node agamenon-cli.js output artifact --file docs/agamenon/logs/test-latest.json --kind change --style-profile handoff --out output-latest.json
 ```
+
+Claude y Codex ejecutan el mismo `agamenon-hook` en `Stop` y `SubagentStop`. El hook
+captura `last_assistant_message`, lo valida con el perfil configurado y persiste
+`docs/agamenon/logs/output-runtime-latest.json`; si falla, devuelve `decision: block`
+para que el agente corrija la respuesta antes de detenerse.
 
 ## Uso operativo
 

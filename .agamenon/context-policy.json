@@ -1,0 +1,57 @@
+{
+  "schema": "agamenon.context-policy.v1",
+  "version": 1,
+  "philosophy": {
+    "rootFile": "kernel-and-map",
+    "loading": "progressive-disclosure",
+    "ruleOwnership": "one-rule-one-canonical-owner",
+    "enforcement": "prefer-code-schema-test-lint-policy-over-prose"
+  },
+  "rootAgent": {
+    "targetLines": 100,
+    "targetWords": 1200,
+    "warningLines": 140,
+    "warningWords": 1800,
+    "hardFailure": false,
+    "note": "Heuristics, not universal limits; preserve decision-critical constraints."
+  },
+  "requiredSections": [
+    "mission-and-sources",
+    "precedence-and-authority",
+    "route-and-safety",
+    "evidence-and-verification",
+    "project-overlays"
+  ],
+  "prohibitedAsRootDefault": [
+    "full manuals",
+    "historical transcripts or session logs",
+    "duplicated canonical rules",
+    "unverified claims",
+    "rules without trigger, action, verification, owner and escalation path"
+  ],
+  "ruleFields": [
+    "trigger",
+    "requiredAction",
+    "verification",
+    "ownerOrSource",
+    "exceptionOrEscalation"
+  ],
+  "placement": {
+    "keepInRoot": [
+      "mission and non-negotiable purpose",
+      "instruction precedence and authority",
+      "route, safety and external-side-effect guardrails",
+      "evidence and verification gates",
+      "short project map and overlays"
+    ],
+    "moveToCanonical": {
+      "domain": "docs/domain, docs/business or docs/product",
+      "architecture": "docs/architecture or ARCHITECTURE.md",
+      "operations": "docs/runbooks, docs/operations or RUNBOOK.md",
+      "verification": "package.json, pyproject.toml, Makefile, scripts or CI workflows",
+      "security": "docs/security, docs/policies or SECURITY.md",
+      "history": "docs/incidents, docs/agamenon/archive or the project history system"
+    },
+    "ambiguity": "Preserve the source and report the conflict; never delete or relocate an unclear rule automatically."
+  }
+}

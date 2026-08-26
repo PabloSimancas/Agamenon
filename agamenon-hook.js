@@ -4,6 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const guard = require('./guard');
 
@@ -16,6 +17,13 @@ function repoRoot() {
 function values(value) {
   if (Array.isArray(value)) return value.flatMap(values);
   return value === undefined || value === null || value === '' ? [] : [String(value)];
+}
+
+function runtimeOutputKey(runtime, sessionId, turnId, message) {
+  if (!turnId || typeof message !== 'string') return null;
+  return crypto.createHash('sha256')
+    .update([runtime || 'hook', sessionId || '', turnId, message].map(String).join('\0'))
+    .digest('hex');
 }
 
 function patchPaths(command) {
@@ -54,6 +62,13 @@ function normalizePayload(payload) {
   const route = input.route || payload.route || process.env.AGAMENON_ROUTE || null;
   const owner = input.owner || payload.owner || process.env.AGAMENON_OWNER || null;
   const featureId = input.featureId || input.feature_id || payload.featureId || process.env.AGAMENON_FEATURE || null;
+  const outputArtifact = input.outputArtifact || input.output_artifact || payload.outputArtifact || payload.output_artifact || null;
+  const lastAssistantMessage = typeof payload.last_assistant_message === 'string'
+    ? payload.last_assistant_message
+    : typeof payload.lastAssistantMessage === 'string' ? payload.lastAssistantMessage : undefined;
+  const runtime = payload.runtime || (payload.agent_type ? 'claude' : 'codex');
+  const sessionId = payload.session_id || payload.sessionId || null;
+  const turnId = payload.turn_id || payload.turnId || null;
   const derived = deriveRoute({ route: route ? String(route).toUpperCase() : null, paths: uniquePaths });
   return {
     event: payload.hook_event_name === 'PreToolUse' ? 'pre-write' : String(payload.hook_event_name || ''),
@@ -65,7 +80,16 @@ function normalizePayload(payload) {
     featureId,
     explicitApproval: input.explicitApproval === true || payload.explicitApproval === true
       || process.env.AGAMENON_EXPLICIT_APPROVAL === '1',
-    routeSource: derived.source
+    routeSource: derived.source,
+    outputArtifact,
+    lastAssistantMessage,
+    transcriptPath: payload.transcript_path || payload.transcriptPath || null,
+    agentTranscriptPath: payload.agent_transcript_path || payload.agentTranscriptPath || null,
+    sessionId,
+    turnId,
+    model: payload.model || null,
+    runtime,
+    runtimeOutputKey: runtimeOutputKey(runtime, sessionId, turnId, lastAssistantMessage)
   };
 }
 
@@ -93,31 +117,11 @@ function main() {
     return;
   }
   const rootDir = repoRoot();
-  if (payload.hook_event_name === 'SessionStart') {
-    const result = guard.sessionStart(rootDir);
-    if (result.decision === 'BLOCK') blockLifecycle(result);
-    return;
-  }
-  if (payload.hook_event_name === 'PreToolUse') {
-    const request = normalizePayload(payload);
-    const commandTool = /^(?:bash|shell|command|terminal|powershell|cmd)$/iu.test(String(request.tool));
-    const result = commandTool || request.command ? guard.preCommand(rootDir, request) : guard.preWrite(rootDir, request);
-    if (result.decision === 'BLOCK') deny(result, 'PreToolUse');
-    return;
-  }
-  if (payload.hook_event_name === 'PermissionRequest') {
-    const result = guard.preCommand(rootDir, normalizePayload(payload));
-    if (result.decision === 'BLOCK') deny(result, 'PermissionRequest');
-    return;
-  }
-  if (payload.hook_event_name === 'PostToolUse') {
-    const result = guard.postWrite(rootDir, normalizePayload(payload));
-    if (result.decision === 'BLOCK') blockLifecycle(result);
-    return;
-  }
   if (payload.hook_event_name === 'Stop' || payload.hook_event_name === 'SubagentStop') {
+    // Runtime enforcement is intentionally output-only for now. All command,
+    // write, permission, session and post-tool gates are disabled here.
     if (payload.stop_hook_active === true) return;
-    const result = guard.stop(rootDir);
+    const result = guard.outputOnlyStop(rootDir, normalizePayload(payload));
     if (result.decision === 'BLOCK') blockLifecycle(result);
   }
 }

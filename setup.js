@@ -14,6 +14,11 @@ const RTK_START = '<!-- AGAMENON:RTK:START -->';
 const RTK_END = '<!-- AGAMENON:RTK:END -->';
 const PROFILE_START = '<!-- AGAMENON:PROFILE:START -->';
 const PROFILE_END = '<!-- AGAMENON:PROFILE:END -->';
+const AGAMENON_SKILLS = ['agamenon', 'agamenon-testing'];
+const SKILL_TARGETS = {
+  codex: path.join('.codex', 'skills'),
+  claude: path.join('.claude', 'skills')
+};
 
 const TOOL_INSTALLERS = {
   rtk: [
@@ -87,6 +92,56 @@ function installTool(name, rootDir, { allowInstall = true } = {}) {
     installHint: name === 'rtk'
       ? 'Instala Rust/Cargo o el binario oficial de RTK y vuelve a ejecutar setup init.'
       : 'Instala uv, pipx o Python con pip y vuelve a ejecutar setup init.'
+  };
+}
+
+function installSkills(rootDir) {
+  const sourceRoot = path.join(__dirname, 'skill');
+  const installed = [];
+  const errors = [];
+
+  for (const [runtime, relativeTargetRoot] of Object.entries(SKILL_TARGETS)) {
+    for (const skillName of AGAMENON_SKILLS) {
+      const source = path.join(sourceRoot, skillName);
+      const target = path.join(rootDir, relativeTargetRoot, skillName);
+      try {
+        if (!fs.existsSync(source)) throw new Error(`Falta la skill empaquetada: ${skillName}.`);
+        fs.cpSync(source, target, { recursive: true, force: true });
+        installed.push({ runtime, skill: skillName, path: path.relative(rootDir, target).replaceAll('\\', '/') });
+      } catch (error) {
+        errors.push(`${runtime}/${skillName}: ${error.message}`);
+      }
+    }
+  }
+
+  return {
+    schema: 'agamenon.skills-install.v1',
+    ok: errors.length === 0,
+    runtimes: Object.keys(SKILL_TARGETS),
+    skills: AGAMENON_SKILLS,
+    installed,
+    errors
+  };
+}
+
+function inspectSkills(rootDir) {
+  const files = [];
+  const missing = [];
+  for (const [runtime, relativeTargetRoot] of Object.entries(SKILL_TARGETS)) {
+    for (const skillName of AGAMENON_SKILLS) {
+      const relativePath = path.join(relativeTargetRoot, skillName, 'SKILL.md');
+      const absolutePath = path.join(rootDir, relativePath);
+      if (fs.existsSync(absolutePath)) files.push({ runtime, skill: skillName, path: relativePath.replaceAll('\\', '/') });
+      else missing.push({ runtime, skill: skillName, path: relativePath.replaceAll('\\', '/') });
+    }
+  }
+  return {
+    schema: 'agamenon.skills-audit.v1',
+    ok: missing.length === 0,
+    runtimes: Object.keys(SKILL_TARGETS),
+    skills: AGAMENON_SKILLS,
+    files,
+    missing
   };
 }
 
@@ -197,14 +252,16 @@ La fuente canónica del diseño de enforcement es [docs/agamenon/enforcement.md]
 
 ## Contrato de salida
 
-Toda operación produce agamenon.result.v1 y pasa por output lint antes de comunicarse. La salida empieza por decisión y recomendación; después muestra beneficios y riesgos; la justificación técnica aparece únicamente cuando cambia la decisión.
+Toda operación produce agamenon.result.v1 y, cuando necesita persistencia o handoff, lo envuelve en agamenon.output.v2 antes de comunicarse. La salida empieza por decisión y recomendación; después muestra beneficios y riesgos; la justificación técnica aparece únicamente cuando cambia la decisión. Los perfiles de estilo se declaran en \`.agamenon/output-policy.json\` y se seleccionan con \`--style-profile\` o \`@style\`.
 
 Comandos frecuentes desde un repositorio con la dependencia instalada:
 
 npx --no-install agamenon setup doctor --json
 npx --no-install agamenon setup context audit --json
 npx --no-install agamenon output policy
+npx --no-install agamenon output prompt --style-profile handoff
 npx --no-install agamenon output render --file report.json
+npx --no-install agamenon output artifact --file report.json --kind change --style-profile handoff --out output-latest.json
 ${INDEX_END}`;
   const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
   const start = current.indexOf(INDEX_START);
@@ -258,6 +315,8 @@ function setupProject(rootDir, { buildGraph = true, strict = false, installTools
     };
   }
 
+  const skills = installSkills(rootDir);
+
   let graph = { ok: false, state: 'not-run', error: null };
   const graphPath = path.join(rootDir, 'graphify-out', 'graph.json');
   if (!buildGraph) {
@@ -283,10 +342,11 @@ function setupProject(rootDir, { buildGraph = true, strict = false, installTools
     { check: 'RTK.md', ok: fs.existsSync(rtkGuide), detail: rtkGuide },
     { check: 'RTK', ok: rtk.ok, detail: rtk.version || rtk.error || 'no disponible' },
     { check: 'Graphify', ok: graphify.ok, detail: graphify.version || graphify.error || 'no disponible' },
+    { check: 'Skills Agamenon', ok: skills.ok, detail: skills.ok ? `${skills.installed.length} instalaciones de skill` : skills.errors.join(' ') },
     { check: 'Graphify project integration', ok: integrations.graphifyProject.ok, detail: integrations.graphifyProject.state + (integrations.graphifyProject.error ? `: ${integrations.graphifyProject.error}` : '') },
     { check: 'Grafo inicial', ok: graph.ok, detail: graph.state + (graph.error ? `: ${graph.error}` : '') }
   ];
-  const result = { ok: checks.every((item) => item.ok), root: rootDir, policy, index, integrations, graph, context: contextSetup, enforcement: { ...enforcementSetup, audit: enforcementAudit, adapters: enforcementAdapters }, checks };
+  const result = { ok: checks.every((item) => item.ok), root: rootDir, policy, index, integrations, skills, graph, context: contextSetup, enforcement: { ...enforcementSetup, audit: enforcementAudit, adapters: enforcementAdapters }, checks };
   if (strict && !result.ok) throw new Error(`Setup incompleto: ${checks.filter((item) => !item.ok).map((item) => item.check).join(', ')}`);
   return result;
 }
@@ -307,6 +367,7 @@ function inspectProject(rootDir) {
     path.join(rootDir, '.claude', 'skills', 'graphify', 'SKILL.md')
   ];
   const graphifySkill = graphifySkillCandidates.find((candidate) => fs.existsSync(candidate)) || null;
+  const skills = inspectSkills(rootDir);
   const checks = [
     { check: 'Contexto canónico', ok: fs.existsSync(contextPolicy) && fs.existsSync(contextMap), detail: fs.existsSync(contextPolicy) && fs.existsSync(contextMap) ? `${contextPolicy}; ${contextMap}` : 'ausente; ejecuta setup context apply' },
     { check: 'Enforcement kernel', ok: enforcementAudit.ok, detail: enforcementAudit.ok ? enforcementAudit.path : enforcementAudit.errors.join(' ') },
@@ -316,10 +377,11 @@ function inspectProject(rootDir) {
     { check: 'RTK.md', ok: fs.existsSync(rtkGuide), detail: fs.existsSync(rtkGuide) ? rtkGuide : 'ausente' },
     { check: 'RTK', ok: rtk.ok, detail: rtk.version || rtk.error || 'no disponible' },
     { check: 'Graphify', ok: graphify.ok, detail: graphify.version || graphify.error || 'no disponible' },
+    { check: 'Skills Agamenon', ok: skills.ok, detail: skills.ok ? `${skills.files.length} archivos de skill disponibles` : `ausentes: ${skills.missing.map((item) => item.path).join(', ')}` },
     { check: 'Graphify project integration', ok: Boolean(graphifySkill) || process.env.AGAMENON_TEST_MODE === '1', detail: graphifySkill || (process.env.AGAMENON_TEST_MODE === '1' ? 'test mode' : 'ausente; ejecuta setup init') },
     { check: 'Grafo inicial', ok: fs.existsSync(graph), detail: fs.existsSync(graph) ? graph : 'ausente' }
   ];
-  return { ok: checks.every((item) => item.ok), root: rootDir, checks, rtk, graphify, graph: fs.existsSync(graph) ? graph : null };
+  return { ok: checks.every((item) => item.ok), root: rootDir, checks, rtk, graphify, skills, graph: fs.existsSync(graph) ? graph : null };
 }
 
 function auditProject(rootDir) {
@@ -379,6 +441,8 @@ module.exports = {
   commandExists,
   detectProjectProfile,
   inspectProject,
+  inspectSkills,
+  installSkills,
   installTool,
   finalizeSetup,
   migrateAgents,

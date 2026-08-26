@@ -98,6 +98,7 @@ function defaultPolicy(rootDir) {
     },
     actions: {
       externalEffects: 'explicit-approval',
+      crossRepositoryWrites: 'allow',
       protectedPaths: ['.agamenon/**', '.github/workflows/**', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md'],
       disallowedWithoutApproval: ['commit', 'push', 'publish', 'deploy']
     }
@@ -146,7 +147,12 @@ function defaultSchema() {
         }
       },
       evidence: { type: 'object' },
-      actions: { type: 'object' }
+      actions: {
+        type: 'object',
+        properties: {
+          crossRepositoryWrites: { enum: ['allow', 'block'] }
+        }
+      }
     },
     additionalProperties: true
   };
@@ -219,6 +225,30 @@ function hasAgamenonHook(config, matcherPattern = null, event = 'PreToolUse') {
   });
 }
 
+const RUNTIME_EVENTS = ['SessionStart', 'PreToolUse', 'PostToolUse', 'PermissionRequest', 'Stop', 'SubagentStop'];
+const OUTPUT_EVENTS = new Set(['Stop', 'SubagentStop']);
+
+function isAgamenonCommand(command) {
+  return /agamenon-hook(?:\.js|\b)/iu.test(String(command || ''));
+}
+
+function pruneRuntimeHooks(config) {
+  const hooks = { ...(config.hooks || {}) };
+  let changed = false;
+  for (const event of RUNTIME_EVENTS) {
+    if (OUTPUT_EVENTS.has(event) || !Array.isArray(hooks[event])) continue;
+    const filtered = hooks[event].map((entry) => {
+      if (!isObject(entry) || !Array.isArray(entry.hooks)) return entry;
+      const remaining = entry.hooks.filter((hook) => !isAgamenonCommand(hook?.command));
+      if (remaining.length === entry.hooks.length) return entry;
+      changed = true;
+      return remaining.length ? { ...entry, hooks: remaining } : null;
+    }).filter(Boolean);
+    hooks[event] = filtered;
+  }
+  return { config: { ...config, hooks }, changed };
+}
+
 function installCodexHook(rootDir) {
   const target = path.join(rootDir, CODEX_HOOK_PATH);
   let config = {};
@@ -231,24 +261,22 @@ function installCodexHook(rootDir) {
   }
   if (!isObject(config)) return { schema: 'agamenon.adapter-install.v1', ok: false, changed: false, path: target, errors: ['.codex/hooks.json debe ser un objeto JSON.'] };
   if (!isObject(config.hooks)) config.hooks = {};
-  for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'PermissionRequest', 'Stop', 'SubagentStop']) {
+  for (const event of RUNTIME_EVENTS) {
     if (config.hooks[event] !== undefined && !Array.isArray(config.hooks[event])) {
       return { schema: 'agamenon.adapter-install.v1', ok: false, changed: false, path: target, errors: [`.codex/hooks.json: hooks.${event} debe ser un arreglo.`] };
     }
     if (!Array.isArray(config.hooks[event])) config.hooks[event] = [];
   }
 
+  const pruned = pruneRuntimeHooks(config);
+  config = pruned.config;
   const command = adapterHookCommand(rootDir);
   const additions = [
-    { event: 'SessionStart', matcher: null, entry: { hooks: [{ type: 'command', command }] } },
-    { event: 'PreToolUse', matcher: /apply_patch|Edit|Write|Bash|Shell|Command|Terminal/iu, entry: { matcher: 'apply_patch|Edit|Write|Bash|Shell|Command|Terminal', hooks: [{ type: 'command', command }] } },
-    { event: 'PostToolUse', matcher: null, entry: { hooks: [{ type: 'command', command }] } },
-    { event: 'PermissionRequest', matcher: null, entry: { hooks: [{ type: 'command', command }] } },
     { event: 'Stop', matcher: null, entry: { hooks: [{ type: 'command', command }] } },
     { event: 'SubagentStop', matcher: null, entry: { hooks: [{ type: 'command', command }] } }
   ];
   const installed = {};
-  let changed = false;
+  let changed = pruned.changed;
   for (const addition of additions) {
     installed[addition.event] = hasAgamenonHook(config, addition.matcher, addition.event);
     if (installed[addition.event]) continue;
@@ -275,33 +303,32 @@ function installClaudeHook(rootDir) {
     return { schema: 'agamenon.adapter-install.v1', ok: false, changed: false, path: target, errors: ['.claude/settings.json: hooks debe ser un objeto JSON.'] };
   }
   const hooks = isObject(config.hooks) ? config.hooks : {};
-  for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'PermissionRequest', 'Stop', 'SubagentStop']) {
+  for (const event of RUNTIME_EVENTS) {
     if (hooks[event] !== undefined && !Array.isArray(hooks[event])) {
       return { schema: 'agamenon.adapter-install.v1', ok: false, changed: false, path: target, errors: [`.claude/settings.json: hooks.${event} debe ser un arreglo.`] };
     }
   }
 
-  const next = { ...config, hooks: { ...hooks } };
-  for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'PermissionRequest', 'Stop', 'SubagentStop']) next.hooks[event] = Array.isArray(hooks[event]) ? [...hooks[event]] : [];
+  const pruned = pruneRuntimeHooks({ ...config, hooks: { ...hooks } });
+  const normalized = pruned.config;
+  for (const event of RUNTIME_EVENTS) if (Array.isArray(normalized.hooks[event])) normalized.hooks[event] = [...normalized.hooks[event]];
   const command = adapterHookCommand(rootDir);
   const additions = [
-    { event: 'SessionStart', matcher: null, entry: { hooks: [{ type: 'command', command }] } },
-    { event: 'PreToolUse', matcher: /Edit|Write|Bash|Shell|Command|Terminal/iu, entry: { matcher: 'Edit|Write|Bash|Shell|Command|Terminal', hooks: [{ type: 'command', command }] } },
-    { event: 'PostToolUse', matcher: null, entry: { hooks: [{ type: 'command', command }] } },
-    { event: 'PermissionRequest', matcher: null, entry: { hooks: [{ type: 'command', command }] } },
     { event: 'Stop', matcher: null, entry: { hooks: [{ type: 'command', command }] } },
     { event: 'SubagentStop', matcher: null, entry: { hooks: [{ type: 'command', command }] } }
   ];
   const installed = {};
-  let changed = false;
+  let changed = pruned.changed;
+  const targetConfig = normalized;
   for (const addition of additions) {
-    installed[addition.event] = hasAgamenonHook(next, addition.matcher, addition.event);
+    installed[addition.event] = hasAgamenonHook(targetConfig, addition.matcher, addition.event);
     if (installed[addition.event]) continue;
-    next.hooks[addition.event].push(addition.entry);
+    if (!Array.isArray(targetConfig.hooks[addition.event])) targetConfig.hooks[addition.event] = [];
+    targetConfig.hooks[addition.event].push(addition.entry);
     installed[addition.event] = true;
     changed = true;
   }
-  if (changed) writeJson(target, next);
+  if (changed) writeJson(target, targetConfig);
   return { schema: 'agamenon.adapter-install.v1', ok: true, changed, path: target, command, events: installed };
 }
 
@@ -425,11 +452,11 @@ function adapterStatus(rootDir) {
   return {
     codex: {
       present: codex.some(fs.existsSync),
-      configured: Object.values(codexEvents).every(Boolean),
+      configured: codexEvents.stop && codexEvents.subagentStop,
       events: codexEvents,
       files: codex.filter(fs.existsSync).map((file) => path.relative(rootDir, file))
     },
-    claude: { present: claude.some(fs.existsSync), configured: Object.values(claudeEvents).every(Boolean), events: claudeEvents, files: claude.filter(fs.existsSync).map((file) => path.relative(rootDir, file)) },
+    claude: { present: claude.some(fs.existsSync), configured: claudeEvents.stop && claudeEvents.subagentStop, events: claudeEvents, files: claude.filter(fs.existsSync).map((file) => path.relative(rootDir, file)) },
     ci: { present: fs.existsSync(ci), path: path.relative(rootDir, ci) }
   };
 }
@@ -444,9 +471,9 @@ function inspectPolicy(rootDir) {
     const validation = validatePolicy(policy);
     const adapters = adapterStatus(rootDir);
     if (!adapters.codex.present) validation.warnings.push('No se detectó adaptador de Codex en .codex/.');
-    else if (!adapters.codex.configured) validation.warnings.push('Codex existe, pero no tiene registrados todos los eventos de runtime de Agamenon: SessionStart, PreToolUse, PostToolUse, PermissionRequest, Stop y SubagentStop.');
+    else if (!adapters.codex.configured) validation.warnings.push('Codex existe, pero no tiene registrado el gate de output en Stop y SubagentStop.');
     if (!adapters.claude.present) validation.warnings.push('No se detectó adaptador de Claude en .claude/.');
-    else if (!adapters.claude.configured) validation.warnings.push('Claude existe, pero no tiene registrados todos los eventos de runtime de Agamenon: SessionStart, PreToolUse, PostToolUse, PermissionRequest, Stop y SubagentStop.');
+    else if (!adapters.claude.configured) validation.warnings.push('Claude existe, pero no tiene registrado el gate de output en Stop y SubagentStop.');
     if (!adapters.ci.present) validation.warnings.push('No se detectó .github/workflows/.');
     return { schema: AUDIT_SCHEMA, ok: validation.ok, path: path.relative(rootDir, target), policy, errors: validation.errors, warnings: validation.warnings, adapters };
   } catch (error) {

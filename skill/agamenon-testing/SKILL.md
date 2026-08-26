@@ -27,7 +27,7 @@ La skill guía el razonamiento; la policy, el CLI, los hooks y CI son quienes bl
 
    `npx --no-install agamenon test design --file <matriz.json> --json-out`
 
-   La matriz debe usar `agamenon.test-design.v1`. Cada resultado requiere `id`, `actor`, `outcome` y `acceptance`. Cada caso requiere `id`, `level`, `objective`, `expected` y `automation`.
+   La matriz debe usar `agamenon.test-design.v1`. Cada resultado requiere `id`, `actor`, `outcome` y `acceptance`. Cada caso requiere `id`, `level`, `objective`, `expected` y `automation`. El comando fusiona la entrada con el diseño canónico por `id`: conserva resultados y casos existentes, actualiza IDs repetidos y agrega los nuevos; nunca reemplaza el archivo canónico completo.
 
 4. Elige el nivel de prueba mínimo que pueda falsar el riesgo. Añade niveles cuando el riesgo cruza fronteras: persistencia, red, permisos, interfaz, efectos externos, concurrencia o volumen.
 

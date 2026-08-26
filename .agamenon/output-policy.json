@@ -1,6 +1,7 @@
 {
   "schema": "agamenon.result.v1",
   "profile": "executive",
+  "styleProfile": "executive",
   "maxWords": 120,
   "maxLines": 14,
   "maxBenefits": 3,
@@ -9,5 +10,31 @@
   "maxTechnicalLines": 3,
   "allowCode": false,
   "requireEvidence": true,
-  "executiveFirst": true
+  "executiveFirst": true,
+  "styleProfiles": {
+    "executive": {
+      "format": "executive",
+      "tone": "direct",
+      "instruction": "Lead with the decision, then show only material benefits, risks, evidence, and the next action.",
+      "required": []
+    },
+    "handoff": {
+      "format": "handoff",
+      "tone": "operational",
+      "instruction": "Make the result, verification status, and material limits explicit for the next operator.",
+      "required": ["Resultado", "Verificación"]
+    },
+    "research": {
+      "format": "research",
+      "tone": "evidence-first",
+      "instruction": "Separate the conclusion, claim-level evidence, and uncertainty.",
+      "required": ["Conclusión", "Evidencia", "Incertidumbre"]
+    },
+    "diagnostic": {
+      "format": "diagnostic",
+      "tone": "diagnostic",
+      "instruction": "Separate cause, observed evidence, and the next action.",
+      "required": ["Causa", "Evidencia", "Siguiente acción"]
+    }
+  }
 }

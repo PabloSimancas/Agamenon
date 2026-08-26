@@ -40,3 +40,6 @@ jobs:
 
       - name: Verify local release gates
         run: node agamenon-cli.js release check --json-out
+
+      - name: Lint persisted output artifact
+        run: node agamenon-cli.js output lint --file docs/agamenon/logs/output-latest.json --json
