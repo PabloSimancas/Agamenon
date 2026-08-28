@@ -1,8 +1,8 @@
 ---
 name: agamenon-ui
 description: >-
-  Fabricar, reproducir, medir y mejorar un system design agnóstico al proyecto. Separa foundations, tokens,
-  layout, componentes, patrones, flujo de usuario, evidencia runtime y gobernanza; usa la CLI como arnés y
+  Auditar, clasificar, bootstrapear, ampliar, crear, reproducir, medir y mejorar un system design agnóstico al
+  proyecto. Obliga a resolver autoridad y capacidad reusable antes de crear una pantalla; usa la CLI como arnés y
   permite que cada proyecto aporte su propio adaptador de renderizado y fixtures.
 ---
 
@@ -12,10 +12,15 @@ Esta skill contiene el know-how agnóstico de un system design. No es un design 
 elige colores, componentes, framework, plataforma ni dominio por el proyecto consumidor. El proyecto consumidor
 define esos valores; Agamenon define la receta, los contratos, las preguntas y los gates.
 
+Esta es la única autoridad de Agamenon para fabricar, evolucionar, verificar o refactorizar UI. Los consumidores
+pueden conservar tokens, componentes, patterns, rutas y adaptadores propios, pero no pueden mantener otra skill,
+workflow o corpus paralelo que defina el proceso de UI.
+
 ## Frontera de responsabilidad
 
 Agamenon owns:
 
+- el brief inicial de intención conceptual del cliente y su consumo trazable antes de crear UI;
 - el modelo de siete capas y la regla de una fuente/propietario por decisión;
 - la enumeración de estados y la unidad de prueba `route × viewport × state × fixture`;
 - los invariantes mínimos de layout, interacción, accesibilidad y flujo;
@@ -32,6 +37,18 @@ El proyecto consumidor owns:
 
 No se debe copiar una implementación concreta dentro de esta skill. Una regla que dependa de POS, React,
 Tailwind, Electron o una marca pertenece al proyecto consumidor o a su adaptador.
+
+## Brief inicial de intención
+
+Todo flujo UI comienza con `docs/ui-intent.html`, creado por `agamenon ui init` y completado por el cliente o la
+persona responsable del producto. El brief registra objetivo macro, usuario y contexto, filosofía, tono, dirección
+visual, referencias, límites y aprobación. Las imágenes se consumen como evidencia de intención: el agente debe
+traducirlas a texto sobre qué comunican, qué conservar, qué evitar y por qué.
+
+El brief es una guía conceptual, no un template de pantalla ni una autoridad visual de ruta. Incluye el suelo
+general de layout y flujo de Agamenon, pero no define tokens, primitivas, componentes, grids ni CSS. `ui audit`,
+`ui create`, `ui verify` y las subskills deben leerlo; una ruta no puede llegar a `SCREEN_READY` sin un brief HTML
+completo y aprobado. La subskill especializada está en [intent](subskills/intent/SKILL.md).
 
 ## Las siete capas
 
@@ -51,8 +68,13 @@ Esta skill es el router. Las instrucciones especializadas viven en `subskills/` 
 
 | Momento | Subskill | Resultado principal |
 |---|---|---|
+| Intención inicial | `intent` | Brief HTML del cliente, referencias traducidas y límites conceptuales aprobados. |
 | Evidencia de conocimiento | `research` | Fuente, fuerza, alcance, limitación y gate derivado. |
 | Inicio | `init` | Contexto, capas, owners, rutas, estados, fixtures y plan de medida. |
+| System design vacío | `bootstrap` | Mínimo system design vertical y primera ruta reproducible. |
+| Autoridad | `authority` | Mockup/pattern aprobado, contrato, manifest, hash e invariantes. |
+| Capacidad | `expand` | Capacidad reusable o constraint cerrado en su fuente única. |
+| Creación de pantalla | `create` | Gate obligatorio antes de modificar una página o ruta. |
 | Arquitectura | `foundations`, `primitives`, `components`, `layout`, `patterns`, `flow` | Decisiones expertas por capa sin mezclar negocio con mecánica. |
 | Medición | `measure` | Métricas de efectividad, eficiencia, satisfacción, accesibilidad y robustez. |
 | Ciclo operativo | `audit`, `verify`, `improve`, `governance` | Diagnóstico, evidencia, corrección y evolución versionada. |
@@ -70,6 +92,44 @@ Atomic Design, una escala de spacing o una regla de un proveedor como ley univer
 6. **Investigar:** cuando una regla no sea obvia, consultar el registro de fuentes y clasificarla como normativa,
    empírica o heurística antes de fijarla.
 7. **Verificar:** repetir el mapa y no declarar completo mientras queden celdas sin prueba.
+
+## Loop por defecto para toda pantalla
+
+Toda solicitud de crear, cambiar o refactorizar una página debe ejecutar el siguiente loop, aunque el usuario sólo
+pida "hacer la pantalla":
+
+```text
+AUDIT → CLASSIFY → CAPABILITY CHECK → AUTHORITY GATE
+      → EXPAND o SCREEN ADOPTION → VERIFY → IMPROVE → AUDIT
+```
+
+La orden determinista de entrada es:
+
+```text
+agamenon ui init --out docs/ui-system.json --intent docs/ui-intent.html
+agamenon ui create --file docs/ui-system.json --route <route>
+```
+
+`SCREEN_READY` es la única salida que permite modificar la pantalla. Si falta autoridad, la ruta queda en
+`AUTHORITY_REQUIRED`; si falta el brief inicial, queda en `INTENT_REQUIRED`; si la necesidad es `open` o `entropic`,
+queda en `EXPANSION_REQUIRED`; si aún no se sabe si la capacidad existe, queda en `CLASSIFICATION_REQUIRED`. La
+pantalla nunca puede resolver esos bloqueos con CSS, markup, tokens o componentes locales.
+
+El contrato detallado de estados, handoffs, promoción y bootstrap está en
+[creation-loop.md](references/creation-loop.md). Las reglas de arquitectura provenientes del corpus de System
+Design se aplican allí y en las subskills `bootstrap`, `authority`, `expand` y `create`; no se mantiene un segundo
+workflow por proyecto.
+
+## Bootstrap y modos de creación
+
+Cuando `ui audit` encuentra un sistema vacío, no es un PASS de diseño: es `BOOTSTRAP_REQUIRED`. El agente debe
+consumir primero el brief de intención, definir contexto, estado espacial y autoridad; construir un mínimo vertical de
+`foundations → tokens → core systems → components → patterns → guidelines → governance`; implementar una ruta
+representativa y verificarla completa.
+
+Cuando el sistema existe, el audit distingue entre evolución sana, reparación/refactor y refound. En todos los casos
+se mantiene el mismo loop de ruta; sólo cambia la profundidad de la expansión, migración y regresión. Para una
+solicitud nueva, no se construye toda la biblioteca especulativa antes de probar una ruta real.
 
 ## El problema que esta skill evita
 
@@ -111,8 +171,9 @@ del alcance de su fuente; el proyecto debe declarar la traducción para su plata
 La CLI crea y valida el contrato, pero no finge renderizar una aplicación que no conoce:
 
 ```text
-agamenon ui init --out docs/ui-system.json
+agamenon ui init --out docs/ui-system.json --intent docs/ui-intent.html
 agamenon ui audit --file docs/ui-system.json
+agamenon ui create --file docs/ui-system.json --route <route>
 agamenon ui verify --file docs/ui-system.json --evidence-dir docs/ui/evidence
 agamenon ui improve --file docs/agamenon/logs/ui-verify-latest.json
 ```
@@ -133,7 +194,8 @@ expiración y prueba alternativa. Si falta autoridad o fixture, el agente se det
 
 ## Roles de agente
 
-Los perfiles de [ui-system-architect.md](agents/ui-system-architect.md) y
+Los perfiles de [ui-bootstrap-orchestrator.md](agents/ui-bootstrap-orchestrator.md),
+[ui-system-architect.md](agents/ui-system-architect.md) y
 [ui-flow-verifier.md](agents/ui-flow-verifier.md), junto con
 [ui-decision-analyst.md](agents/ui-decision-analyst.md),
 [ui-layout-flow-architect.md](agents/ui-layout-flow-architect.md) y
@@ -151,4 +213,5 @@ evidencia.
 ## Hooks
 
 No se requiere ningún hook para usar esta skill. La autoridad es CLI + evidencia del proyecto + CI. Los hooks
-pueden integrarse en el futuro como aceleradores, pero no forman parte del contrato actual.
+pueden integrarse en el futuro como aceleradores, pero no forman parte del contrato actual. Un hook no puede sustituir
+el gate `ui create` ni autorizar una pantalla sin autoridad o expansión cerrada.

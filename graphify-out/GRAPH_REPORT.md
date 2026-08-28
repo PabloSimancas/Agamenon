@@ -1,16 +1,16 @@
 # Graph Report - Agamenon  (2026-08-28)
 
 ## Corpus Check
-- 154 files · ~96,382 words
+- 175 files · ~112,302 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1540 nodes · 2033 edges · 156 communities (138 shown, 18 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 103 edges (avg confidence: 0.5)
+- 1679 nodes · 2190 edges · 178 communities (160 shown, 18 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 110 edges (avg confidence: 0.5)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `470b0ec3`
+- Built from commit: `d12fef70`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -53,7 +53,7 @@
 - graphify reference: transcribe video and audio
 - extraction-spec.md
 - Invariantes de flujo
-- migration.js
+- UI Intent Brief
 - tests
 - allowed
 - failClosed
@@ -61,7 +61,7 @@
 - lifecycle
 - Agamenon project profile
 - test-runner.js
-- requires
+- authority
 - Invariantes de flujo
 - Invariantes de flujo
 - Filosofía de contexto de Agamenon
@@ -91,8 +91,8 @@
 - design
 - requiredFields
 - properties
-- .claude/skills/agamenon-ui/SKILL.md
-- .codex/skills/agamenon-ui/SKILL.md
+- Agente: UI Evidence Evaluator
+- Agente: UI Evidence Evaluator
 - Agente: UI Flow Verifier
 - Agente: UI System Architect
 - Fuentes externas para el contrato UI
@@ -126,7 +126,7 @@
 - UI Improve
 - UI Layout
 - UI Primitives
-- UI Research
+- .claude/skills/agamenon-ui/SKILL.md
 - UI Verify
 - Agente: UI Research Librarian
 - UI Audit
@@ -137,7 +137,7 @@
 - UI Improve
 - UI Layout
 - UI Primitives
-- UI Research
+- .codex/skills/agamenon-ui/SKILL.md
 - UI Verify
 - Agente: UI Evidence Evaluator
 - Agente: UI Research Librarian
@@ -170,6 +170,28 @@
 - Agamenon Release
 - Agamenon Output
 - Agamenon Release
+- Loop de creación y evolución de UI
+- Loop de creación y evolución de UI
+- Loop de creación y evolución de UI
+- Agente: UI Bootstrap Orchestrator
+- Agente: UI Bootstrap Orchestrator
+- Agente: UI Bootstrap Orchestrator
+- UI Authority
+- UI Bootstrap
+- UI Create
+- UI Expand
+- UI Authority
+- UI Bootstrap
+- UI Create
+- UI Expand
+- UI Intent Brief
+- UI Intent Brief
+- UI Authority
+- UI Bootstrap
+- UI Create
+- UI Expand
+- ui.test.js
+- required
 
 ## God Nodes (most connected - your core abstractions)
 1. `files` - 28 edges
@@ -179,17 +201,18 @@
 5. `hasFlag()` - 18 edges
 6. `atomicWrite()` - 15 edges
 7. `option()` - 15 edges
-8. `path` - 14 edges
-9. `selectTestPlan()` - 14 edges
-10. `resolveItemLineage()` - 13 edges
+8. `validateManifest()` - 15 edges
+9. `Agamenon UI` - 15 edges
+10. `Agamenon UI` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
-- None detected - all connections are within the same source files.
+- `requires` --extends--> `owner`  [EXTRACTED]
+  .agamenon/enforcement-policy.json → .agamenon/enforcement-policy.json  _Bridges community 46 → community 40_
 
 ## Import Cycles
 - None detected.
 
-## Communities (156 total, 18 thin omitted)
+## Communities (178 total, 18 thin omitted)
 
 ### Community 0 - "agamenon-cli.js"
 Cohesion: 0.05
@@ -220,8 +243,8 @@ Cohesion: 0.17
 Nodes (12): properties, required, type, minimum, type, limits, maxBufferBytes, timeoutMs (+4 more)
 
 ### Community 7 - "setup.js"
-Cohesion: 0.11
-Nodes (29): AGAMENON_SKILLS, agentAudit(), auditProject(), commandExists(), context, detectProjectProfile(), enforcement, escapeRegex() (+21 more)
+Cohesion: 0.07
+Nodes (42): applyLegacyMigration(), canonicalOperation(), fs, LEGACY_DIRS, listFiles(), normalizeMetadata(), parseRoadmapItems(), path (+34 more)
 
 ### Community 8 - "files"
 Cohesion: 0.07
@@ -232,8 +255,8 @@ Cohesion: 0.08
 Nodes (24): For /graphify add and --watch, For /graphify query, For the commit hook and native CLAUDE.md integration, For --update and --cluster-only, /graphify, Honesty Rules, Interpreter guard for subcommands, Part A - Structural extraction for code files (+16 more)
 
 ### Community 10 - "properties"
-Cohesion: 0.04
-Nodes (48): properties, type, additionalProperties, type, enum, type, $id, evidence (+40 more)
+Cohesion: 0.05
+Nodes (40): properties, type, additionalProperties, type, enum, type, $id, evidence (+32 more)
 
 ### Community 11 - "Fase 0: Investigación, Glosario y Viabilidad Técnica"
 Cohesion: 0.29
@@ -309,7 +332,7 @@ Nodes (5): For /graphify explain, For /graphify path, graphify reference: query,
 
 ### Community 30 - "properties"
 Cohesion: 0.14
-Nodes (15): properties, minimum, type, type, minLength, type, minimumBusinessOutcomes, minimumCases (+7 more)
+Nodes (15): properties, type, minimum, type, type, minLength, type, design (+7 more)
 
 ### Community 31 - "graphify reference: add a URL and watch a folder"
 Cohesion: 0.50
@@ -327,25 +350,25 @@ Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphif
 Cohesion: 0.11
 Nodes (18): Contrato agnóstico de layout y flujo, Diagnóstico por capa, Excepciones, F1 — El flujo tiene una tarea y una jerarquía de acciones identificables, F2 — El orden conserva significado, F3 — Cada cambio tiene estado y feedback, F4 — La repetición y la recuperación son parte del contrato, F5 — La navegación repetida es predecible (+10 more)
 
-### Community 38 - "migration.js"
-Cohesion: 0.23
-Nodes (13): applyLegacyMigration(), canonicalOperation(), fs, LEGACY_DIRS, listFiles(), normalizeMetadata(), parseRoadmapItems(), path (+5 more)
+### Community 38 - "UI Intent Brief"
+Cohesion: 0.40
+Nodes (4): Consumo posterior, Flujo, Límites, UI Intent Brief
 
 ### Community 39 - "tests"
 Cohesion: 0.15
 Nodes (13): maxBufferBytes, timeoutMs, tests, allowedCommands, invalidatePassOn, limits, triggers, changed-files (+5 more)
 
 ### Community 40 - "allowed"
-Cohesion: 0.14
-Nodes (15): requiredFor, FULL, route, spec, allowed, noneAllowsWrites, requiredBeforeWrite, requiredFor (+7 more)
+Cohesion: 0.11
+Nodes (19): requiredFor, FULL, route, spec, allowed, noneAllowsWrites, requiredBeforeWrite, requiredFor (+11 more)
 
 ### Community 41 - "failClosed"
 Cohesion: 0.17
 Nodes (13): failClosed, test, cannotBypass, receiptMustBeFresh, requiredAfter, code, config, external-effects (+5 more)
 
 ### Community 42 - "path"
-Cohesion: 0.40
-Nodes (6): required, required, minimumBusinessOutcomes, minimumCases, path, requiredFor
+Cohesion: 0.29
+Nodes (8): required, suites, required, type, minimumBusinessOutcomes, minimumCases, path, requiredFor
 
 ### Community 43 - "lifecycle"
 Cohesion: 0.15
@@ -359,9 +382,9 @@ Nodes (7): Agamenon project profile, Agamenon v4.6 — required router, Context 
 Cohesion: 0.09
 Nodes (48): collectFiles(), commandText(), crypto, DEFAULT_LIMITS, defaultSuiteRegistry(), DESIGN_PATH, designPath(), diagnose() (+40 more)
 
-### Community 46 - "requires"
+### Community 46 - "authority"
 Cohesion: 0.20
-Nodes (10): overrides, evidence, allowed, requires, requires, active-spec, claim, owner (+2 more)
+Nodes (10): authority, ciRequired, overrides, source, verifier, evidence, allowed, requires (+2 more)
 
 ### Community 47 - "Invariantes de flujo"
 Cohesion: 0.11
@@ -424,20 +447,20 @@ Cohesion: 0.29
 Nodes (6): defaultSuite, objective, $schema, suites, title, version
 
 ### Community 62 - "ui.js"
-Cohesion: 0.09
-Nodes (38): asArray(), auditEnvelope(), auditFile(), AUTHORITY_KINDS, cellKey(), envelope(), EVIDENCE_STATUSES, fs (+30 more)
+Cohesion: 0.10
+Nodes (47): asArray(), auditEnvelope(), auditFile(), AUTHORITY_KINDS, CAPABILITY_STATUSES, cellKey(), createEnvelope(), creationPlan() (+39 more)
 
 ### Community 63 - "scripts"
 Cohesion: 0.29
 Nodes (7): scripts, doctor, eval, package:check, prepublishOnly, setup, test
 
 ### Community 64 - "Agamenon UI"
-Cohesion: 0.17
-Nodes (12): Agamenon UI, Autoridad y reproducibilidad, CLI del arnés, Contrato mínimo de layout y flujo, El problema que esta skill evita, Familia de subskills, Frontera de responsabilidad, Fuentes mínimas (+4 more)
+Cohesion: 0.13
+Nodes (15): Agamenon UI, Autoridad y reproducibilidad, Bootstrap y modos de creación, Brief inicial de intención, CLI del arnés, Contrato mínimo de layout y flujo, El problema que esta skill evita, Familia de subskills (+7 more)
 
 ### Community 65 - "Agamenon UI"
-Cohesion: 0.17
-Nodes (12): Agamenon UI, Autoridad y reproducibilidad, CLI del arnés, Contrato mínimo de layout y flujo, El problema que esta skill evita, Familia de subskills, Frontera de responsabilidad, Fuentes mínimas (+4 more)
+Cohesion: 0.13
+Nodes (15): Agamenon UI, Autoridad y reproducibilidad, Bootstrap y modos de creación, Brief inicial de intención, CLI del arnés, Contrato mínimo de layout y flujo, El problema que esta skill evita, Familia de subskills (+7 more)
 
 ### Community 66 - "repository"
 Cohesion: 0.67
@@ -448,12 +471,12 @@ Cohesion: 0.28
 Nodes (8): check(), designCheck(), fs, guard, output, packageCheck(), path, testRunner
 
 ### Community 68 - "enforcement-policy.json"
-Cohesion: 0.22
-Nodes (8): authority, ciRequired, source, verifier, $schema, mode, rules, version
+Cohesion: 0.25
+Nodes (7): evidence, directory, receiptSchema, $schema, mode, rules, version
 
 ### Community 69 - "Agamenon UI"
-Cohesion: 0.17
-Nodes (12): Agamenon UI, Autoridad y reproducibilidad, CLI del arnés, Contrato mínimo de layout y flujo, El problema que esta skill evita, Familia de subskills, Frontera de responsabilidad, Fuentes mínimas (+4 more)
+Cohesion: 0.13
+Nodes (15): Agamenon UI, Autoridad y reproducibilidad, Bootstrap y modos de creación, Brief inicial de intención, CLI del arnés, Contrato mínimo de layout y flujo, El problema que esta skill evita, Familia de subskills (+7 more)
 
 ### Community 70 - "improve.js"
 Cohesion: 0.29
@@ -472,19 +495,19 @@ Cohesion: 0.29
 Nodes (7): minimumBusinessOutcomes, minimumCases, path, business, integration, unit, design
 
 ### Community 74 - "requiredFields"
-Cohesion: 0.20
-Nodes (10): evidence, directory, receiptSchema, requiredFields, artifacts, command, diffHash, finishedAt (+2 more)
+Cohesion: 0.29
+Nodes (7): requiredFields, artifacts, command, diffHash, finishedAt, startedAt, status
 
 ### Community 75 - "properties"
-Cohesion: 0.17
-Nodes (12): items, type, type, minLength, type, type, allowedCommands, design (+4 more)
+Cohesion: 0.20
+Nodes (10): items, type, minLength, type, type, allowedCommands, profiles, triggers (+2 more)
 
-### Community 76 - ".claude/skills/agamenon-ui/SKILL.md"
-Cohesion: 0.33
+### Community 76 - "Agente: UI Evidence Evaluator"
+Cohesion: 0.50
 Nodes (3): Agente: UI Evidence Evaluator, Debe comprobar, Misión
 
-### Community 77 - ".codex/skills/agamenon-ui/SKILL.md"
-Cohesion: 0.33
+### Community 77 - "Agente: UI Evidence Evaluator"
+Cohesion: 0.50
 Nodes (3): Agente: UI Evidence Evaluator, Debe comprobar, Misión
 
 ### Community 78 - "Agente: UI Flow Verifier"
@@ -588,8 +611,8 @@ Cohesion: 0.50
 Nodes (3): Agente: UI Research Librarian, Misión, Trabajo
 
 ### Community 104 - "UI Audit"
-Cohesion: 0.50
-Nodes (3): Diagnóstico contra el error de “crear otra primitiva”, Orden de inspección, UI Audit
+Cohesion: 0.40
+Nodes (4): Diagnóstico contra el error de “crear otra primitiva”, Orden de inspección, Resultado de clasificación, UI Audit
 
 ### Community 105 - "UI Components"
 Cohesion: 0.50
@@ -619,8 +642,8 @@ Nodes (3): Invariantes mínimos, Medidas recomendadas, UI Layout
 Cohesion: 0.50
 Nodes (3): Contrato de cada primitiva, Regla de frontera, UI Primitives
 
-### Community 112 - "UI Research"
-Cohesion: 0.50
+### Community 112 - ".claude/skills/agamenon-ui/SKILL.md"
+Cohesion: 0.33
 Nodes (3): Procedimiento, Salida mínima, UI Research
 
 ### Community 113 - "UI Verify"
@@ -632,8 +655,8 @@ Cohesion: 0.50
 Nodes (3): Agente: UI Research Librarian, Misión, Trabajo
 
 ### Community 115 - "UI Audit"
-Cohesion: 0.50
-Nodes (3): Diagnóstico contra el error de “crear otra primitiva”, Orden de inspección, UI Audit
+Cohesion: 0.40
+Nodes (4): Diagnóstico contra el error de “crear otra primitiva”, Orden de inspección, Resultado de clasificación, UI Audit
 
 ### Community 116 - "UI Components"
 Cohesion: 0.50
@@ -663,8 +686,8 @@ Nodes (3): Invariantes mínimos, Medidas recomendadas, UI Layout
 Cohesion: 0.50
 Nodes (3): Contrato de cada primitiva, Regla de frontera, UI Primitives
 
-### Community 123 - "UI Research"
-Cohesion: 0.50
+### Community 123 - ".codex/skills/agamenon-ui/SKILL.md"
+Cohesion: 0.33
 Nodes (3): Procedimiento, Salida mínima, UI Research
 
 ### Community 124 - "UI Verify"
@@ -680,8 +703,8 @@ Cohesion: 0.50
 Nodes (3): Agente: UI Research Librarian, Misión, Trabajo
 
 ### Community 127 - "UI Audit"
-Cohesion: 0.50
-Nodes (3): Diagnóstico contra el error de “crear otra primitiva”, Orden de inspección, UI Audit
+Cohesion: 0.40
+Nodes (4): Diagnóstico contra el error de “crear otra primitiva”, Orden de inspección, Resultado de clasificación, UI Audit
 
 ### Community 128 - "UI Components"
 Cohesion: 0.50
@@ -739,8 +762,96 @@ Nodes (3): Agamenon Spec, Flujo, Invariantes
 Cohesion: 0.50
 Nodes (3): Agamenon Test, Flujo, Suelo de confianza
 
+### Community 156 - "Loop de creación y evolución de UI"
+Cohesion: 0.22
+Nodes (8): Autoridad y promoción, Bootstrap desde cero, Estado de una solicitud, Loop de creación y evolución de UI, Loop obligatorio antes de crear una pantalla, Modificación de una capacidad reusable, Modos de evolución, Verificación de la ruta
+
+### Community 157 - "Loop de creación y evolución de UI"
+Cohesion: 0.22
+Nodes (8): Autoridad y promoción, Bootstrap desde cero, Estado de una solicitud, Loop de creación y evolución de UI, Loop obligatorio antes de crear una pantalla, Modificación de una capacidad reusable, Modos de evolución, Verificación de la ruta
+
+### Community 158 - "Loop de creación y evolución de UI"
+Cohesion: 0.25
+Nodes (8): Autoridad y promoción, Bootstrap desde cero, Estado de una solicitud, Loop de creación y evolución de UI, Loop obligatorio antes de crear una pantalla, Modificación de una capacidad reusable, Modos de evolución, Verificación de la ruta
+
+### Community 159 - "Agente: UI Bootstrap Orchestrator"
+Cohesion: 0.33
+Nodes (5): Agente: UI Bootstrap Orchestrator, Misión, Reglas de coordinación, Salida, Secuencia obligatoria
+
+### Community 160 - "Agente: UI Bootstrap Orchestrator"
+Cohesion: 0.33
+Nodes (5): Agente: UI Bootstrap Orchestrator, Misión, Reglas de coordinación, Salida, Secuencia obligatoria
+
+### Community 161 - "Agente: UI Bootstrap Orchestrator"
+Cohesion: 0.33
+Nodes (5): Agente: UI Bootstrap Orchestrator, Misión, Reglas de coordinación, Salida, Secuencia obligatoria
+
+### Community 162 - "UI Authority"
+Cohesion: 0.50
+Nodes (3): Límites, Secuencia, UI Authority
+
+### Community 163 - "UI Bootstrap"
+Cohesion: 0.50
+Nodes (3): Criterio de salida, Entrega mínima, UI Bootstrap
+
+### Community 164 - "UI Create"
+Cohesion: 0.50
+Nodes (3): Gate, Implementación permitida, UI Create
+
+### Community 165 - "UI Expand"
+Cohesion: 0.50
+Nodes (3): Decisión de palanca, Secuencia, UI Expand
+
+### Community 166 - "UI Authority"
+Cohesion: 0.50
+Nodes (3): Límites, Secuencia, UI Authority
+
+### Community 167 - "UI Bootstrap"
+Cohesion: 0.50
+Nodes (3): Criterio de salida, Entrega mínima, UI Bootstrap
+
+### Community 168 - "UI Create"
+Cohesion: 0.50
+Nodes (3): Gate, Implementación permitida, UI Create
+
+### Community 169 - "UI Expand"
+Cohesion: 0.50
+Nodes (3): Decisión de palanca, Secuencia, UI Expand
+
+### Community 170 - "UI Intent Brief"
+Cohesion: 0.40
+Nodes (4): Consumo posterior, Flujo, Límites, UI Intent Brief
+
+### Community 171 - "UI Intent Brief"
+Cohesion: 0.40
+Nodes (4): Consumo posterior, Flujo, Límites, UI Intent Brief
+
+### Community 172 - "UI Authority"
+Cohesion: 0.50
+Nodes (3): Límites, Secuencia, UI Authority
+
+### Community 173 - "UI Bootstrap"
+Cohesion: 0.50
+Nodes (3): Criterio de salida, Entrega mínima, UI Bootstrap
+
+### Community 174 - "UI Create"
+Cohesion: 0.50
+Nodes (3): Gate, Implementación permitida, UI Create
+
+### Community 175 - "UI Expand"
+Cohesion: 0.50
+Nodes (3): Decisión de palanca, Secuencia, UI Expand
+
+### Community 176 - "ui.test.js"
+Cohesion: 0.15
+Nodes (7): assert, fs, os, path, { spawnSync }, test, ui
+
+### Community 177 - "required"
+Cohesion: 0.25
+Nodes (8): suites, tests, required, type, allowedCommands, limits, profiles, triggers
+
 ## Knowledge Gaps
-- **810 isolated node(s):** `$schema`, `version`, `mode`, `source`, `verifier` (+805 more)
+- **891 isolated node(s):** `$schema`, `version`, `mode`, `source`, `verifier` (+886 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -748,13 +859,13 @@ Nodes (3): Agamenon Test, Flujo, Suelo de confianza
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `path` connect `path` to `agamenon-cli.js`, `output.js`, `release.js`, `improve.js`, `package-check.js`, `setup.js`, `test-runner.js`, `enforcement.js`, `agamenon-hook.js`, `guard.js`, `context.js`, `ui.js`?**
-  _High betweenness centrality (0.080) - this node is a cross-community bridge._
-- **Why does `properties` connect `properties` to `properties`, `limits`, `properties`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+- **Why does `properties` connect `properties` to `required`, `path`, `properties`, `limits`?**
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._
 - **Why does `design` connect `properties` to `path`, `properties`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **What connects `$schema`, `version`, `mode` to the rest of the system?**
-  _810 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _891 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `agamenon-cli.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05354462051709758 - nodes in this community are weakly interconnected._
 - **Should `output.js` be split into smaller, more focused modules?**

@@ -5,15 +5,24 @@ skill:
 
 - [Registro de investigación y fuentes](../../skill/agamenon-ui/references/research-register.md)
 - [Contrato agnóstico de layout y flujo](../../skill/agamenon-ui/references/layout-flow-contract.md)
+- [Loop único de creación, bootstrap, autoridad y expansión](../../skill/agamenon-ui/references/creation-loop.md)
+- [Brief HTML de intención del cliente](../../skill/agamenon-ui/assets/templates/ui-intent.html)
 - [Router de la skill UI](../../skill/agamenon-ui/SKILL.md)
 
 ## Decisión
 
 Agamenon no debe imponer un estilo visual concreto; debe imponer un método para que cada consumidor fabrique,
-reproduzca, mida y mejore su propio system design. La receta se organiza en siete capas y en subskills de ciclo de
-vida. La unidad de reproducibilidad sigue siendo:
+reproduzca, mida y mejore su propio system design. Cada flujo comienza consumiendo un brief HTML de intención donde
+el cliente define objetivo, filosofía, tono, referencias y límites. El brief orienta, pero no define templates,
+primitivas, componentes ni autoridad de ruta. La receta se organiza en siete capas y en subskills de ciclo de vida.
+La unidad de reproducibilidad sigue siendo:
 
 `route × viewport × state × fixture`
+
+Toda creación de pantalla exige brief aprobado y usa el loop `audit → classify → capability check → authority/bootstrap
+→ expand o screen adoption → verify → improve`. Si falta el brief, la salida es `INTENT_REQUIRED`; si no existe
+system design, `BOOTSTRAP_REQUIRED`; si falta autoridad, `AUTHORITY_REQUIRED`; si falta capacidad reusable,
+`EXPANSION_REQUIRED`. La pantalla sólo puede comenzar con `SCREEN_READY`.
 
 ## Base investigada
 
@@ -33,3 +42,5 @@ plataforma, fuente, contexto y prueba.
 ## Historial
 
 - 2026-08-28: primera investigación estructurada y familia inicial de subskills.
+- 2026-08-28: bootstrap, autoridad única y gate previo a la creación de pantallas.
+- 2026-08-28: brief HTML de intención conceptual como entrada obligatoria y separada del system design concreto.

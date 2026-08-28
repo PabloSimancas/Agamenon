@@ -24,4 +24,11 @@ Reutilizar cuando se repiten intención, interacción y contrato; no sólo marku
 apariencia pero no semántica, mantenerlos separados. Si divergen por excepciones continuas, revisar el contrato antes
 de agregar props.
 
-Un componente aprobado no autoriza a usarlo en cualquier layout: la composición debe pasar `ui verify`.
+Antes de crear o extenderlo, comprobar si la necesidad es sólo un token, una restricción de layout o una composición
+de pattern. Un componente nuevo debe tener owner, fuente de tokens, anatomía, API, matriz de estados, accesibilidad,
+ejemplos/anti-ejemplos, pruebas y consumidor objetivo. Un componente aprobado no autoriza a usarlo en cualquier
+layout: la composición debe pasar `ui verify`.
+
+No dejar tokens, colores, tamaños, shell ni reglas de negocio dentro de una pantalla para compensar una carencia del
+componente. Si la necesidad aparece en una sola ruta, mantenerla como composición local hasta que exista evidencia
+de reutilización.

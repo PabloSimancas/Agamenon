@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es" data-agamenon-intent-schema="agamenon.ui-intent.v1" data-agamenon-intent-version="1" data-agamenon-intent-status="draft">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UI Intent Brief</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.55 system-ui, sans-serif; color: #18202a; background: #f5f7fa; }
+    body { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+    header, section { background: #fff; border: 1px solid #d8dee8; border-radius: 12px; padding: 20px; margin: 16px 0; }
+    header { border-top: 6px solid #335cff; }
+    h1, h2 { line-height: 1.2; }
+    h1 { margin-top: 0; }
+    h2 { font-size: 1.2rem; }
+    [data-agamenon-placeholder="true"] { border: 1px dashed #aab4c3; border-radius: 8px; padding: 12px; color: #536174; background: #f8fafc; }
+    figure { margin: 16px 0; padding: 12px; border: 1px solid #e1e6ee; border-radius: 8px; }
+    img { max-width: 100%; height: auto; }
+    code { background: #eef2f7; padding: 0.1em 0.3em; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p><strong>Agamenon UI · Brief de intención inicial</strong></p>
+    <h1>Qué debe comunicar y hacer posible este producto</h1>
+    <p>Este documento expresa la intención macro del cliente. Es una guía conceptual para orientar el system design; no es un template de pantalla, una primitive, un componente ni una autoridad visual de ruta.</p>
+    <p><strong>Para aprobarlo:</strong> completar las secciones con la voz del cliente, retirar los bloques marcados como <code>data-agamenon-placeholder="true"</code> y cambiar el atributo <code>data-agamenon-intent-status</code> de <code>draft</code> a <code>approved</code>. Reflejar el mismo estado en <code>intentDocument.status</code> del manifiesto.</p>
+  </header>
+
+  <main>
+    <section data-agamenon-section="project-objective" data-agamenon-required="true">
+      <h2>1. Objetivo macro del proyecto</h2>
+      <div data-agamenon-placeholder="true">
+        <p>Describir qué cambio quiere producir el proyecto, para quién y cómo se reconocerá el éxito. No listar pantallas ni componentes.</p>
+      </div>
+    </section>
+
+    <section data-agamenon-section="audience-context" data-agamenon-required="true">
+      <h2>2. Persona, contexto y necesidad</h2>
+      <div data-agamenon-placeholder="true">
+        <p>Describir quién usa el producto, qué sabe, qué presión tiene, qué intenta resolver, qué riesgos enfrenta y en qué contexto lo utiliza.</p>
+      </div>
+    </section>
+
+    <section data-agamenon-section="design-philosophy" data-agamenon-required="true">
+      <h2>3. Filosofía de diseño</h2>
+      <div data-agamenon-placeholder="true">
+        <p>Escribir los principios que deben guiar las decisiones cuando haya trade-offs. Explicar qué debe priorizarse y qué nunca se debe sacrificar.</p>
+      </div>
+    </section>
+
+    <section data-agamenon-section="tone-voice" data-agamenon-required="true">
+      <h2>4. Tono y voz</h2>
+      <div data-agamenon-placeholder="true">
+        <p>Describir cómo debe sentirse la comunicación: por ejemplo, clara, serena, experta, cercana, rigurosa o enérgica. Añadir ejemplos de lo que sí y no se diría.</p>
+      </div>
+    </section>
+
+    <section data-agamenon-section="visual-direction" data-agamenon-required="true">
+      <h2>5. Dirección visual conceptual</h2>
+      <div data-agamenon-placeholder="true">
+        <p>Describir atmósfera, personalidad, nivel de densidad, relación entre confianza y expresividad, y cualquier rasgo que deba mantenerse entre superficies. No fijar aquí tokens, grids ni componentes.</p>
+      </div>
+    </section>
+
+    <section data-agamenon-section="reference-gallery" data-agamenon-required="true">
+      <h2>6. Referencias y ejemplos aportados por el cliente</h2>
+      <p>Agregar imágenes o enlaces sólo como referencias de intención. Para cada referencia explicar qué se quiere conservar, qué se quiere evitar y por qué. Una imagen no se copia literalmente ni autoriza una pantalla.</p>
+      <figure data-agamenon-reference="true" data-agamenon-placeholder="true">
+        <img src="about:blank" alt="Reemplazar por una imagen de referencia y escribir un texto alternativo descriptivo">
+        <figcaption><strong>Qué comunica o inspira:</strong> reemplazar este texto.</figcaption>
+        <p data-agamenon-field="preserve"><strong>Conservar:</strong> reemplazar este texto.</p>
+        <p data-agamenon-field="avoid"><strong>Evitar:</strong> reemplazar este texto.</p>
+        <p data-agamenon-field="rationale"><strong>Por qué es relevante:</strong> reemplazar este texto.</p>
+      </figure>
+    </section>
+
+    <section data-agamenon-section="general-invariants" data-agamenon-required="true" data-agamenon-source="agamenon">
+      <h2>7. Suelo general que toda implementación debe respetar</h2>
+      <p>Estas reglas son invariantes del arnés Agamenon. El cliente puede explicar su traducción al producto, pero no convertir una preferencia visual en una excepción:</p>
+      <ul>
+        <li data-agamenon-invariant="content-reachable">El contenido importante y la acción necesaria deben ser alcanzables.</li>
+        <li data-agamenon-invariant="scroll-ownership">El scroll vertical debe tener un dueño explícito.</li>
+        <li data-agamenon-invariant="horizontal-overflow">El body no debe adquirir overflow horizontal accidental; el scroll horizontal queda confinado a regiones que realmente requieren dos dimensiones.</li>
+        <li data-agamenon-invariant="reflow">El layout debe hacer reflow y no ocultar información importante mediante clipping.</li>
+        <li data-agamenon-invariant="focus-visibility">El orden de lectura, visual y de foco debe conservar el significado de la tarea, y el foco no puede quedar obstruido.</li>
+        <li data-agamenon-invariant="action-context">Las acciones deben estar relacionadas con el objeto que modifican y ser alcanzables.</li>
+        <li data-agamenon-invariant="feedback-recovery">Las acciones deben tener feedback y recuperación.</li>
+        <li data-agamenon-invariant="state-coverage">La implementación debe contemplar estados reales, contenido largo, vacío, carga, error y recuperación cuando apliquen.</li>
+      </ul>
+    </section>
+
+    <section data-agamenon-section="boundaries" data-agamenon-required="true">
+      <h2>8. Límites y cosas que no se deben inferir</h2>
+      <div data-agamenon-placeholder="true">
+        <p>Escribir qué no busca el proyecto, qué referencias no deben copiarse, qué decisiones quedan abiertas y qué supuestos necesitan validación con personas usuarias.</p>
+      </div>
+    </section>
+
+    <section data-agamenon-section="approval" data-agamenon-required="true">
+      <h2>9. Aprobación del brief</h2>
+      <div data-agamenon-placeholder="true">
+        <p>Registrar nombre o rol de quien aprueba, fecha, alcance de la aprobación y versión del brief. La aprobación confirma la intención macro, no aprueba ninguna pantalla concreta.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

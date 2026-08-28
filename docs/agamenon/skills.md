@@ -9,7 +9,11 @@ Agamenon mantiene una skill raíz con el mismo nombre operativo de cada módulo 
 | `test` | `agamenon-test` | Diseño, selección, ejecución y evidencia de pruebas |
 | `release` | `agamenon-release` | Gates locales y preparación de entrega |
 | `improve` | `agamenon-improve` | Fallos, fricción reproducible y mejora gobernada |
-| `ui` | `agamenon-ui` | System design agnóstico, layout, flujo y evidencia |
+| `ui` | `agamenon-ui` | Brief HTML de intención, bootstrap, autoridad, expansión, creación de pantalla, layout, flujo y evidencia |
 | `output` | `agamenon-output` | Validación, render y artefactos de comunicación |
 
 `skill/agamenon/SKILL.md` coordina el método completo; no reemplaza las skills de módulo. Cada skill debe usar la CLI como autoridad determinista, conservar evidencia y detenerse ante un gate fallido. Las decisiones de negocio y los adaptadores pertenecen al proyecto consumidor.
+
+La skill UI crea y consume un brief HTML inicial (`docs/ui-intent.html`) para que el cliente registre objetivo,
+filosofía, tono, referencias y límites. Es una guía conceptual; no sustituye la autoridad visual de una ruta ni
+define tokens, primitivas, componentes o templates.

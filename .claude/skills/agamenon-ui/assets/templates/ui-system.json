@@ -4,6 +4,13 @@
   "name": "Project UI system",
   "scope": "system",
   "platform": "web",
+  "intentDocument": {
+    "path": "docs/ui-intent.html",
+    "format": "html",
+    "status": "draft",
+    "owner": "project-owner",
+    "version": 1
+  },
   "layers": {
     "foundations": { "source": "docs/ui/foundations.md", "owner": "project-owner" },
     "tokens": { "source": "docs/ui/tokens.md", "owner": "project-owner" },
@@ -49,6 +56,12 @@
     "feedbackOnStateChange": true,
     "recoveryDeclared": true,
     "mutationRepeatSemantics": "declared-per-mutation"
+  },
+  "creationPolicy": {
+    "defaultLoop": ["audit", "classify", "capability-check", "authority-or-bootstrap", "expand-or-screen", "verify", "improve"],
+    "emptySystemDecision": "BOOTSTRAP_REQUIRED",
+    "missingAuthorityDecision": "AUTHORITY_REQUIRED",
+    "missingCapabilityDecision": "EXPANSION_REQUIRED"
   },
   "routes": [],
   "verification": {

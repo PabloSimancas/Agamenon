@@ -48,20 +48,22 @@ La cobertura de output depende de la versión y del tipo de herramienta; un runt
 ### System design UI
 
 El módulo `ui` es una capa determinista adicional del arnés. `skill/agamenon-ui` contiene el método agnóstico y los
-roles de agente; `ui.js` valida el manifiesto de siete capas, las políticas mínimas de layout/flujo y la evidencia
+roles de agente; `ui.js` valida el brief HTML inicial, el manifiesto de siete capas, las políticas mínimas de layout/flujo y la evidencia
 `route × viewport × state × fixture`. El proyecto consumidor aporta la autoridad visual, las rutas, los fixtures y
 el adaptador de renderizado. Agamenon no contiene tokens, componentes ni decisiones de negocio de MesaOnce.
 
-La skill ahora enruta subskills de `research`, `init`, `foundations`, `primitives`, `components`, `layout`, `patterns`,
-`flow`, `measure`, `audit`, `verify`, `improve` y `governance`. El registro de investigación separa requisitos
+La skill ahora enruta subskills de `intent`, `research`, `init`, `bootstrap`, `authority`, `expand`, `create`, `foundations`,
+`primitives`, `components`, `layout`, `patterns`, `flow`, `measure`, `audit`, `verify`, `improve` y `governance`. El registro de investigación separa requisitos
 normativos, modelos empíricos y heurísticas; así la IA puede fijar límites razonados sin convertir una preferencia
 visual o una regla de un proveedor en un gate universal. La investigación queda registrada en
 `docs/agamenon/ui-research.md` y en `skill/agamenon-ui/references/research-register.md`.
 
-La regla de cierre es explícita: una primitiva aprobada no demuestra una composición aprobada, y una captura visual
+La regla de creación es explícita: todo flujo empieza por un brief HTML de intención completo y aprobado y toda pantalla pasa por `audit → classify → capability check → authority/bootstrap
+→ expand o screen adoption → verify → improve`. Una primitiva aprobada no demuestra una composición aprobada, y una captura visual
 no demuestra un flujo de negocio. `ui verify` debe bloquear celdas ausentes, `NOT_RUN`, overflow de página, foco no
 alcanzable, acciones fuera de contexto, estados sin feedback y evidencia incompatible con el contrato. Hooks no son
-requisito para este módulo; CLI, evidencia y CI son la autoridad.
+requisito para este módulo; CLI, skill, evidencia y CI son la autoridad única. Los consumidores no deben conservar
+otro workflow UI con reglas competidoras.
 
 ### Routing
 

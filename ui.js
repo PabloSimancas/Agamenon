@@ -4,15 +4,41 @@ const fs = require('fs');
 const path = require('path');
 
 const SYSTEM_SCHEMA = 'agamenon.ui-system.v1';
+const INTENT_SCHEMA = 'agamenon.ui-intent.v1';
 const EVIDENCE_SCHEMA = 'agamenon.ui-evidence.v1';
 const REPORT_SCHEMA = 'agamenon.ui-report.v1';
 const AUDIT_SCHEMA = 'agamenon.ui-audit.v1';
+const CREATE_SCHEMA = 'agamenon.ui-create.v1';
 
 const LAYERS = ['foundations', 'tokens', 'coreSystems', 'components', 'patterns', 'guidelines', 'governance'];
 const ROUTE_ARCHETYPES = new Set(['simple-form', 'master-detail', 'card-grid', 'dense-data', 'board', 'dashboard', 'custom']);
 const AUTHORITY_KINDS = new Set(['mockup', 'template', 'pattern', 'reference', 'approved-runtime']);
+const CAPABILITY_STATUSES = new Set(['covered', 'open', 'entropic']);
 const VIEWPORT_CONTRACTS = new Set(['responsive-reflow', 'fixed-floor', 'native-adaptive']);
 const EVIDENCE_STATUSES = new Set(['PASS', 'FAIL', 'NOT_RUN']);
+const INTENT_STATUSES = new Set(['draft', 'approved']);
+const INTENT_REQUIRED_SECTIONS = [
+  'project-objective',
+  'audience-context',
+  'design-philosophy',
+  'tone-voice',
+  'visual-direction',
+  'reference-gallery',
+  'general-invariants',
+  'boundaries',
+  'approval'
+];
+const INTENT_REQUIRED_INVARIANTS = [
+  'content-reachable',
+  'scroll-ownership',
+  'horizontal-overflow',
+  'reflow',
+  'focus-visibility',
+  'action-context',
+  'feedback-recovery',
+  'state-coverage'
+];
+const INTENT_TEMPLATE_PATH = path.join(__dirname, 'skill', 'agamenon-ui', 'assets', 'templates', 'ui-intent.html');
 const REQUIRED_ASSERTIONS = [
   'contentReachable',
   'pageHorizontalOverflowFree',
@@ -69,6 +95,158 @@ function readJson(filePath) {
   }
 }
 
+function writeText(filePath, content, { overwrite = false } = {}) {
+  if (fs.existsSync(filePath) && !overwrite) throw new Error(`El archivo ya existe: ${filePath}. Usa --force para reemplazarlo.`);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const tempPath = `${filePath}.tmp-${process.pid}`;
+  fs.writeFileSync(tempPath, content, 'utf8');
+  try {
+    fs.renameSync(tempPath, filePath);
+  } catch (error) {
+    try { fs.unlinkSync(tempPath); } catch (_) { /* best effort */ }
+    throw error;
+  }
+  return filePath;
+}
+
+function createIntentTemplate() {
+  return fs.readFileSync(INTENT_TEMPLATE_PATH, 'utf8');
+}
+
+function htmlText(value) {
+  return String(value || '')
+    .replace(/<!--[\s\S]*?-->/gu, ' ')
+    .replace(/<script\b[\s\S]*?<\/script>/giu, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/giu, ' ')
+    .replace(/<[^>]+>/gu, ' ')
+    .replace(/&nbsp;/giu, ' ')
+    .replace(/&amp;/giu, '&')
+    .replace(/&lt;/giu, '<')
+    .replace(/&gt;/giu, '>')
+    .replace(/\s+/gu, ' ')
+    .trim();
+}
+
+function intentSection(html, sectionId) {
+  const escapedId = sectionId.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const expression = new RegExp(`<section\\b[^>]*data-agamenon-section=["']${escapedId}["'][^>]*>([\\s\\S]*?)<\\/section>`, 'iu');
+  return String(html || '').match(expression);
+}
+
+function inspectIntentDocument(content, filePath = null) {
+  const html = String(content || '');
+  const errors = [];
+  const sections = {};
+  const root = html.match(/<html\b([^>]*)>/iu)?.[1] || '';
+  const schema = root.match(/data-agamenon-intent-schema=["']([^"']+)["']/iu)?.[1] || null;
+  const documentVersion = root.match(/data-agamenon-intent-version=["']([^"']+)["']/iu)?.[1] || null;
+  const status = root.match(/data-agamenon-intent-status=["']([^"']+)["']/iu)?.[1] || null;
+
+  if (!/^\s*<!doctype\s+html\b/iu.test(html)) errors.push('El brief debe comenzar con <!doctype html>.');
+  if (!/<html\b[\s\S]*<\/html>/iu.test(html)) errors.push('El brief debe contener un documento HTML completo.');
+  if (schema !== INTENT_SCHEMA) errors.push(`data-agamenon-intent-schema debe ser ${INTENT_SCHEMA}.`);
+  if (documentVersion !== '1') errors.push('data-agamenon-intent-version debe ser 1.');
+  if (!INTENT_STATUSES.has(status)) errors.push('data-agamenon-intent-status debe ser draft o approved.');
+
+  for (const sectionId of INTENT_REQUIRED_SECTIONS) {
+    const match = intentSection(html, sectionId);
+    if (!match) {
+      errors.push(`Falta la sección obligatoria ${sectionId}.`);
+      sections[sectionId] = { present: false, complete: false, words: 0 };
+      continue;
+    }
+    const body = match[1];
+    const placeholder = /data-agamenon-placeholder=["']true["']/iu.test(body);
+    const text = htmlText(body);
+    const complete = !placeholder && text.length > 0;
+    if (placeholder || !complete) errors.push(`La sección ${sectionId} todavía no está completada.`);
+    sections[sectionId] = { present: true, complete, words: text ? text.split(/\s+/u).length : 0 };
+  }
+
+  const generalInvariantSection = intentSection(html, 'general-invariants')?.[1] || '';
+  const invariants = {};
+  for (const invariantId of INTENT_REQUIRED_INVARIANTS) {
+    const escapedId = invariantId.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    const present = new RegExp(`data-agamenon-invariant=["']${escapedId}["']`, 'iu').test(generalInvariantSection);
+    invariants[invariantId] = present;
+    if (!present) errors.push(`Falta la invariante general ${invariantId} en el brief.`);
+  }
+
+  const imageCount = (html.match(/<img\b/giu) || []).length;
+  const referenceCount = (html.match(/<figure\b[^>]*data-agamenon-reference=["']true["'][^>]*>/giu) || []).length;
+  if (status === 'draft' && errors.length === 0) errors.push('El brief está completo, pero debe aprobarse antes de crear una pantalla.');
+  const result = {
+    schema: INTENT_SCHEMA,
+    version: 1,
+    file: filePath,
+    documentVersion,
+    status,
+    ok: errors.length === 0,
+    ready: errors.length === 0 && status === 'approved',
+    errors,
+    sections,
+    invariants,
+    references: { figures: referenceCount, images: imageCount }
+  };
+  return result;
+}
+
+function inspectIntentFile(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) {
+    return {
+      schema: INTENT_SCHEMA,
+      version: 1,
+      file: filePath,
+      status: null,
+      ok: false,
+      ready: false,
+      errors: ['El documento HTML de intención no existe.'],
+      sections: {},
+      invariants: {},
+      references: { figures: 0, images: 0 }
+    };
+  }
+  try {
+    return inspectIntentDocument(fs.readFileSync(filePath, 'utf8'), filePath);
+  } catch (error) {
+    return {
+      schema: INTENT_SCHEMA,
+      version: 1,
+      file: filePath,
+      status: null,
+      ok: false,
+      ready: false,
+      errors: [error.message],
+      sections: {},
+      invariants: {},
+      references: { figures: 0, images: 0 }
+    };
+  }
+}
+
+function validateIntentReference(manifest, errors) {
+  const intent = manifest.intentDocument;
+  if (!isObject(intent)) {
+    errors.push('intentDocument es obligatorio: el flujo UI requiere un brief HTML inicial.');
+    return;
+  }
+  for (const key of ['path', 'format', 'status', 'owner']) if (!nonEmptyString(intent[key])) errors.push(`intentDocument.${key} es obligatorio.`);
+  if (intent.format !== 'html') errors.push('intentDocument.format debe ser html.');
+  if (!INTENT_STATUSES.has(intent.status)) errors.push('intentDocument.status debe ser draft o approved.');
+  if (intent.version !== 1) errors.push('intentDocument.version debe ser 1.');
+}
+
+function intentForManifest(manifest, rootDir) {
+  const reference = manifest?.intentDocument;
+  if (!isObject(reference) || !nonEmptyString(reference.path)) return inspectIntentFile(null);
+  return inspectIntentFile(path.resolve(rootDir || process.cwd(), reference.path));
+}
+
+function intentErrors(intent) {
+  if (!intent) return [];
+  return asArray(intent.errors).map((error) => `intentDocument: ${error}`);
+}
+
 function writeJson(filePath, value, { overwrite = false } = {}) {
   if (fs.existsSync(filePath) && !overwrite) throw new Error(`El archivo ya existe: ${filePath}. Usa --force para reemplazarlo.`);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -94,6 +272,13 @@ function createTemplate() {
     name: 'Project UI system',
     scope: 'system',
     platform: 'web',
+    intentDocument: {
+      path: 'docs/ui-intent.html',
+      format: 'html',
+      status: 'draft',
+      owner: 'project-owner',
+      version: 1
+    },
     layers,
     layoutPolicy: {
       viewport: {
@@ -131,6 +316,12 @@ function createTemplate() {
       feedbackOnStateChange: true,
       recoveryDeclared: true,
       mutationRepeatSemantics: 'declared-per-mutation'
+    },
+    creationPolicy: {
+      defaultLoop: ['audit', 'classify', 'capability-check', 'authority-or-bootstrap', 'expand-or-screen', 'verify', 'improve'],
+      emptySystemDecision: 'BOOTSTRAP_REQUIRED',
+      missingAuthorityDecision: 'AUTHORITY_REQUIRED',
+      missingCapabilityDecision: 'EXPANSION_REQUIRED'
     },
     routes: [],
     verification: {
@@ -231,6 +422,24 @@ function validateFlowPolicy(manifest, errors) {
   if (policy.mutationRepeatSemantics !== 'declared-per-mutation') errors.push('flowPolicy.mutationRepeatSemantics debe ser declared-per-mutation.');
 }
 
+function validateCreationPolicy(manifest, errors) {
+  const policy = manifest.creationPolicy;
+  const expectedLoop = ['audit', 'classify', 'capability-check', 'authority-or-bootstrap', 'expand-or-screen', 'verify', 'improve'];
+  if (!isObject(policy)) {
+    errors.push('creationPolicy es obligatorio para aplicar el loop UI por defecto.');
+    return;
+  }
+  if (!Array.isArray(policy.defaultLoop) || JSON.stringify(policy.defaultLoop) !== JSON.stringify(expectedLoop)) {
+    errors.push('creationPolicy.defaultLoop debe declarar audit → classify → capability-check → authority-or-bootstrap → expand-or-screen → verify → improve.');
+  }
+  for (const key of ['emptySystemDecision', 'missingAuthorityDecision', 'missingCapabilityDecision']) {
+    if (!nonEmptyString(policy[key])) errors.push(`creationPolicy.${key} es obligatorio.`);
+  }
+  if (policy.emptySystemDecision !== 'BOOTSTRAP_REQUIRED') errors.push('creationPolicy.emptySystemDecision debe ser BOOTSTRAP_REQUIRED.');
+  if (policy.missingAuthorityDecision !== 'AUTHORITY_REQUIRED') errors.push('creationPolicy.missingAuthorityDecision debe ser AUTHORITY_REQUIRED.');
+  if (policy.missingCapabilityDecision !== 'EXPANSION_REQUIRED') errors.push('creationPolicy.missingCapabilityDecision debe ser EXPANSION_REQUIRED.');
+}
+
 function validateRoute(route, index, errors, cells) {
   const label = `routes[${index}]`;
   if (!isObject(route)) {
@@ -262,6 +471,13 @@ function validateRoute(route, index, errors, cells) {
     for (const key of ['primaryAction', 'actionContext', 'recovery']) if (!nonEmptyString(route.flow[key])) errors.push(`${label}.flow.${key} es obligatorio.`);
   }
 
+  const capability = route.capabilityCheck;
+  if (!isObject(capability) || !CAPABILITY_STATUSES.has(capability.status) || !nonEmptyString(capability.source) || !nonEmptyString(capability.owner)) {
+    errors.push(`${label}.capabilityCheck requiere status (covered|open|entropic), source y owner.`);
+  } else if (capability.status !== 'covered' && !nonEmptyString(capability.gap)) {
+    errors.push(`${label}.capabilityCheck.gap es obligatorio cuando status no es covered.`);
+  }
+
   const surfaces = asArray(route.surfaces);
   if (!surfaces.length) errors.push(`${label}.surfaces requiere al menos una superficie.`);
   surfaces.forEach((surface, surfaceIndex) => {
@@ -276,7 +492,7 @@ function validateRoute(route, index, errors, cells) {
   }
 }
 
-function validateManifest(manifest) {
+function validateManifest(manifest, { intent = null } = {}) {
   const errors = [];
   const warnings = [];
   const cells = [];
@@ -286,9 +502,12 @@ function validateManifest(manifest) {
   if (manifest.version !== 1) errors.push('version debe ser 1.');
   for (const key of ['name', 'scope', 'platform']) if (!nonEmptyString(manifest[key])) errors.push(`${key} es obligatorio.`);
   if (!['system', 'product', 'screen', 'component', 'pattern'].includes(manifest.scope)) errors.push('scope no es válido.');
+  validateIntentReference(manifest, errors);
+  if (intent) errors.push(...intentErrors(intent));
   validateLayers(manifest, errors);
   validateLayoutPolicy(manifest, errors);
   validateFlowPolicy(manifest, errors);
+  validateCreationPolicy(manifest, errors);
   if (!isObject(manifest.verification) || manifest.verification.evidenceSchema !== EVIDENCE_SCHEMA || !nonEmptyString(manifest.verification.evidenceDir) || !nonEmptyString(manifest.verification.adapter)) errors.push('verification requiere evidenceSchema, evidenceDir y adapter.');
 
   const routes = asArray(manifest.routes);
@@ -304,14 +523,85 @@ function validateManifest(manifest) {
     viewports: new Set(cells.map((cell) => `${cell.routeId}::${cell.viewport}`)).size,
     expectedCells: cells.length
   };
-  return { schema: AUDIT_SCHEMA, ok: errors.length === 0, errors, warnings, metrics, cells, manifest };
+  return { schema: AUDIT_SCHEMA, ok: errors.length === 0, errors, warnings, metrics, cells, manifest, intent };
 }
 
-function auditFile(filePath) {
+function auditFile(filePath, rootDir = process.cwd()) {
   try {
-    return validateManifest(readJson(filePath));
+    const manifest = readJson(filePath);
+    return validateManifest(manifest, { intent: intentForManifest(manifest, rootDir) });
   } catch (error) {
     return { schema: AUDIT_SCHEMA, ok: false, errors: [error.message], warnings: [], metrics: { routes: 0, states: 0, viewports: 0, expectedCells: 0 }, cells: [], manifest: null };
+  }
+}
+
+function creationPlan(manifest, routeId, { intent = null } = {}) {
+  const base = { schema: CREATE_SCHEMA, version: 1, routeId: routeId || null, decision: null, phase: null, blockers: [], audit: null, intent, next: null };
+  if (!isObject(manifest)) {
+    return { ...base, decision: 'BOOTSTRAP_REQUIRED', phase: 'bootstrap', blockers: ['SYSTEM_MANIFEST_MISSING'], next: 'Ejecutar `agamenon ui init` y completar el contexto semántico antes de crear una pantalla.' };
+  }
+
+  const audit = validateManifest(manifest, { intent });
+  const routes = asArray(manifest.routes);
+  const withAudit = (value) => ({ ...value, audit: { ok: audit.ok, errors: audit.errors, warnings: audit.warnings, metrics: audit.metrics, intent: audit.intent } });
+
+  if (!routes.length) {
+    return withAudit({ ...base, decision: 'BOOTSTRAP_REQUIRED', phase: 'bootstrap', blockers: ['SYSTEM_EMPTY'], next: 'Definir usuario, tarea, autoridad, fixture y la primera ruta representativa; después construir el system design mínimo.' });
+  }
+
+  const intentReady = isObject(manifest.intentDocument)
+    && manifest.intentDocument.status === 'approved'
+    && (!intent || intent.ready === true);
+  if (!intentReady) {
+    const blocker = !isObject(manifest.intentDocument)
+      ? 'INTENT_DOCUMENT_DECLARATION_MISSING'
+      : intent && !intent.ready
+        ? 'INTENT_DOCUMENT_NOT_READY'
+        : 'INTENT_DOCUMENT_NOT_APPROVED';
+    return withAudit({ ...base, decision: 'INTENT_REQUIRED', phase: 'intent', blockers: [blocker], next: 'Completar y aprobar el brief HTML inicial; volver a ejecutar `agamenon ui audit` y después `agamenon ui create`.' });
+  }
+
+  const route = routes.find((item) => item?.id === routeId);
+  if (!route) {
+    return withAudit({ ...base, decision: 'AUTHORITY_REQUIRED', phase: 'authority', blockers: ['ROUTE_NOT_DECLARED'], next: 'Registrar la nueva ruta con autoridad aprobada, contract, fixture, estados y viewports antes de implementarla.' });
+  }
+
+  const authority = route.authority;
+  if (!isObject(authority) || !AUTHORITY_KINDS.has(authority.kind) || !nonEmptyString(authority.source) || authority.status !== 'approved') {
+    return withAudit({ ...base, decision: 'AUTHORITY_REQUIRED', phase: 'authority', blockers: ['AUTHORITY_MISSING_OR_UNAPPROVED'], next: 'Crear o actualizar la autoridad visual, obtener aprobación explícita y registrarla en la entrada de la ruta.' });
+  }
+
+  const capability = route.capabilityCheck;
+  if (!isObject(capability) || !CAPABILITY_STATUSES.has(capability.status) || !nonEmptyString(capability.source) || !nonEmptyString(capability.owner)) {
+    return withAudit({ ...base, decision: 'CLASSIFICATION_REQUIRED', phase: 'classify', blockers: ['CAPABILITY_CLASSIFICATION_MISSING'], next: 'Clasificar la brecha como covered, open o entropic y registrar su owner y fuente antes de crear la pantalla.' });
+  }
+  if (capability.status !== 'covered') {
+    return withAudit({ ...base, decision: 'EXPANSION_REQUIRED', phase: 'expand', blockers: [`CAPABILITY_${capability.status.toUpperCase()}`], next: 'Cerrar primero la capacidad reusable o el constraint/SSOT en su capa dueña y volver a ejecutar `agamenon ui create`.' });
+  }
+
+  if (audit.errors.length) {
+    return withAudit({ ...base, decision: 'AUDIT_REQUIRED', phase: 'audit', blockers: audit.errors, next: 'Corregir el manifiesto y repetir `agamenon ui audit` antes de crear la pantalla.' });
+  }
+
+  return withAudit({ ...base, decision: 'SCREEN_READY', phase: 'screen', next: 'Implementar la pantalla consumiendo la autoridad, el shell, el patrón y las capacidades declaradas; después ejecutar `agamenon ui verify`.' });
+}
+
+function creationPlanFile(filePath, routeId, rootDir = process.cwd()) {
+  if (!fs.existsSync(filePath)) return creationPlan(null, routeId);
+  try {
+    const manifest = readJson(filePath);
+    return creationPlan(manifest, routeId, { intent: intentForManifest(manifest, rootDir) });
+  } catch (error) {
+    return {
+      schema: CREATE_SCHEMA,
+      version: 1,
+      routeId: routeId || null,
+      decision: 'AUDIT_REQUIRED',
+      phase: 'audit',
+      blockers: ['SYSTEM_MANIFEST_INVALID', error.message],
+      audit: null,
+      next: 'Reparar el manifiesto JSON y repetir `agamenon ui audit`.'
+    };
   }
 }
 
@@ -346,8 +636,9 @@ function listEvidenceFiles(evidenceDir) {
   return fs.readdirSync(evidenceDir).filter((name) => name.toLowerCase().endsWith('.json')).map((name) => path.join(evidenceDir, name));
 }
 
-function verifyManifest(manifest, evidenceDir) {
-  const audit = validateManifest(manifest);
+function verifyManifest(manifest, evidenceDir, options = {}) {
+  const intent = options.intent || (options.rootDir ? intentForManifest(manifest, options.rootDir) : null);
+  const audit = validateManifest(manifest, { intent });
   const failures = [...audit.errors];
   const warnings = [...audit.warnings];
   const expected = new Map(audit.cells.map((cell) => [cell.key, cell]));
@@ -401,6 +692,12 @@ function recommendationsFor(report) {
     current.evidence.add(evidence);
     counts.set(key, current);
   };
+  for (const failure of asArray(report.audit?.errors)) {
+    const text = String(failure);
+    if (/intentDocument|brief HTML|brief está/iu.test(text)) {
+      add('intent', 'authority', 'Completar y aprobar el brief HTML inicial antes de modificar rutas o ampliar el system design.', 'intent-document');
+    }
+  }
   for (const cell of asArray(report.cells)) {
     for (const failure of asArray(cell.failures)) {
       const text = String(failure);
@@ -438,14 +735,30 @@ function envelope(status, decision, recommendation, nextAction, benefits, risks,
 }
 
 function auditEnvelope(result, filePath) {
+  const empty = result.metrics.routes === 0 && result.metrics.expectedCells === 0;
   return envelope(
-    result.ok && result.metrics.expectedCells > 0 ? 'PASS' : 'FAIL',
-    result.ok ? 'El contrato agnóstico de UI es estructuralmente válido.' : 'El contrato agnóstico de UI tiene brechas que impiden reproducirlo.',
-    result.ok && result.metrics.expectedCells > 0 ? 'Usar el contrato para generar fixtures y evidencia por ruta.' : 'Cerrar primero las capas, las políticas y las rutas declaradas.',
-    result.ok && result.metrics.expectedCells > 0 ? 'Ejecutar `agamenon ui verify --file <manifest> --evidence-dir <dir>`.' : 'Corregir el manifiesto y repetir `agamenon ui audit`.',
+    empty ? 'BLOCKED' : result.ok ? 'PASS' : 'FAIL',
+    empty ? 'El system design está vacío y requiere bootstrap.' : result.ok ? 'El contrato agnóstico de UI es estructuralmente válido.' : 'El contrato agnóstico de UI tiene brechas que impiden reproducirlo.',
+    empty ? 'Completar el contexto, la autoridad y la primera ruta antes de implementar.' : result.ok ? 'Usar el contrato para generar fixtures y evidencia por ruta.' : 'Cerrar primero las capas, las políticas y las rutas declaradas.',
+    empty ? 'Ejecutar `agamenon ui create --file <manifest> --route <route>` después de registrar la primera ruta.' : result.ok ? 'Ejecutar `agamenon ui verify --file <manifest> --evidence-dir <dir>`.' : 'Corregir el manifiesto y repetir `agamenon ui audit`.',
     ['Hace explícita la separación entre sistema y proyecto consumidor.', 'Detecta rutas y estados sin contrato antes de construir componentes.'],
     result.warnings.slice(0, 3).map((warning) => ({ description: warning, mitigation: 'Declarar la decisión o ampliar el manifiesto.' })),
     { audit: result },
+    filePath ? [{ path: filePath, label: 'Manifiesto UI' }] : []
+  );
+}
+
+function createEnvelope(result, filePath) {
+  const ready = result.decision === 'SCREEN_READY';
+  const next = result.next || 'Resolver el bloqueo y repetir `agamenon ui create`.';
+  return envelope(
+    ready ? 'PASS' : 'BLOCKED',
+    ready ? 'La ruta cumple las precondiciones para crear la pantalla.' : result.decision,
+    ready ? 'La pantalla puede implementarse como consumer del system design aprobado.' : 'La pantalla no debe implementarse todavía; el loop exige cerrar la fase previa.',
+    next,
+    ['Evita construir primero una pantalla sin autoridad ni capacidad reusable.', 'Deja explícita la separación entre bootstrap, expansión y adopción de ruta.'],
+    result.blockers.slice(0, 3).map((description) => ({ description, mitigation: next })),
+    { creation: result },
     filePath ? [{ path: filePath, label: 'Manifiesto UI' }] : []
   );
 }
@@ -481,7 +794,12 @@ function improveEnvelope(result, filePath) {
 
 module.exports = {
   AUDIT_SCHEMA,
+  CREATE_SCHEMA,
   EVIDENCE_SCHEMA,
+  INTENT_REQUIRED_INVARIANTS,
+  INTENT_REQUIRED_SECTIONS,
+  INTENT_SCHEMA,
+  INTENT_STATUSES,
   LAYERS,
   REPORT_SCHEMA,
   REQUIRED_ASSERTIONS,
@@ -489,14 +807,21 @@ module.exports = {
   auditEnvelope,
   auditFile,
   createTemplate,
+  createIntentTemplate,
+  creationPlan,
+  creationPlanFile,
+  createEnvelope,
   envelope,
   improveEnvelope,
   improveReport,
+  inspectIntentDocument,
+  inspectIntentFile,
   readJson,
   relative,
   validateEvidence,
   validateManifest,
   verifyEnvelope,
   verifyManifest,
+  writeText,
   writeJson
 };

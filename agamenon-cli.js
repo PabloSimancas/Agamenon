@@ -1896,27 +1896,46 @@ function commandUi() {
   try {
     if (action === 'init') {
       const target = path.resolve(rootDir, option('--out', 'docs/ui-system.json'));
-      uiModule.writeJson(target, uiModule.createTemplate(), { overwrite: hasFlag('--force') });
+      const intentTarget = path.resolve(rootDir, option('--intent', 'docs/ui-intent.html'));
+      const overwrite = hasFlag('--force');
+      if (!overwrite && fs.existsSync(target)) throw new Error(`El archivo ya existe: ${target}. Usa --force para reemplazarlo.`);
+      if (!overwrite && fs.existsSync(intentTarget)) throw new Error(`El archivo ya existe: ${intentTarget}. Usa --force para reemplazarlo.`);
+      const template = uiModule.createTemplate();
+      template.intentDocument.path = relativePath(intentTarget);
+      uiModule.writeJson(target, template, { overwrite });
+      uiModule.writeText(intentTarget, uiModule.createIntentTemplate(), { overwrite });
       const file = relativePath(target);
+      const intentFile = relativePath(intentTarget);
       const envelope = uiModule.envelope(
         'PASS',
-        'El contrato agnóstico de UI fue creado.',
-        'Completar las siete capas, las rutas, los estados y los viewports del proyecto consumidor.',
-        'Ejecutar `agamenon ui audit --file <manifest>` antes de implementar.',
-        ['Entrega una receta neutral respecto al framework.', 'Obliga a declarar layout, flujo y evidencia desde el inicio.'],
+        'El contrato UI y el brief HTML de intención fueron creados.',
+        'Completar y aprobar primero la intención macro; después completar el manifiesto, las rutas, los estados y los viewports.',
+        'Editar el brief HTML y cambiar su estado a approved antes de ejecutar `agamenon ui audit --file <manifest>`.',
+        ['Separa la filosofía del cliente de templates, primitivas y componentes.', 'Obliga a declarar intención, layout, flujo y evidencia desde el inicio.'],
         [],
-        { action: 'init', file },
-        [{ path: file, label: 'Manifiesto UI' }]
+        { action: 'init', file, intentDocument: intentFile },
+        [{ path: file, label: 'Manifiesto UI' }, { path: intentFile, label: 'Brief HTML de intención' }]
       );
       showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
       return;
     }
     if (action === 'audit') {
       const target = path.resolve(rootDir, option('--file', 'docs/ui-system.json'));
-      const result = uiModule.auditFile(target);
+      const result = uiModule.auditFile(target, rootDir);
       const envelope = uiModule.auditEnvelope(result, relativePath(target));
       showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
       if (!result.ok || result.metrics.expectedCells === 0) process.exitCode = 1;
+      return;
+    }
+    if (action === 'create') {
+      const manifestFile = option('--file', 'docs/ui-system.json');
+      const routeId = option('--route');
+      if (!routeId) throw new Error('`ui create` requiere --route <route>.');
+      const manifestPath = path.resolve(rootDir, manifestFile);
+      const result = uiModule.creationPlanFile(manifestPath, routeId, rootDir);
+      const envelope = uiModule.createEnvelope(result, relativePath(manifestPath));
+      showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (result.decision !== 'SCREEN_READY') process.exitCode = 1;
       return;
     }
     if (action === 'verify') {
@@ -1925,7 +1944,7 @@ function commandUi() {
       const manifestPath = path.resolve(rootDir, manifestFile);
       const manifest = uiModule.readJson(manifestPath);
       const evidenceDir = path.resolve(rootDir, option('--evidence-dir', manifest.verification?.evidenceDir || 'docs/ui/evidence'));
-      const result = uiModule.verifyManifest(manifest, evidenceDir);
+      const result = uiModule.verifyManifest(manifest, evidenceDir, { rootDir });
       const reportPath = path.resolve(rootDir, option('--out', 'docs/agamenon/logs/ui-verify-latest.json'));
       uiModule.writeJson(reportPath, result, { overwrite: true });
       const envelope = uiModule.verifyEnvelope(result, relativePath(reportPath));
@@ -1943,7 +1962,7 @@ function commandUi() {
       if (!result.ok) process.exitCode = 1;
       return;
     }
-    throw new Error('Usa `ui init`, `ui audit --file <manifest>`, `ui verify --file <manifest> [--evidence-dir <dir>]` o `ui improve --file <reporte>`.');
+    throw new Error('Usa `ui init`, `ui audit --file <manifest>`, `ui create --file <manifest> --route <route>`, `ui verify --file <manifest> [--evidence-dir <dir>]` o `ui improve --file <reporte>`.');
   } catch (error) {
     console.error(`[Agamenón] UI rechazado: ${error.message}`);
     process.exitCode = 1;
@@ -2036,9 +2055,10 @@ function printHelp() {
   test suites validate Valida archivos, outcomes, comandos y dependencias.
   test plan         Selecciona por perfil o alcance: --suite <id>|--domain <dominio>|--level <nivel>|--impact.
   test run          Ejecuta el plan o una suite: [--cmd "<comando>"] [--suite <id>|--domain <dominio>|--impact] [--profile fast|balanced|full].
-  ui init            Crea un contrato agnóstico de system design: --out <manifest> [--force].
-  ui audit           Valida capas, políticas, rutas, estados y viewports: --file <manifest>.
-  ui verify          Valida evidencia route × viewport × state × fixture: --file <manifest> [--evidence-dir <dir>] [--out <reporte>].
+  ui init            Crea contrato agnóstico y brief HTML de intención: --out <manifest> [--intent <html>] [--force].
+  ui audit           Valida brief, capas, políticas, rutas, estados y viewports: --file <manifest>.
+  ui create          Ejecuta el gate de intención → audit → classify → authority/expansion antes de crear una pantalla: --file <manifest> --route <route>.
+  ui verify          Valida brief y evidencia route × viewport × state × fixture: --file <manifest> [--evidence-dir <dir>] [--out <reporte>].
   ui improve         Clasifica brechas de layout, flujo, fundamentos, runtime y gobernanza: --file <reporte>.
   improve scan      Busca señales reproducibles sin modificar el código.
   improve feedback  Registra feedback.v1 de una instancia o del núcleo.

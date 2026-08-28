@@ -120,7 +120,7 @@ node agamenon-cli.js test suites init
 node agamenon-cli.js test suites validate --json-out
 
 # Contrato agnóstico para cualquier implementación de UI
-node agamenon-cli.js ui init --out docs/ui-system.json
+node agamenon-cli.js ui init --out docs/ui-system.json --intent docs/ui-intent.html
 node agamenon-cli.js ui audit --file docs/ui-system.json
 node agamenon-cli.js ui verify --file docs/ui-system.json --evidence-dir docs/ui/evidence
 node agamenon-cli.js ui improve --file docs/agamenon/logs/ui-verify-latest.json
@@ -145,7 +145,7 @@ La especificación operativa completa está en [docs/agamenon/context-philosophy
 
 El módulo de pruebas no considera suficiente que un botón “haga click” o que una función devuelva el valor esperado. La matriz debe declarar qué resultado de negocio cambia, quién lo ejecuta, qué precondiciones tiene, qué estado persistente y feedback debe producir, y cómo se recupera ante rechazo o repetición. La skill especializada está en `skill/agamenon-test/SKILL.md`.
 
-La skill `skill/agamenon-ui/SKILL.md` contiene el know-how agnóstico de system design: siete capas, contratos de layout/flujo, estado, autoridad, fixtures y evidencia. Su familia de subskills cubre `research`, `init`, `foundations`, `primitives`, `components`, `layout`, `patterns`, `flow`, `measure`, `audit`, `verify`, `improve` y `governance`. La investigación está registrada en `docs/agamenon/ui-research.md` y `skill/agamenon-ui/references/research-register.md`, separando normas, modelos empíricos y heurísticas. No contiene los tokens, componentes ni decisiones de negocio de ningún producto. El proyecto consumidor implementa su adaptador y sus rutas; `ui verify` valida el resultado medido. Los roles de agente están en `skill/agamenon-ui/agents/` y no requieren hooks.
+La skill `skill/agamenon-ui/SKILL.md` contiene el know-how agnóstico de system design: siete capas, brief HTML de intención, bootstrap, autoridad, expansión, contratos de layout/flujo, estado, fixtures y evidencia. Su familia de subskills cubre `intent`, `research`, `init`, `bootstrap`, `authority`, `expand`, `create`, `foundations`, `primitives`, `components`, `layout`, `patterns`, `flow`, `measure`, `audit`, `verify`, `improve` y `governance`. Toda pantalla debe pasar por `agamenon ui create` después de consumir un brief HTML completo y aprobado; sólo `SCREEN_READY` libera al consumer. La investigación está registrada en `docs/agamenon/ui-research.md` y `skill/agamenon-ui/references/research-register.md`, separando normas, modelos empíricos y heurísticas. No contiene los tokens, componentes ni decisiones de negocio de ningún producto. El proyecto consumidor implementa su adaptador y sus rutas; `ui verify` valida el resultado medido. Los roles de agente están en `skill/agamenon-ui/agents/` y no requieren hooks.
 
 ### Suites por nivel e impacto
 

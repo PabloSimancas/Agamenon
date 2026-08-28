@@ -19,6 +19,10 @@ instancias con datos reales. Atomic Design sirve como vocabulario, no como jerar
 - cuándo usar, cuándo no usar y cómo adaptarlo;
 - evidencia en una page/template real.
 
+Un pattern no está listo sólo por estar documentado: debe tener autoridad aprobada, contrato de slots, invariantes
+geométricas, identidad observable en runtime y al menos una ruta consumidora con evidencia determinista. La ruta debe
+usar el pattern real, no una composición equivalente hecha a mano.
+
 La investigación de patrones debe indexar por problema y tarea, no sólo por nombre. Si un pattern necesita demasiadas
 variantes, puede estar ocultando diferencias de negocio o una foundation ausente.
 

@@ -12,11 +12,17 @@ existe autoridad, adopción y evolución controlada.
 
 - owner por foundation, token, core layout, primitive, component, pattern y guideline;
 - autoridad visual y de código, con reconciliación explícita;
+- brief HTML de intención, con owner, versión, estado de aprobación y alcance;
 - versión de contrato, adapter, tokens y componentes;
 - changelog, deprecación, migración y compatibilidad;
 - inventario de consumidores y cobertura de adopción;
 - excepciones con id, alcance, motivo, owner, vencimiento y evidencia alternativa;
 - gate de drift, parity, accesibilidad, runtime y documentación.
+
+La gobernanza es parte del bootstrap, no una tarea posterior. El brief de intención es la fuente conceptual inicial;
+no se debe duplicar su filosofía en templates, componentes o reglas locales. Cada decisión debe tener una sola fuente de verdad y
+cada consumidor debe poder demostrar adopción. Las salidas generadas se regeneran desde la fuente; no se mantienen
+copias manuales "en lockstep".
 
 ## Versionamiento
 
@@ -25,3 +31,7 @@ implementación cuando cambia sólo una salida interna. Nunca llamar “minor”
 
 La gobernanza decide cuándo consolidar un componente nacido en un producto. La evidencia de uso real es necesaria,
 pero no suficiente: debe existir contrato portable y costo de mantenimiento aceptable.
+
+Al retirar una capacidad, marcarla deprecated, declarar reemplazo y migración; borrar sólo cuando no existan
+consumidores. Eliminar workflows UI duplicados es una excepción de consolidación del método, no una licencia para
+borrar implementación, evidencia o historia del producto.
