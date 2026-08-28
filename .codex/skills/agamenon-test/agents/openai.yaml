@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agamenon Test"
+  short_description: "Prueba resultados técnicos y de negocio"
+  default_prompt: "Usa $agamenon-test para diseñar y ejecutar pruebas reproducibles con evidencia fresca."

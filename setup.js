@@ -7,6 +7,7 @@ const output = require('./output');
 const migration = require('./migration');
 const context = require('./context');
 const enforcement = require('./enforcement');
+const testRunner = require('./test-runner');
 
 const INDEX_START = '<!-- AGAMENON:INDEX:START -->';
 const INDEX_END = '<!-- AGAMENON:INDEX:END -->';
@@ -14,7 +15,16 @@ const RTK_START = '<!-- AGAMENON:RTK:START -->';
 const RTK_END = '<!-- AGAMENON:RTK:END -->';
 const PROFILE_START = '<!-- AGAMENON:PROFILE:START -->';
 const PROFILE_END = '<!-- AGAMENON:PROFILE:END -->';
-const AGAMENON_SKILLS = ['agamenon', 'agamenon-testing'];
+const PUBLIC_MODULE_SKILLS = [
+  'agamenon-setup',
+  'agamenon-spec',
+  'agamenon-test',
+  'agamenon-release',
+  'agamenon-improve',
+  'agamenon-ui',
+  'agamenon-output'
+];
+const AGAMENON_SKILLS = ['agamenon', ...PUBLIC_MODULE_SKILLS];
 const SKILL_TARGETS = {
   codex: path.join('.codex', 'skills'),
   claude: path.join('.claude', 'skills')
@@ -119,6 +129,7 @@ function installSkills(rootDir) {
     ok: errors.length === 0,
     runtimes: Object.keys(SKILL_TARGETS),
     skills: AGAMENON_SKILLS,
+    publicModuleSkills: PUBLIC_MODULE_SKILLS,
     installed,
     errors
   };
@@ -140,6 +151,7 @@ function inspectSkills(rootDir) {
     ok: missing.length === 0,
     runtimes: Object.keys(SKILL_TARGETS),
     skills: AGAMENON_SKILLS,
+    publicModuleSkills: PUBLIC_MODULE_SKILLS,
     files,
     missing
   };
@@ -247,6 +259,7 @@ Agamenon es el arnés operativo del proyecto. Este índice se consulta bajo dema
 7. improve: registra fricción y propone cambios al núcleo.
 8. output: valida y renderiza la comunicación ejecutiva.
 9. enforcement: consulta el diseño de capas, estado actual y roadmap de enforcement.
+10. ui: fabrica y verifica un system design agnóstico con evidencia de rutas, estados y viewports.
 
 La fuente canónica del diseño de enforcement es [docs/agamenon/enforcement.md](docs/agamenon/enforcement.md).
 
@@ -296,6 +309,7 @@ function setupProject(rootDir, { buildGraph = true, strict = false, installTools
   if (process.env.AGAMENON_TEST_MODE === '1') buildGraph = false;
   const contextSetup = context.ensureContextArtifacts(rootDir);
   const enforcementSetup = enforcement.ensurePolicy(rootDir);
+  const suiteRegistrySetup = testRunner.ensureSuiteRegistry(rootDir);
   const enforcementAdapters = enforcement.ensureAdapters(rootDir);
   const enforcementAudit = enforcement.inspectPolicy(rootDir);
   const policy = output.ensurePolicy(rootDir);
@@ -336,6 +350,7 @@ function setupProject(rootDir, { buildGraph = true, strict = false, installTools
   const checks = [
     { check: 'Contexto canónico', ok: contextSetup.audit.policy.exists && contextSetup.audit.map.exists, detail: `${contextSetup.policy}; ${contextSetup.map}` },
     { check: 'Enforcement kernel', ok: enforcementAudit.ok, detail: enforcementSetup.path },
+    { check: 'Test suites', ok: Boolean(suiteRegistrySetup.registry), detail: suiteRegistrySetup.path },
     { check: 'Enforcement adapters', ok: enforcementAdapters.ok, detail: `${enforcementAdapters.codex.path}; ${enforcementAdapters.claude.path}` },
     { check: 'output-policy', ok: fs.existsSync(policy), detail: policy },
     { check: 'AGAMENON.md', ok: fs.existsSync(index), detail: index },
@@ -346,7 +361,7 @@ function setupProject(rootDir, { buildGraph = true, strict = false, installTools
     { check: 'Graphify project integration', ok: integrations.graphifyProject.ok, detail: integrations.graphifyProject.state + (integrations.graphifyProject.error ? `: ${integrations.graphifyProject.error}` : '') },
     { check: 'Grafo inicial', ok: graph.ok, detail: graph.state + (graph.error ? `: ${graph.error}` : '') }
   ];
-  const result = { ok: checks.every((item) => item.ok), root: rootDir, policy, index, integrations, skills, graph, context: contextSetup, enforcement: { ...enforcementSetup, audit: enforcementAudit, adapters: enforcementAdapters }, checks };
+  const result = { ok: checks.every((item) => item.ok), root: rootDir, policy, index, integrations, skills, graph, context: contextSetup, suiteRegistry: suiteRegistrySetup, enforcement: { ...enforcementSetup, audit: enforcementAudit, adapters: enforcementAdapters }, checks };
   if (strict && !result.ok) throw new Error(`Setup incompleto: ${checks.filter((item) => !item.ok).map((item) => item.check).join(', ')}`);
   return result;
 }
@@ -359,6 +374,13 @@ function inspectProject(rootDir) {
   const contextPolicy = path.join(rootDir, context.CONTEXT_POLICY_PATH);
   const contextMap = path.join(rootDir, context.CONTEXT_MAP_PATH);
   const enforcementAudit = enforcement.inspectPolicy(rootDir);
+  let suiteRegistry = { ok: false, path: 'docs/agamenon/test-suites.json', reason: 'No existe un registro de suites.' };
+  try {
+    const suiteAudit = testRunner.readSuiteRegistry(rootDir);
+    suiteRegistry = { ok: suiteAudit.ok, path: suiteAudit.path, reason: suiteAudit.reason, missing: suiteAudit.missing === true };
+  } catch (error) {
+    suiteRegistry.reason = error.message;
+  }
   const rtk = commandExists(process.env.AGAMENON_RTK || 'rtk');
   const graphify = commandExists(process.env.AGAMENON_GRAPHIFY || 'graphify');
   const graphifySkillCandidates = [
@@ -371,6 +393,7 @@ function inspectProject(rootDir) {
   const checks = [
     { check: 'Contexto canónico', ok: fs.existsSync(contextPolicy) && fs.existsSync(contextMap), detail: fs.existsSync(contextPolicy) && fs.existsSync(contextMap) ? `${contextPolicy}; ${contextMap}` : 'ausente; ejecuta setup context apply' },
     { check: 'Enforcement kernel', ok: enforcementAudit.ok, detail: enforcementAudit.ok ? enforcementAudit.path : enforcementAudit.errors.join(' ') },
+    { check: 'Test suites', ok: suiteRegistry.ok, detail: suiteRegistry.ok ? suiteRegistry.path : suiteRegistry.reason },
     { check: 'Enforcement adapters', ok: enforcementAudit.adapters.codex.configured && enforcementAudit.adapters.claude.configured, detail: enforcementAudit.adapters.codex.configured && enforcementAudit.adapters.claude.configured ? 'Codex y Claude: SessionStart, PreToolUse, PostToolUse, PermissionRequest, Stop y SubagentStop' : 'ausente; ejecuta init' },
     { check: 'output-policy', ok: fs.existsSync(policy), detail: fs.existsSync(policy) ? policy : 'ausente' },
     { check: 'AGAMENON.md', ok: fs.existsSync(index), detail: fs.existsSync(index) ? index : 'ausente' },
@@ -381,7 +404,7 @@ function inspectProject(rootDir) {
     { check: 'Graphify project integration', ok: Boolean(graphifySkill) || process.env.AGAMENON_TEST_MODE === '1', detail: graphifySkill || (process.env.AGAMENON_TEST_MODE === '1' ? 'test mode' : 'ausente; ejecuta setup init') },
     { check: 'Grafo inicial', ok: fs.existsSync(graph), detail: fs.existsSync(graph) ? graph : 'ausente' }
   ];
-  return { ok: checks.every((item) => item.ok), root: rootDir, checks, rtk, graphify, skills, graph: fs.existsSync(graph) ? graph : null };
+  return { ok: checks.every((item) => item.ok), root: rootDir, checks, rtk, graphify, skills, suiteRegistry, graph: fs.existsSync(graph) ? graph : null };
 }
 
 function auditProject(rootDir) {

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agamenon Spec"
+  short_description: "Asegura linaje, alcance y ownership"
+  default_prompt: "Usa $agamenon-spec para validar, reclamar, ejecutar y cerrar una micro-spec con evidencia."

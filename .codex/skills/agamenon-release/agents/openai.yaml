@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agamenon Release"
+  short_description: "Verifica gates antes de entregar"
+  default_prompt: "Usa $agamenon-release para comprobar los gates locales y preparar un release sin publicar implícitamente."

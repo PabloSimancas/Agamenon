@@ -14,6 +14,7 @@ Agamenon es el arnés operativo del proyecto. Este índice se consulta bajo dema
 7. improve: registra fricción y propone cambios al núcleo.
 8. output: valida y renderiza la comunicación ejecutiva.
 9. enforcement: consulta el diseño de capas, estado actual y roadmap de enforcement.
+10. ui: fabrica y verifica un system design agnóstico con evidencia de rutas, estados y viewports.
 
 La fuente canónica del diseño de enforcement es [docs/agamenon/enforcement.md](docs/agamenon/enforcement.md).
 

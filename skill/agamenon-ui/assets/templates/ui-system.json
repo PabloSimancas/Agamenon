@@ -1,0 +1,60 @@
+{
+  "schema": "agamenon.ui-system.v1",
+  "version": 1,
+  "name": "Project UI system",
+  "scope": "system",
+  "platform": "web",
+  "layers": {
+    "foundations": { "source": "docs/ui/foundations.md", "owner": "project-owner" },
+    "tokens": { "source": "docs/ui/tokens.md", "owner": "project-owner" },
+    "coreSystems": { "source": "docs/ui/core-systems.md", "owner": "project-owner" },
+    "components": { "source": "docs/ui/components.md", "owner": "project-owner" },
+    "patterns": { "source": "docs/ui/patterns.md", "owner": "project-owner" },
+    "guidelines": { "source": "docs/ui/guidelines.md", "owner": "project-owner" },
+    "governance": { "source": "docs/ui/governance.md", "owner": "project-owner" }
+  },
+  "layoutPolicy": {
+    "viewport": {
+      "contract": "responsive-reflow",
+      "minWidthCssPx": 320,
+      "minHeightCssPx": 256,
+      "tested": [
+        { "id": "minimum", "width": 320, "height": 256 },
+        { "id": "desktop", "width": 1280, "height": 720 }
+      ]
+    },
+    "scroll": {
+      "pageHorizontal": "forbidden",
+      "pageVertical": "must-be-reachable",
+      "localHorizontal": "allowed-when-two-dimensional",
+      "localVertical": "allowed-when-overflow",
+      "ownership": "declared-per-surface"
+    },
+    "focus": {
+      "sourceOrderMeaningful": true,
+      "orderMeaningful": true,
+      "visible": true,
+      "notObscured": true
+    },
+    "interaction": {
+      "minimumTargetCssPx": 24,
+      "primaryActionPerSurface": 1,
+      "actionContextDeclared": true
+    },
+    "reflow": { "required": true, "exceptions": [] }
+  },
+  "flowPolicy": {
+    "requiredAsyncStates": ["loading", "error"],
+    "requiredDataStates": ["empty", "populated"],
+    "feedbackOnStateChange": true,
+    "recoveryDeclared": true,
+    "mutationRepeatSemantics": "declared-per-mutation"
+  },
+  "routes": [],
+  "verification": {
+    "evidenceSchema": "agamenon.ui-evidence.v1",
+    "evidenceDir": "docs/ui/evidence",
+    "adapter": "project-owned",
+    "commands": []
+  }
+}

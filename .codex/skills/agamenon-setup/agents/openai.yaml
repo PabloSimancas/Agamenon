@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agamenon Setup"
+  short_description: "Instala y audita el arnés Agamenon"
+  default_prompt: "Usa $agamenon-setup para instalar, auditar o reparar el arnés Agamenon de forma reproducible."

@@ -1,0 +1,27 @@
+{
+  "schema": "agamenon.ui-evidence.v1",
+  "version": 1,
+  "routeId": "orders",
+  "state": "populated",
+  "viewport": { "id": "desktop", "width": 1280, "height": 720 },
+  "fixture": { "id": "orders-seed-v1" },
+  "source": { "commit": "<project-commit>", "diffHash": "<diff-hash>", "adapterVersion": "<adapter-version>" },
+  "status": "PASS",
+  "assertions": {
+    "contentReachable": true,
+    "pageHorizontalOverflowFree": true,
+    "localScrollOwned": true,
+    "reflow": true,
+    "sourceOrderMeaningful": true,
+    "focusOrder": true,
+    "focusNotObscured": true,
+    "targetSize": true,
+    "primaryActionReachable": true,
+    "actionContext": true,
+    "feedbackVisible": true,
+    "recoveryDeclared": true,
+    "stateRendered": true,
+    "authorityMatch": true
+  },
+  "geometry": { "checks": [{ "id": "content-region-visible", "pass": true }] }
+}

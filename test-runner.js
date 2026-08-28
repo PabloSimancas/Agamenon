@@ -8,9 +8,13 @@ const output = require('./output');
 
 const RECEIPT_SCHEMA = 'agamenon.test-receipt.v1';
 const DESIGN_SCHEMA = 'agamenon.test-design.v1';
+const SUITE_SCHEMA = 'agamenon.test-suites.v1';
 const DESIGN_PATH = path.join('docs', 'agamenon', 'test-design.json');
+const SUITE_PATH = path.join('docs', 'agamenon', 'test-suites.json');
 const IGNORED_PREFIXES = ['docs/agamenon/logs/', 'graphify-out/'];
 const DEFAULT_LIMITS = Object.freeze({ timeoutMs: 15 * 60 * 1000, maxBufferBytes: 20 * 1024 * 1024 });
+const TEST_LEVELS = new Set(['fast', 'business', 'critical', 'full']);
+const PROFILE_NAMES = ['fast', 'balanced', 'full'];
 
 function normalizedPath(rootDir, filePath) {
   return path.relative(rootDir, filePath).replaceAll('\\', '/');
@@ -151,6 +155,204 @@ function readTestPolicy(rootDir) {
   }
 }
 
+function suitePath(rootDir, policy = null) {
+  return path.join(rootDir, policy?.tests?.suites?.path || SUITE_PATH);
+}
+
+function uniqueStrings(values) {
+  return [...new Set((Array.isArray(values) ? values : []).map((value) => String(value).trim()).filter(Boolean))];
+}
+
+function difference(values, excluded) {
+  const excludedSet = new Set(excluded);
+  return uniqueStrings(values).filter((value) => !excludedSet.has(value));
+}
+
+function testFileMatches(file) {
+  return /(?:^|\/)(?:test|tests|__tests__|e2e|spec)(?:\/|\.)/iu.test(file)
+    || /\.(?:test|spec|e2e)\.[a-z0-9]+$/iu.test(file);
+}
+
+function defaultSuiteRegistry(rootDir, policy = null) {
+  const effectivePolicy = policy || readTestPolicy(rootDir).policy;
+  const profiles = effectivePolicy.tests?.profiles || {};
+  const fastCommands = (profiles.fast?.commands || []).map(commandText).filter(Boolean);
+  const balancedCommands = (profiles.balanced?.commands || []).map(commandText).filter(Boolean);
+  const fullCommands = (profiles.full?.commands || []).map(commandText).filter(Boolean);
+  const testFiles = collectFiles(rootDir).filter(testFileMatches);
+  const hasFast = fastCommands.length > 0;
+  const hasBalancedExtras = difference(balancedCommands, fastCommands).length > 0;
+  return {
+    schema: SUITE_SCHEMA,
+    version: 1,
+    title: 'Suites de pruebas por nivel e impacto',
+    objective: 'Seleccionar pruebas programáticas y de negocio sin ejecutar regresión completa en cada cambio.',
+    defaultSuite: 'fast',
+    suites: [
+      {
+        id: 'fast',
+        level: 'fast',
+        kind: 'programmatic',
+        description: 'Pruebas directas y baratas del cambio.',
+        commands: fastCommands,
+        testFiles,
+        businessOutcomes: [],
+        dependsOn: [],
+        pathPatterns: []
+      },
+      {
+        id: 'critical',
+        level: 'critical',
+        kind: 'critical',
+        description: 'Flujos críticos y efectos cruzados declarados por el proyecto.',
+        commands: difference(balancedCommands, fastCommands),
+        testFiles: [],
+        businessOutcomes: [],
+        dependsOn: hasFast ? ['fast'] : [],
+        pathPatterns: []
+      },
+      {
+        id: 'full',
+        level: 'full',
+        kind: 'regression',
+        description: 'Regresión completa antes de cerrar o publicar.',
+        commands: difference(fullCommands, balancedCommands),
+        testFiles: [],
+        businessOutcomes: [],
+        dependsOn: hasBalancedExtras ? ['critical'] : (hasFast ? ['fast'] : []),
+        includeAll: true,
+        pathPatterns: ['.agamenon/**', '.github/workflows/**', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json']
+      }
+    ].filter((suite) => suite.id !== 'critical' || hasBalancedExtras || hasFast)
+  };
+}
+
+function validateRelativeTestFile(rootDir, file, field, errors) {
+  if (typeof file !== 'string' || !file.trim()) {
+    errors.push(`${field} debe contener rutas relativas no vacías.`);
+    return;
+  }
+  const normalized = file.replaceAll('\\', '/');
+  const absolute = path.resolve(rootDir, file);
+  const relative = path.relative(rootDir, absolute);
+  if (path.isAbsolute(file) || relative === '..' || relative.startsWith(`..${path.sep}`)) {
+    errors.push(`${field} no puede salir del proyecto: ${file}.`);
+  } else if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
+    errors.push(`${field} referencia un archivo inexistente: ${normalized}.`);
+  }
+}
+
+function validateSuiteRegistry(input = {}, rootDir = process.cwd(), policy = {}) {
+  const value = input && typeof input === 'object' ? input : {};
+  const errors = [];
+  const warnings = [];
+  if (value.schema !== SUITE_SCHEMA) errors.push(`schema debe ser ${SUITE_SCHEMA}.`);
+  if (value.version !== 1) errors.push('version debe ser 1.');
+  for (const field of ['title', 'objective']) if (typeof value[field] !== 'string' || !value[field].trim()) errors.push(`${field} es obligatorio.`);
+  if (typeof value.defaultSuite !== 'string' || !value.defaultSuite.trim()) errors.push('defaultSuite es obligatorio.');
+  if (!Array.isArray(value.suites) || value.suites.length === 0) errors.push('suites debe ser un arreglo no vacío.');
+
+  const suites = Array.isArray(value.suites) ? value.suites : [];
+  const ids = new Set();
+  const allowedCommands = new Set(Array.isArray(policy.tests?.allowedCommands)
+    ? policy.tests.allowedCommands.map((command) => String(command).trim())
+    : []);
+  for (const suite of suites) {
+    const id = String(suite?.id || '').trim();
+    if (!id || !/^[a-z0-9][a-z0-9:-]{0,63}$/u.test(id)) errors.push(`Suite con id inválido: ${id || '(sin id)'}.`);
+    if (id && ids.has(id)) errors.push(`Suite duplicada: ${id}.`);
+    if (id) ids.add(id);
+    if (!TEST_LEVELS.has(suite?.level)) errors.push(`Suite ${id || '(sin id)'} requiere level fast, business, critical o full.`);
+    if (suite?.level === 'business') {
+      if (!id.startsWith('business:')) errors.push(`La suite de negocio ${id || '(sin id)'} debe usar el prefijo business:.`);
+      if (typeof suite.domain !== 'string' || !suite.domain.trim()) errors.push(`La suite ${id || '(sin id)'} debe declarar domain.`);
+      if (!Array.isArray(suite.businessOutcomes) || suite.businessOutcomes.length === 0) errors.push(`La suite de negocio ${id || '(sin id)'} debe declarar businessOutcomes.`);
+    }
+    if (typeof suite.description !== 'string' || !suite.description.trim()) errors.push(`La suite ${id || '(sin id)'} debe declarar description.`);
+    if (!Array.isArray(suite.commands)) errors.push(`La suite ${id || '(sin id)'} debe declarar commands como arreglo.`);
+    for (const command of suite.commands || []) {
+      const text = commandText(command);
+      if (!text) errors.push(`La suite ${id || '(sin id)'} contiene un comando vacío.`);
+      else if (!allowedCommands.has(text)) errors.push(`La suite ${id} contiene un comando fuera de allowlist: ${text}.`);
+    }
+    const testFiles = suite.testFiles || suite.files || [];
+    if (!Array.isArray(testFiles)) errors.push(`La suite ${id || '(sin id)'} debe declarar testFiles como arreglo.`);
+    for (const file of testFiles) validateRelativeTestFile(rootDir, file, `suites.${id}.testFiles`, errors);
+    if (suite.pathPatterns !== undefined && (!Array.isArray(suite.pathPatterns) || suite.pathPatterns.some((pattern) => typeof pattern !== 'string' || !pattern.trim()))) {
+      errors.push(`La suite ${id || '(sin id)'} tiene pathPatterns inválidos.`);
+    }
+    if (suite.dependsOn !== undefined && (!Array.isArray(suite.dependsOn) || suite.dependsOn.some((dependency) => typeof dependency !== 'string' || !dependency.trim()))) {
+      errors.push(`La suite ${id || '(sin id)'} tiene dependsOn inválido.`);
+    }
+    if (suite.includeAll !== undefined && typeof suite.includeAll !== 'boolean') errors.push(`La suite ${id || '(sin id)'} tiene includeAll inválido.`);
+  }
+  if (value.defaultSuite && !ids.has(value.defaultSuite)) errors.push(`defaultSuite no existe: ${value.defaultSuite}.`);
+  for (const suite of suites) {
+    for (const dependency of suite.dependsOn || []) {
+      if (!ids.has(dependency)) errors.push(`La suite ${suite.id} depende de una suite inexistente: ${dependency}.`);
+      if (dependency === suite.id) errors.push(`La suite ${suite.id} no puede depender de sí misma.`);
+    }
+  }
+  const visit = (id, stack = []) => {
+    if (stack.includes(id)) {
+      errors.push(`Dependencia circular de suites: ${[...stack, id].join(' → ')}.`);
+      return;
+    }
+    const suite = suites.find((candidate) => candidate.id === id);
+    if (!suite) return;
+    for (const dependency of suite.dependsOn || []) visit(dependency, [...stack, id]);
+  };
+  for (const suite of suites) visit(suite.id);
+
+  let design = null;
+  try {
+    const designResult = readTestDesign(rootDir);
+    design = designResult.design;
+    const outcomeIds = new Set((design?.businessOutcomes || []).map((outcome) => String(outcome.id)));
+    const coveredOutcomes = new Set();
+    for (const suite of suites) {
+      for (const outcome of suite.businessOutcomes || []) {
+        if (!outcomeIds.has(String(outcome))) errors.push(`La suite ${suite.id} referencia un businessOutcome inexistente: ${outcome}.`);
+        else coveredOutcomes.add(String(outcome));
+      }
+    }
+    for (const outcome of design?.businessOutcomes || []) {
+      if (outcome.critical === true && !coveredOutcomes.has(String(outcome.id))) errors.push(`El businessOutcome crítico ${outcome.id} no está cubierto por ninguna suite.`);
+    }
+  } catch (error) {
+    if (suites.some((suite) => (suite.businessOutcomes || []).length)) errors.push(`No se pudo validar businessOutcomes: ${error.message}`);
+    else warnings.push('No existe una matriz de negocio; las suites business deben añadirla antes de usarse.');
+  }
+  return { ok: errors.length === 0, errors, warnings, value, design };
+}
+
+function readSuiteRegistry(rootDir, { allowMissing = true } = {}) {
+  const { policy } = readTestPolicy(rootDir);
+  const target = suitePath(rootDir, policy);
+  const relative = path.relative(rootDir, target).replaceAll('\\', '/');
+  if (!fs.existsSync(target)) {
+    if (!allowMissing) throw new Error(`No existe el registro de suites: ${relative}. Ejecuta test suites init.`);
+    return { ok: false, missing: true, path: relative, registry: null, reason: 'No existe un registro de suites.' };
+  }
+  try {
+    const registry = JSON.parse(fs.readFileSync(target, 'utf8'));
+    const validation = validateSuiteRegistry(registry, rootDir, policy);
+    return { ok: validation.ok, missing: false, path: relative, registry, validation, reason: validation.ok ? 'Registro de suites válido.' : validation.errors.join(' ') };
+  } catch (error) {
+    return { ok: false, missing: false, path: relative, registry: null, reason: `El registro de suites es JSON inválido: ${error.message}.` };
+  }
+}
+
+function ensureSuiteRegistry(rootDir) {
+  const { policy } = readTestPolicy(rootDir);
+  const target = suitePath(rootDir, policy);
+  if (fs.existsSync(target)) return { created: false, path: path.relative(rootDir, target).replaceAll('\\', '/'), registry: readSuiteRegistry(rootDir, { allowMissing: false }).registry };
+  const registry = defaultSuiteRegistry(rootDir, policy);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, `${JSON.stringify(registry, null, 2)}\n`, 'utf8');
+  return { created: true, path: path.relative(rootDir, target).replaceAll('\\', '/'), registry };
+}
+
 function designPath(rootDir, policy = null) {
   return path.join(rootDir, policy?.tests?.design?.path || DESIGN_PATH);
 }
@@ -285,10 +487,12 @@ function diagnose(rootDir) {
     ['cypress', /cypress/iu.test(Object.values(scripts).join(' ')) || files.some((file) => /cypress/iu.test(file))]
   ].filter(([, found]) => found).map(([name]) => name);
   const design = readTestDesign(rootDir);
+  const suites = readSuiteRegistry(rootDir);
   const gaps = [];
   if (!scripts.test) gaps.push('Falta script test.');
   if (!testFiles.length) gaps.push('No se detectaron archivos de prueba.');
   if (!design.ok) gaps.push(design.reason);
+  if (!suites.ok) gaps.push(suites.missing ? 'No existe un registro de suites.' : suites.reason);
   return {
     schema: 'agamenon.test-diagnosis.v1',
     scripts: Object.keys(scripts),
@@ -296,6 +500,7 @@ function diagnose(rootDir) {
     testFiles: testFiles.slice(0, 200),
     testFileCount: testFiles.length,
     design,
+    suites,
     gaps,
     recommendations: [
       'Cubrir lógica con unit y contratos.',
@@ -342,45 +547,223 @@ function designEnvelope(result) {
   };
 }
 
-function selectTestPlan(rootDir, requestedProfile = null) {
-  const { policyPath, policy } = readTestPolicy(rootDir);
-  const profiles = policy.tests?.profiles || {};
-  const fingerprint = diffFingerprint(rootDir);
-  const profileNames = ['fast', 'balanced', 'full'];
-  if (requestedProfile && !profileNames.includes(requestedProfile)) throw new Error(`Perfil inválido: ${requestedProfile}. Usa fast, balanced o full.`);
+function suiteListEnvelope(result) {
+  const status = result.ok ? 'PASS' : 'BLOCKED';
+  return {
+    schema: output.SCHEMA,
+    status,
+    decision: result.ok ? 'El registro de suites está disponible y validado.' : 'El registro de suites no puede usarse para seleccionar pruebas.',
+    recommendation: result.ok ? 'Elegir `fast`, `business:<dominio>`, `critical` o `full` según el impacto.' : 'Ejecutar `test suites init` o corregir el registro antes de ejecutar una suite.',
+    benefits: ['Hace visible la jerarquía de pruebas.', 'Expone dependencias y outcomes de negocio.', 'Permite elegir un alcance reproducible.'],
+    risks: result.ok ? [] : [{ description: result.reason, mitigation: 'Validar el registro y repetir la operación.' }],
+    technical_required: false,
+    technical_basis: [],
+    next_action: result.ok ? 'Ejecutar `test plan --suite <id>` o `test plan --domain <dominio>`.' : 'Corregir el registro de suites.',
+    evidence: [{ path: result.path, label: 'registro de suites' }],
+    artifacts: [],
+    metadata: {
+      path: result.path,
+      defaultSuite: result.registry?.defaultSuite || null,
+      suites: (result.registry?.suites || []).map((suite) => ({
+        id: suite.id,
+        level: suite.level,
+        kind: suite.kind,
+        domain: suite.domain || null,
+        description: suite.description,
+        dependsOn: suite.dependsOn || [],
+        commandCount: (suite.commands || []).length,
+        testFileCount: (suite.testFiles || suite.files || []).length,
+        businessOutcomes: suite.businessOutcomes || []
+      })),
+      validation: result.validation || null
+    }
+  };
+}
 
+function suiteInitEnvelope(result) {
+  return {
+    schema: output.SCHEMA,
+    status: 'PASS',
+    decision: result.created ? 'Se creó el registro inicial de suites.' : 'El registro de suites ya existía y se conservó.',
+    recommendation: 'Añadir suites business:<dominio> con sus outcomes, archivos, comandos y dependencias.',
+    benefits: ['Instala una jerarquía mínima compatible con profiles.', 'Conserva la configuración existente.', 'Deja lista la selección por dominio.'],
+    risks: [],
+    technical_required: false,
+    technical_basis: [],
+    next_action: 'Ejecutar `test suites validate` y declarar los dominios del producto.',
+    evidence: [{ path: result.path, label: 'registro de suites creado' }],
+    artifacts: [result.path],
+    metadata: { created: result.created, path: result.path, suites: (result.registry?.suites || []).map((suite) => suite.id) }
+  };
+}
+
+function profileForSuite(suite) {
+  if (suite?.level === 'fast') return 'fast';
+  if (suite?.level === 'full') return 'full';
+  return 'balanced';
+}
+
+function matchedProfileTriggers(policy, fingerprint, requestedProfile = null) {
   let profile = requestedProfile || 'fast';
   const matchedTriggers = [];
   if (!requestedProfile) {
     for (const trigger of Array.isArray(policy.tests?.triggers) ? policy.tests.triggers : []) {
-      if (!profileNames.includes(trigger?.profile) || !Array.isArray(trigger.paths)) continue;
+      if (!PROFILE_NAMES.includes(trigger?.profile) || !Array.isArray(trigger.paths)) continue;
       const matches = fingerprint.files.filter((file) => trigger.paths.some((pattern) => matchesPath(pattern, file)));
       if (matches.length) {
         matchedTriggers.push({ profile: trigger.profile, paths: trigger.paths, matches });
-        if (profileNames.indexOf(trigger.profile) > profileNames.indexOf(profile)) profile = trigger.profile;
+        if (PROFILE_NAMES.indexOf(trigger.profile) > PROFILE_NAMES.indexOf(profile)) profile = trigger.profile;
       }
     }
   }
+  return { profile, matchedTriggers };
+}
 
-  const definition = profiles[profile];
-  const commands = Array.isArray(definition?.commands) ? definition.commands.map(commandText).filter(Boolean) : [];
-  if (!commands.length) throw new Error(`El perfil ${profile} no tiene comandos declarados en ${path.relative(rootDir, policyPath)}.`);
+function resolveSuitePlan(registry, rootIds) {
+  const byId = new Map(registry.suites.map((suite) => [suite.id, suite]));
+  const resolved = [];
+  const visited = new Set();
+  const active = new Set();
+  const visit = (id) => {
+    if (visited.has(id)) return;
+    const suite = byId.get(id);
+    if (!suite) throw new Error(`La suite solicitada no existe: ${id}.`);
+    if (active.has(id)) throw new Error(`Dependencia circular de suites: ${id}.`);
+    active.add(id);
+    if (suite.includeAll === true) {
+      for (const candidate of registry.suites) if (candidate.id !== id) visit(candidate.id);
+    }
+    for (const dependency of suite.dependsOn || []) visit(dependency);
+    active.delete(id);
+    visited.add(id);
+    resolved.push(suite);
+  };
+  for (const id of rootIds) visit(id);
+  const commands = uniqueStrings(resolved.flatMap((suite) => suite.commands || []));
+  const testFiles = uniqueStrings(resolved.flatMap((suite) => suite.testFiles || suite.files || []));
+  const businessOutcomes = uniqueStrings(resolved.flatMap((suite) => suite.businessOutcomes || []));
+  return {
+    rootSuites: rootIds,
+    suites: resolved.map((suite) => ({
+      id: suite.id,
+      level: suite.level,
+      kind: suite.kind,
+      domain: suite.domain || null,
+      description: suite.description,
+      commands: uniqueStrings(suite.commands),
+      testFiles: uniqueStrings(suite.testFiles || suite.files),
+      businessOutcomes: uniqueStrings(suite.businessOutcomes),
+      dependsOn: uniqueStrings(suite.dependsOn),
+      includeAll: suite.includeAll === true
+    })),
+    commands,
+    testFiles,
+    businessOutcomes
+  };
+}
+
+function selectTestPlan(rootDir, requestedProfile = null, selector = {}) {
+  const { policyPath, policy } = readTestPolicy(rootDir);
+  const profiles = policy.tests?.profiles || {};
+  const fingerprint = diffFingerprint(rootDir);
+  if (requestedProfile && !PROFILE_NAMES.includes(requestedProfile)) throw new Error(`Perfil inválido: ${requestedProfile}. Usa fast, balanced o full.`);
+  const explicitSuite = selector.suite || (selector.domain ? `business:${String(selector.domain).trim().toLowerCase()}` : null);
+  const explicitLevel = selector.level ? String(selector.level).trim().toLowerCase() : null;
+  if (explicitSuite && explicitLevel) throw new Error('Usa --suite/--domain o --level, no ambos.');
+  if (selector.suite && selector.domain) throw new Error('Usa --suite o --domain, no ambos.');
+
+  const triggerSelection = matchedProfileTriggers(policy, fingerprint, requestedProfile);
+  let profile = triggerSelection.profile;
+  const matchedTriggers = triggerSelection.matchedTriggers;
+  const suiteInfo = readSuiteRegistry(rootDir);
+  if (suiteInfo.missing) {
+    const definition = profiles[profile];
+    const commands = Array.isArray(definition?.commands) ? definition.commands.map(commandText).filter(Boolean) : [];
+    if (!commands.length) throw new Error(`El perfil ${profile} no tiene comandos declarados en ${path.relative(rootDir, policyPath)}.`);
+    const allowed = new Set(Array.isArray(policy.tests?.allowedCommands) ? policy.tests.allowedCommands.map((command) => String(command).trim()) : []);
+    const unauthorized = commands.filter((command) => !allowed.has(command));
+    if (unauthorized.length) throw new Error(`El perfil ${profile} contiene comandos fuera de allowlist: ${unauthorized.join(', ')}.`);
+    return {
+      schema: 'agamenon.test-plan.v1',
+      profile,
+      suite: null,
+      suiteIds: [],
+      suites: [],
+      commands,
+      testFiles: [],
+      businessOutcomes: [],
+      changedFiles: fingerprint.files,
+      diffHash: fingerprint.hash,
+      fingerprintSource: fingerprint.source,
+      matchedTriggers,
+      matchedSuites: [],
+      selection: { mode: 'legacy-profile', reason: 'No existe registro de suites; se usó compatibilidad con profiles.' },
+      source: requestedProfile ? 'explicit-profile' : 'policy-triggers',
+      policy: path.relative(rootDir, policyPath),
+      allowedCommands: [...allowed],
+      limits: executionLimits(policy)
+    };
+  }
+  if (!suiteInfo.ok) throw new Error(`Registro de suites inválido: ${suiteInfo.reason}`);
+
+  const registry = suiteInfo.registry;
+  let rootSuites = [];
+  let selectionMode = requestedProfile ? 'explicit-profile' : 'policy-triggers';
+  let selectionReason = requestedProfile ? `Perfil ${requestedProfile} solicitado explícitamente.` : 'Perfil resuelto por triggers del diff.';
+  let matchedSuites = [];
+  if (explicitSuite) {
+    rootSuites = [explicitSuite];
+    selectionMode = selector.domain ? 'explicit-domain' : 'explicit-suite';
+    selectionReason = selector.domain ? `Dominio de negocio solicitado: ${selector.domain}.` : `Suite solicitada: ${explicitSuite}.`;
+  } else if (explicitLevel) {
+    if (!TEST_LEVELS.has(explicitLevel)) throw new Error(`Nivel inválido: ${explicitLevel}. Usa fast, business, critical o full.`);
+    rootSuites = registry.suites.filter((suite) => suite.level === explicitLevel).map((suite) => suite.id);
+    if (!rootSuites.length) throw new Error(`No existen suites declaradas para el nivel ${explicitLevel}.`);
+    selectionMode = 'explicit-level';
+    selectionReason = `Nivel solicitado: ${explicitLevel}.`;
+  } else if (selector.impact) {
+    matchedSuites = registry.suites.filter((suite) => ['business', 'critical'].includes(suite.level)
+      && (suite.pathPatterns || []).some((pattern) => fingerprint.files.some((file) => matchesPath(pattern, file))));
+    if (profile === 'full') {
+      rootSuites = ['full'];
+      selectionReason = 'El diff activa un trigger full; no se permite reducir el alcance automático.';
+    } else if (matchedSuites.length) {
+      rootSuites = uniqueStrings(['fast', ...matchedSuites.map((suite) => suite.id)]).filter((id) => registry.suites.some((suite) => suite.id === id));
+      profile = requestedProfile || profileForSuite(matchedSuites[0]);
+      selectionMode = 'impact';
+      selectionReason = 'Suites seleccionadas por pathPatterns y dependencias declaradas.';
+    }
+  }
+  if (!rootSuites.length) {
+    const defaultSuite = profile === 'fast' ? 'fast' : profile === 'balanced' ? 'critical' : 'full';
+    rootSuites = [registry.suites.some((suite) => suite.id === defaultSuite) ? defaultSuite : registry.defaultSuite];
+  }
+  if (!requestedProfile && (explicitSuite || explicitLevel)) profile = profileForSuite(registry.suites.find((suite) => suite.id === rootSuites[0]));
+  const resolved = resolveSuitePlan(registry, rootSuites);
+  if (!resolved.commands.length) throw new Error(`La selección ${rootSuites.join(', ')} no tiene comandos ejecutables.`);
   const allowed = new Set(Array.isArray(policy.tests?.allowedCommands) ? policy.tests.allowedCommands.map((command) => String(command).trim()) : []);
-  const unauthorized = commands.filter((command) => !allowed.has(command));
-  if (unauthorized.length) throw new Error(`El perfil ${profile} contiene comandos fuera de allowlist: ${unauthorized.join(', ')}.`);
-  const limits = executionLimits(policy);
+  const unauthorized = resolved.commands.filter((command) => !allowed.has(command));
+  if (unauthorized.length) throw new Error(`La selección de suites contiene comandos fuera de allowlist: ${unauthorized.join(', ')}.`);
   return {
     schema: 'agamenon.test-plan.v1',
     profile,
-    commands,
+    suite: rootSuites.length === 1 ? rootSuites[0] : null,
+    suiteIds: rootSuites,
+    suites: resolved.suites,
+    commands: resolved.commands,
+    testFiles: resolved.testFiles,
+    businessOutcomes: resolved.businessOutcomes,
     changedFiles: fingerprint.files,
     diffHash: fingerprint.hash,
     fingerprintSource: fingerprint.source,
     matchedTriggers,
-    source: requestedProfile ? 'explicit-profile' : 'policy-triggers',
+    matchedSuites: matchedSuites.map((suite) => ({ id: suite.id, level: suite.level, domain: suite.domain || null, pathPatterns: suite.pathPatterns || [] })),
+    selection: { mode: selectionMode, reason: selectionReason },
+    source: explicitSuite || explicitLevel ? 'explicit-suite' : selector.impact ? 'impact-selector' : (requestedProfile ? 'explicit-profile' : 'policy-triggers'),
     policy: path.relative(rootDir, policyPath),
+    suiteRegistry: suiteInfo.path,
     allowedCommands: [...allowed],
-    limits
+    limits: executionLimits(policy)
   };
 }
 
@@ -433,14 +816,19 @@ function runCommand(rootDir, commandLine, options = {}) {
   return { result: executeCommand(rootDir, command, limits), command, limits, allowlisted: allowed.has(command) };
 }
 
-function runTest(rootDir, commandLine = null, profile = null) {
+function runTest(rootDir, commandLine = null, profile = null, selector = {}) {
   const explicitCommand = Boolean(commandLine);
   const explicitFingerprint = explicitCommand ? diffFingerprint(rootDir) : null;
   const plan = explicitCommand
     ? {
         schema: 'agamenon.test-plan.v1',
         profile: profile || 'balanced',
+        suite: null,
+        suiteIds: [],
+        suites: [],
         commands: [commandLine],
+        testFiles: [],
+        businessOutcomes: [],
         changedFiles: explicitFingerprint.files,
         diffHash: explicitFingerprint.hash,
         fingerprintSource: explicitFingerprint.source,
@@ -450,7 +838,7 @@ function runTest(rootDir, commandLine = null, profile = null) {
         limits: executionLimits(readTestPolicy(rootDir).policy),
         allowedCommands: readTestPolicy(rootDir).policy.tests?.allowedCommands || []
       }
-    : selectTestPlan(rootDir, profile);
+    : selectTestPlan(rootDir, profile, selector);
   const startedAt = new Date().toISOString();
   const outputs = [];
   let failure = null;
@@ -479,6 +867,12 @@ function runTest(rootDir, commandLine = null, profile = null) {
     command,
     commands: plan.commands,
     profile: plan.profile,
+    suite: plan.suite || null,
+    suiteIds: plan.suiteIds || [],
+    suites: plan.suites || [],
+    testFiles: plan.testFiles || [],
+    businessOutcomes: plan.businessOutcomes || [],
+    selection: plan.selection || null,
     diffHash: fingerprint.hash,
     changedFiles: fingerprint.files,
     startedAt,
@@ -504,6 +898,12 @@ function runTest(rootDir, commandLine = null, profile = null) {
       command,
       commands: plan.commands,
       profile: plan.profile,
+      suite: plan.suite || null,
+      suiteIds: plan.suiteIds || [],
+      suites: plan.suites || [],
+      testFiles: plan.testFiles || [],
+      businessOutcomes: plan.businessOutcomes || [],
+      selection: plan.selection || null,
       exitCode: failure ? failure.status : 0,
       startedAt,
       finishedAt,
@@ -520,4 +920,30 @@ function runTest(rootDir, commandLine = null, profile = null) {
   return { envelope, receipt, receiptPath: receiptFilePath, reportPath, logPath, plan, exitCode: passed ? 0 : failure.status || 1 };
 }
 
-module.exports = { DESIGN_PATH, DESIGN_SCHEMA, designEnvelope, diagnose, diagnoseEnvelope, diffFingerprint, executionLimits, mergeTestDesign, readFreshReceipt, readTestDesign, receiptPath, runCommand, runTest, selectTestPlan, testPlanEnvelope, validateDesign, writeTestDesign };
+module.exports = {
+  DESIGN_PATH,
+  DESIGN_SCHEMA,
+  SUITE_PATH,
+  SUITE_SCHEMA,
+  defaultSuiteRegistry,
+  designEnvelope,
+  diagnose,
+  diagnoseEnvelope,
+  diffFingerprint,
+  ensureSuiteRegistry,
+  executionLimits,
+  mergeTestDesign,
+  readFreshReceipt,
+  readSuiteRegistry,
+  readTestDesign,
+  receiptPath,
+  runCommand,
+  runTest,
+  selectTestPlan,
+  suiteInitEnvelope,
+  suiteListEnvelope,
+  testPlanEnvelope,
+  validateDesign,
+  validateSuiteRegistry,
+  writeTestDesign
+};

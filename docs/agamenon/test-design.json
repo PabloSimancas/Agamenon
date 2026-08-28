@@ -9,13 +9,15 @@
       "id": "BO-01",
       "actor": "agente de desarrollo",
       "outcome": "Puede ejecutar una operación dentro de una spec y recibir una decisión clara.",
-      "acceptance": "Una operación autorizada continúa; una operación sin route, claim, owner o alcance válido queda bloqueada con una causa accionable."
+      "acceptance": "Una operación autorizada continúa; una operación sin route, claim, owner o alcance válido queda bloqueada con una causa accionable.",
+      "critical": true
     },
     {
       "id": "BO-02",
       "actor": "responsable del release",
       "outcome": "No puede cerrar ni publicar cambios con evidencia vieja, diseño incompleto o archivos fuera de alcance.",
-      "acceptance": "El cierre y release sólo pasan con recibo fresco, diseño válido, checkpoint o archive verificable y diff dentro del alcance."
+      "acceptance": "El cierre y release sólo pasan con recibo fresco, diseño válido, checkpoint o archive verificable y diff dentro del alcance.",
+      "critical": true
     }
   ],
   "cases": [

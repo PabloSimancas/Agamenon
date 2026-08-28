@@ -85,6 +85,10 @@ function defaultPolicy(rootDir) {
         minimumBusinessOutcomes: 1,
         minimumCases: { unit: 1, integration: 1, business: 2 }
       },
+      suites: {
+        path: 'docs/agamenon/test-suites.json',
+        requiredFor: ['balanced', 'full']
+      },
       triggers: [
         { profile: 'full', paths: ['.agamenon/**', '.github/workflows/**', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json'] },
         { profile: 'balanced', paths: ['**/*.js', '**/*.ts', '**/*.tsx', '**/*.py', 'src/**', 'test/**', 'tests/**'] }
@@ -121,7 +125,7 @@ function defaultSchema() {
       rules: { type: 'array', minItems: 1 },
       tests: {
         type: 'object',
-        required: ['profiles', 'allowedCommands', 'limits', 'triggers'],
+        required: ['profiles', 'allowedCommands', 'limits', 'triggers', 'suites'],
         properties: {
           profiles: { type: 'object' },
           allowedCommands: { type: 'array', items: { type: 'string', minLength: 1 } },
@@ -141,6 +145,14 @@ function defaultSchema() {
               requiredFor: { type: 'array', items: { enum: ['fast', 'balanced', 'full'] } },
               minimumBusinessOutcomes: { type: 'integer', minimum: 0 },
               minimumCases: { type: 'object' }
+            }
+          },
+          suites: {
+            type: 'object',
+            required: ['path', 'requiredFor'],
+            properties: {
+              path: { type: 'string', minLength: 1 },
+              requiredFor: { type: 'array', items: { enum: ['fast', 'balanced', 'full'] } }
             }
           },
           triggers: { type: 'array' }
@@ -173,7 +185,9 @@ function ensurePolicy(rootDir) {
   } else {
     try {
       const schema = JSON.parse(fs.readFileSync(schemaTarget, 'utf8'));
-      if (!Array.isArray(schema.properties?.tests?.required) || !schema.properties.tests.required.includes('allowedCommands')) {
+      if (!Array.isArray(schema.properties?.tests?.required)
+        || !schema.properties.tests.required.includes('allowedCommands')
+        || !schema.properties.tests.required.includes('suites')) {
         writeJson(schemaTarget, defaultSchema());
         schemaUpdated = true;
       }
@@ -198,6 +212,10 @@ function ensurePolicy(rootDir) {
       }
       if (!isObject(tests.design)) {
         tests.design = defaults.tests.design;
+        updated = true;
+      }
+      if (!isObject(tests.suites)) {
+        tests.suites = defaults.tests.suites;
         updated = true;
       }
       if (updated) writeJson(target, { ...current, tests });
@@ -379,6 +397,10 @@ function validatePolicy(policy) {
     const design = policy.tests?.design;
     if (!isObject(design) || typeof design.path !== 'string' || !Array.isArray(design.requiredFor) || !Number.isInteger(design.minimumBusinessOutcomes) || !isObject(design.minimumCases)) {
       errors.push('tests.design debe declarar path, requiredFor, minimumBusinessOutcomes y minimumCases.');
+    }
+    const suites = policy.tests?.suites;
+    if (!isObject(suites) || typeof suites.path !== 'string' || !Array.isArray(suites.requiredFor)) {
+      errors.push('tests.suites debe declarar path y requiredFor.');
     }
     for (const name of ['fast', 'balanced', 'full']) {
       if (!isObject(profiles[name]) || !Array.isArray(profiles[name].commands)) errors.push(`Falta tests.profiles.${name}.commands.`);

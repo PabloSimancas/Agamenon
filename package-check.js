@@ -6,6 +6,29 @@ const { spawnSync } = require('child_process');
 
 const rootDir = __dirname;
 const packageJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+function collectFiles(relativeDir) {
+  const files = [];
+  const walk = (currentDir) => {
+    for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+      const absolute = path.join(currentDir, entry.name);
+      if (entry.isDirectory()) walk(absolute);
+      else files.push(path.relative(rootDir, absolute).replaceAll('\\', '/'));
+    }
+  };
+  walk(path.join(rootDir, relativeDir));
+  return files.sort();
+}
+
+const skillFiles = collectFiles('skill');
+const publicModuleSkills = [
+  'agamenon-setup',
+  'agamenon-spec',
+  'agamenon-test',
+  'agamenon-release',
+  'agamenon-improve',
+  'agamenon-ui',
+  'agamenon-output'
+];
 const requiredFiles = [
   'agamenon-cli.js',
   'output.js',
@@ -14,6 +37,7 @@ const requiredFiles = [
   'enforcement.js',
   'guard.js',
   'agamenon-hook.js',
+  'ui.js',
   'test-runner.js',
   'improve.js',
   'release.js',
@@ -22,11 +46,13 @@ const requiredFiles = [
   '02-fase-1-roadmap-maestro-vivo.md',
   '03-fase-2-micro-spec-atomica.md',
   'docs/agamenon/distribution.md',
+  'docs/agamenon/skills.md',
   'docs/agamenon/context-philosophy.md',
   'docs/agamenon/enforcement.md',
+  'docs/agamenon/ui-research.md',
+  'docs/agamenon/test-suites.json',
   'docs/agamenon/feedback-future.md',
-  'skill/agamenon/SKILL.md',
-  'skill/agamenon-testing/SKILL.md'
+  ...skillFiles.map((relativePath) => relativePath)
 ];
 
 const errors = [];
@@ -37,6 +63,11 @@ if (packageJson.bin?.agamenon !== './agamenon-cli.js') errors.push('bin.agamenon
 if (packageJson.bin?.['agamenon-hook'] !== './agamenon-hook.js') errors.push('bin.agamenon-hook debe apuntar a ./agamenon-hook.js.');
 for (const relativePath of requiredFiles) {
   if (!fs.existsSync(path.join(rootDir, relativePath))) errors.push(`Falta el archivo distribuible: ${relativePath}.`);
+}
+for (const skillName of ['agamenon', ...publicModuleSkills]) {
+  if (!fs.existsSync(path.join(rootDir, 'skill', skillName, 'SKILL.md'))) {
+    errors.push(`Falta la skill raíz distribuible: ${skillName}.`);
+  }
 }
 
 const packed = spawnSync('npm', ['pack', '--dry-run', '--json'], {

@@ -1,0 +1,56 @@
+{
+  "$schema": "../../.agamenon/test-suites.schema.json",
+  "schema": "agamenon.test-suites.v1",
+  "version": 1,
+  "title": "Suites de prueba del núcleo Agamenon",
+  "objective": "Ejecutar primero pruebas programáticas, después los resultados de negocio del arnés y finalmente la regresión completa.",
+  "defaultSuite": "fast",
+  "suites": [
+    {
+      "id": "fast",
+      "level": "fast",
+      "kind": "programmatic",
+      "description": "Pruebas unitarias y de integración directa de la CLI.",
+      "commands": ["npm test"],
+      "testFiles": ["agamenon-cli.test.js"],
+      "businessOutcomes": [],
+      "dependsOn": [],
+      "pathPatterns": ["agamenon-cli.js", "test-runner.js"]
+    },
+    {
+      "id": "business:governance",
+      "level": "business",
+      "kind": "business",
+      "domain": "governance",
+      "description": "Resultados operativos de autorizar, probar y cerrar cambios.",
+      "commands": ["npm run eval"],
+      "testFiles": ["agamenon-cli.eval.js"],
+      "businessOutcomes": ["BO-01", "BO-02"],
+      "dependsOn": ["fast"],
+      "pathPatterns": ["agamenon-cli.js", "test-runner.js", "enforcement.js", "guard.js", "release.js", "output.js", "setup.js"]
+    },
+    {
+      "id": "critical",
+      "level": "critical",
+      "kind": "critical",
+      "description": "Flujos de gobernanza que cruzan CLI, policy, hooks, output y release.",
+      "commands": [],
+      "testFiles": [],
+      "businessOutcomes": ["BO-01", "BO-02"],
+      "dependsOn": ["business:governance"],
+      "pathPatterns": [".agamenon/**", ".codex/**", ".claude/**", ".github/**"]
+    },
+    {
+      "id": "full",
+      "level": "full",
+      "kind": "regression",
+      "description": "Todas las suites declaradas más la comprobación de empaquetado.",
+      "commands": ["npm run package:check"],
+      "testFiles": ["package-check.js"],
+      "businessOutcomes": ["BO-01", "BO-02"],
+      "dependsOn": ["critical"],
+      "includeAll": true,
+      "pathPatterns": ["package.json", "package-lock.json", ".agamenon/**", ".github/workflows/**"]
+    }
+  ]
+}

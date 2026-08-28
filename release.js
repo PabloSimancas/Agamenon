@@ -117,9 +117,18 @@ function designCheck(rootDir, profile) {
     return { ok: false, required: true, detail: `No se pudo leer la policy de tests: ${error.message}.` };
   }
   const required = Array.isArray(policy.tests?.design?.requiredFor) && policy.tests.design.requiredFor.includes(profile);
-  if (!required) return { ok: true, required: false, detail: `No se exige diseño para el perfil ${profile || 'no determinado'}.` };
-  const design = testRunner.readTestDesign(rootDir);
-  return { ok: design.ok, required: true, path: design.path, detail: design.ok ? design.reason : design.reason };
+  const suitesRequired = Array.isArray(policy.tests?.suites?.requiredFor) && policy.tests.suites.requiredFor.includes(profile);
+  if (!required && !suitesRequired) return { ok: true, required: false, detail: `No se exige diseño ni registro para el perfil ${profile || 'no determinado'}.` };
+  const design = required ? testRunner.readTestDesign(rootDir) : { ok: true, reason: 'Diseño no requerido para este perfil.' };
+  const suites = suitesRequired ? testRunner.readSuiteRegistry(rootDir) : { ok: true, reason: 'Registro no requerido para este perfil.' };
+  return {
+    ok: design.ok && suites.ok,
+    required: true,
+    path: design.path || suites.path,
+    detail: [design.reason, suites.reason].filter(Boolean).join(' '),
+    design,
+    suites
+  };
 }
 
 function packageCheck(rootDir) {

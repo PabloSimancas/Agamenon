@@ -45,6 +45,24 @@ La política de contexto debe seguir tratando longitud y carga progresiva como h
 
 La cobertura de output depende de la versión y del tipo de herramienta; un runtime puede no exponer `Stop` o no entregar `last_assistant_message`. En ese caso, el hook no inventa datos ni activa otros bloqueos: la validación explícita de output/CI sigue disponible por CLI.
 
+### System design UI
+
+El módulo `ui` es una capa determinista adicional del arnés. `skill/agamenon-ui` contiene el método agnóstico y los
+roles de agente; `ui.js` valida el manifiesto de siete capas, las políticas mínimas de layout/flujo y la evidencia
+`route × viewport × state × fixture`. El proyecto consumidor aporta la autoridad visual, las rutas, los fixtures y
+el adaptador de renderizado. Agamenon no contiene tokens, componentes ni decisiones de negocio de MesaOnce.
+
+La skill ahora enruta subskills de `research`, `init`, `foundations`, `primitives`, `components`, `layout`, `patterns`,
+`flow`, `measure`, `audit`, `verify`, `improve` y `governance`. El registro de investigación separa requisitos
+normativos, modelos empíricos y heurísticas; así la IA puede fijar límites razonados sin convertir una preferencia
+visual o una regla de un proveedor en un gate universal. La investigación queda registrada en
+`docs/agamenon/ui-research.md` y en `skill/agamenon-ui/references/research-register.md`.
+
+La regla de cierre es explícita: una primitiva aprobada no demuestra una composición aprobada, y una captura visual
+no demuestra un flujo de negocio. `ui verify` debe bloquear celdas ausentes, `NOT_RUN`, overflow de página, foco no
+alcanzable, acciones fuera de contexto, estados sin feedback y evidencia incompatible con el contrato. Hooks no son
+requisito para este módulo; CLI, evidencia y CI son la autoridad.
+
 ### Routing
 
 El CLI clasifica `NONE`, `DIRECT`, `MICRO` y `FULL` por riesgo, incertidumbre, transversalidad y número estimado de archivos. El override explícito es útil para diagnóstico, pero `off` no debe poder saltarse gates de seguridad, tests, release o acciones externas.
@@ -67,7 +85,7 @@ El hueco es de integración: `plan apply` emite el paquete de contexto, pero no 
 
 ### Tests
 
-`test diagnose` detecta scripts, frameworks, archivos de test y brechas de confianza. `test design` valida y guarda una matriz `agamenon.test-design.v1` que conecta resultados de negocio con casos unitarios, contractuales, integración, negocio, e2e, seguridad o rendimiento. Cuando recibe `--file`, fusiona la entrada con el diseño canónico por `id`: conserva lo existente, actualiza IDs repetidos y agrega elementos nuevos; un JSON canónico inválido detiene la operación sin sobrescribirlo. `test plan` selecciona automáticamente `fast`, `balanced` o `full` según los archivos del diff y los triggers declarados en la política. `test run` ejecuta ese plan —o un perfil explícito—, conserva un log, produce `agamenon.result.v1` y escribe un `agamenon.test-receipt.v1` con `diffHash`, timestamps, estado, comandos, allowlist y límites. En perfil `full`, `release check` exige además un diseño válido. `--cmd` se mantiene como override explícito para una suite personalizada, pero no evita el recibo fresco, el guard de cierre ni release.
+`test diagnose` detecta scripts, frameworks, archivos de test, diseño de negocio y registro de suites. `test design` valida y guarda una matriz `agamenon.test-design.v1` que conecta resultados de negocio con casos unitarios, contractuales, integración, negocio, e2e, seguridad o rendimiento. Cuando recibe `--file`, fusiona la entrada con el diseño canónico por `id`: conserva lo existente, actualiza IDs repetidos y agrega elementos nuevos; un JSON canónico inválido detiene la operación sin sobrescribirlo. `test suites init|list|validate` administra `docs/agamenon/test-suites.json`, schema `agamenon.test-suites.v1`, que declara comandos, archivos, outcomes, dependencias y patrones de impacto. `test plan` mantiene los perfiles de profundidad `fast`, `balanced` y `full`, pero selecciona el alcance como `fast`, `business:<dominio>`, `critical` o `full`; `--impact` resuelve suites business/critical por el diff. `test run` ejecuta el cierre transitivo del alcance —primero dependencias y sin comandos duplicados—, conserva un log, produce `agamenon.result.v1` y escribe un `agamenon.test-receipt.v1` con suites, archivos, outcomes, `diffHash`, timestamps, estado, comandos, allowlist y límites. Los cambios de policy, CI, configuración o dependencias conservan el escalamiento a `full`. En perfil `full`, `release check` exige además diseño y suites válidos. `--cmd` se mantiene como override explícito, pero no evita el recibo fresco, el guard de cierre ni release.
 
 La selección usa el mismo plan en CI y la invalidación por hash del estado actual ya está activa. `init` migra políticas antiguas para añadir allowlist y límites sin reemplazar el resto de la configuración.
 
@@ -90,6 +108,7 @@ Crear `.agamenon/enforcement-policy.json` como fuente única para:
 - modo `observe`, `warn` o `block`;
 - gates obligatorios por módulo y ruta;
 - comandos y suites permitidos;
+- registro de suites por nivel, dominio e impacto;
 - archivos protegidos;
 - evidencia requerida;
 - autoridad de excepciones;
@@ -106,6 +125,7 @@ Añadir operaciones conceptuales equivalentes a:
 - `guard post-write`: registra cambios y marca evidencia previa como potencialmente obsoleta;
 - `guard stop`: exige test PASS y recibo fresco cuando la policy está en `block`; respeta `warn` cuando no hay test configurado;
 - `test plan`: selecciona suites reales a partir del diff y la política.
+- `test suites validate`: bloquea rutas inexistentes, outcomes desconocidos, comandos fuera de allowlist y ciclos.
 
 El CLI debe producir recibos con comando, diff/base, hash, timestamps, estado y artefactos. La política debe fallar cerrado sólo en gates críticos y poder operar en modo observación durante la migración.
 
@@ -132,6 +152,8 @@ La salida debe separar datos semánticos y presentación. `output artifact` envu
 La política de tests debe incluir:
 
 - perfiles que representen suites reales;
+- jerarquía `fast → business:<dominio> → critical → full`;
+- dependencias transitivas y deduplicación de comandos;
 - patrones de archivos que disparen cada suite;
 - comandos permitidos y límites de tiempo;
 - selección basada en el diff;
@@ -140,7 +162,7 @@ La política de tests debe incluir:
 - ejecución equivalente en CI;
 - pruebas de bypass para verificar que una suite incompleta no habilita el siguiente gate.
 
-No conviene ejecutar la suite completa después de cada herramienta. Los hooks deben hacer comprobaciones baratas antes de escribir y reservar el test plan completo para el cierre o para CI.
+No conviene ejecutar la suite completa después de cada herramienta. Los hooks deben hacer comprobaciones baratas antes de escribir y reservar `critical`/`full` para riesgos cruzados, cierre o CI.
 
 ## Roadmap de implementación
 
@@ -150,7 +172,7 @@ Crear la política declarativa, el esquema, el comando `doctor enforcement`, det
 
 ### P1 — Enforcement de tests (completo)
 
-Implementados recibos ligados al diff y al reporte `result.v1`, invalidación de PASS, selección automática de suites, allowlist, límites de ejecución, `guard stop`, bloqueo de `release check`, ejecución equivalente en CI y pruebas unitarias/evaluaciones de bypass. Los comandos explícitos quedan identificados como override y siguen sujetos a evidencia.
+Implementados recibos ligados al diff y al reporte `result.v1`, invalidación de PASS, registro jerárquico de suites, selección por dominio e impacto, allowlist, límites de ejecución, `guard stop`, bloqueo de `release check`, ejecución equivalente en CI y pruebas unitarias/evaluaciones de bypass. Los comandos explícitos quedan identificados como override y siguen sujetos a evidencia.
 
 ### P2 — Guardas de specs y escritura (completo dentro de las APIs disponibles)
 
@@ -162,7 +184,7 @@ El runtime actual deja activo únicamente el output enforcement en `Stop`/`Subag
 
 ### P4 — Onboarding confiable (completo en instalación local)
 
-`init` y `setup doctor` instalan y validan los adaptadores de Codex y Claude, fusionan sus hooks sin sobrescribir configuración existente y actualizan la policy de enforcement con comandos y límites. CI reproduce los perfiles declarados. La confianza administrada del runtime sigue fuera del alcance de un repositorio.
+`init` y `setup doctor` instalan y validan los adaptadores de Codex y Claude, fusionan sus hooks sin sobrescribir configuración existente y actualizan la policy de enforcement con comandos, límites y la ruta del registro de suites. CI reproduce los perfiles y alcances declarados. La confianza administrada del runtime sigue fuera del alcance de un repositorio.
 
 ### P5 — Roles, feedback y distribución
 
@@ -174,12 +196,13 @@ La evolución podrá considerarse funcional cuando:
 
 1. una edición fuera de una spec activa sea bloqueada en modo `block`;
 2. un test PASS anterior al último cambio no habilite release;
-3. `fast`, `balanced` y `full` ejecuten suites distintas y declaradas;
-4. `doctor enforcement` detecte hooks ausentes, deriva y configuración no confiable;
-5. `release check` no pueda pasar sin evidencia vigente;
-6. los hooks de Agamenon se fusionen con Graphify sin sobrescribirlos;
-7. CI reproduzca los gates sin depender de la obediencia del agente;
-8. cada excepción deje owner, motivo y evidencia.
+3. `fast`, `business:<dominio>`, `critical` y `full` ejecuten alcances distintos y declarados, mientras los perfiles conservan profundidad;
+4. `test suites validate` detecte archivos inexistentes, outcomes inválidos, comandos no allowlisted y ciclos;
+5. `doctor enforcement` detecte hooks ausentes, deriva y configuración no confiable;
+6. `release check` no pueda pasar sin evidencia vigente;
+7. los hooks de Agamenon se fusionen con Graphify sin sobrescribirlos;
+8. CI reproduzca los gates sin depender de la obediencia del agente;
+9. cada excepción deje owner, motivo y evidencia.
 
 ## Referencias
 
@@ -187,6 +210,7 @@ La evolución podrá considerarse funcional cuando:
 - [skill/agamenon/SKILL.md](../../skill/agamenon/SKILL.md)
 - [docs/agamenon/context-philosophy.md](context-philosophy.md)
 - [test-runner.js](../../test-runner.js)
+- [test-suites.json](test-suites.json)
 - [release.js](../../release.js)
 - [Codex hooks](https://learn.chatgpt.com/docs/hooks)
 - [Claude Code hooks](https://code.claude.com/docs/en/hooks)

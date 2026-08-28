@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agamenon Improve"
+  short_description: "Convierte fallos en mejoras verificables"
+  default_prompt: "Usa $agamenon-improve para registrar una fricción reproducible y priorizar su mejora con evidencia."

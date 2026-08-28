@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agamenon UI System"
+  short_description: "Diseña, mide y mejora UI agnóstica con contratos y evidencia"
+  default_prompt: "Usa $agamenon-ui para enrutar research, init, audit, foundations, primitives, components, layout, patterns, flow, measure, verify, improve y governance; no declares PASS sin evidencia route × viewport × state × fixture."

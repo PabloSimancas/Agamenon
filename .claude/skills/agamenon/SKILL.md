@@ -15,6 +15,13 @@ En un proyecto consumidor, preferir la dependencia local:
 
 Ejecutar la CLI con `npx --no-install agamenon ...`. La instalación global sólo es una comodidad y no debe sustituir la versión fijada del repositorio.
 
+## Skills por módulo
+
+Cada módulo público tiene una skill raíz distribuible y seleccionable: `agamenon-setup`, `agamenon-spec`,
+`agamenon-test`, `agamenon-release`, `agamenon-improve`, `agamenon-ui` y `agamenon-output`. Esta skill raíz
+coordina el método completo; usa la skill del módulo cuando la tarea queda acotada a una capacidad concreta.
+El catálogo canónico está en [docs/agamenon/skills.md](../../docs/agamenon/skills.md).
+
 ## Filosofía de contexto
 
 Agamenon trata los archivos de agente como un kernel y un mapa, no como un manual completo. El archivo raíz debe contener sólo propósito, precedencia, autoridad, enrutamiento, seguridad, evidencia, gates y un mapa breve del proyecto; las reglas de negocio, arquitectura, operaciones, verificación, seguridad detallada e historial tienen un dueño canónico en la documentación o en una herramienta ejecutable.
@@ -57,12 +64,22 @@ Usar `output render` para la respuesta. Mantener código, trazas, logs y detalle
 2. Ejecutar `setup context apply --json` cuando falten la política, el mapa o los perfiles. Leer sus `actions`; aplicar la compactación semántica sólo con evidencia, destino canónico y procedencia.
 3. Si la auditoría reporta documentos legacy, leer el plan de `setup migrate --legacy --json`; aplicar sólo después de confirmar que no hay conflictos. `setup migrate --agents --apply` es la reparación segura del perfil de agentes.
 4. Para cambios de alcance incierto, usar `spec doctor`, `spec next` o el plan existente antes de editar.
-5. Ejecutar la prueba más estrecha que pueda falsar el cambio. Para una suite explícita:
+5. Ejecutar la prueba más estrecha que pueda falsar el cambio. La jerarquía de suites separa el perfil de profundidad del alcance:
 
-   `node agamenon-cli.js test run --cmd "<comando>" --profile fast|balanced|full`
+   `node agamenon-cli.js test suites validate --json-out`
+
+   `node agamenon-cli.js test plan --suite fast|business:<dominio>|critical|full --json-out`
+
+   `node agamenon-cli.js test run --domain <dominio> --json-out`
+
+   `node agamenon-cli.js test run --impact --json-out`
+
+   `node agamenon-cli.js test run --profile fast|balanced|full --json-out`
+
+   `--suite`, `--domain`, `--level` y `--impact` seleccionan pruebas programáticas, outcomes de negocio y dependencias cruzadas. `--profile` controla la profundidad heredada; `--cmd "<comando>"` queda para una suite explícita excepcional.
 
 6. Registrar fricción reproducible con `improve feedback` y distinguir `scope: instance` de `scope: core`. No convertir un caso aislado en una regla global sin evidencia.
-7. Antes de release, ejecutar `release check --cmd "<suite>"`. Un PASS solo habilita solicitar autorización; nunca publica por sí mismo.
+7. Antes de release, ejecutar `release check --cmd "<suite>"` cuando se requiera una suite explícita. Un PASS solo habilita solicitar autorización; nunca publica por sí mismo.
 8. Renderizar el resultado final:
 
    `node agamenon-cli.js output render --file <resultado.json>`
@@ -72,6 +89,14 @@ Usar `output render` para la respuesta. Mantener código, trazas, logs y detalle
 Los comandos deterministas son la fuente de verdad para estado, exit code, archivos, linaje, claims, artefactos y gates. La IA puede interpretar el contexto de negocio y redactar una recomendación, pero debe conservar hechos, inferencias, hipótesis y desconocidos separados.
 
 Feedback debe incluir `source`, `scope`, `trigger`, `symptom`, `reproduction`, `expected`, `actual` y `evidence`.
+
+## System design agnóstico
+
+Para fabricar, reproducir, medir o mejorar UI usa la skill `agamenon-ui`. Esa skill separa el arnés de Agamenon de
+la implementación del proyecto: define las siete capas, el contrato mínimo de layout y flujo, la unidad
+`route × viewport × state × fixture`, el formato de evidencia y los roles de agente. La CLI complementaria es
+`agamenon ui init|audit|verify|improve`. No copies tokens, componentes, patrones ni reglas de negocio del proyecto
+consumidor al método Agamenon.
 
 ## Límites
 

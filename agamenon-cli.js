@@ -20,6 +20,7 @@ const improveModule = require('./improve');
 const releaseModule = require('./release');
 const enforcement = require('./enforcement');
 const guard = require('./guard');
+const uiModule = require('./ui');
 
 const VERSION = require('./package.json').version;
 const rootDir = process.cwd();
@@ -75,6 +76,7 @@ Feedback records reproducible friction as evidence; it never changes rules autom
 References:
 - Method reference: \`AGAMENON.md\` and the installed package README
 - Output contract: \`.agamenon/output-policy.json\`
+- UI system-design method: \`skill/agamenon-ui/SKILL.md\`; use \`agamenon ui\` for its contracts and evidence
 ${END}`;
 
 function ensureDir(dirPath) {
@@ -152,6 +154,10 @@ function options(name) {
     if (args[index] === name && args[index + 1] !== undefined) values.push(args[index + 1]);
   }
   return values;
+}
+
+function relativePath(filePath) {
+  return path.relative(rootDir, filePath).replaceAll('\\', '/');
 }
 
 function validLoopId(value) {
@@ -1781,9 +1787,43 @@ function showEnvelope(envelope, asJson = false, details = false) {
   else console.log(output.renderExecutive(validation.value, policy, { profile: 'executive', details }));
 }
 
+function commandTestSuites() {
+  const action = args[2] || 'list';
+  try {
+    if (action === 'init') {
+      const result = testRunner.ensureSuiteRegistry(rootDir);
+      showEnvelope(testRunner.suiteInitEnvelope(result), hasFlag('--json-out'), hasFlag('--details'));
+      return;
+    }
+    if (action === 'list' || action === 'validate') {
+      const result = testRunner.readSuiteRegistry(rootDir);
+      showEnvelope(testRunner.suiteListEnvelope(result), hasFlag('--json-out'), hasFlag('--details'));
+      if (!result.ok) process.exitCode = 1;
+      return;
+    }
+    throw new Error('Usa `test suites init`, `test suites list` o `test suites validate`.');
+  } catch (error) {
+    console.error(`[Agamenon] Test suites rechazado: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+function testSelector() {
+  const suite = option('--suite');
+  const domain = option('--domain', option('--business'));
+  const level = option('--level');
+  const impact = hasFlag('--impact');
+  if (impact && (suite || domain || level)) throw new Error('Usa --impact o un selector explícito (--suite/--domain/--level), no ambos.');
+  return { suite, domain, level, impact };
+}
+
 function commandTest() {
   const action = args[1] || 'run';
   try {
+    if (action === 'suites') {
+      commandTestSuites();
+      return;
+    }
     if (action === 'diagnose') {
       const diagnosis = testRunner.diagnose(rootDir);
       const envelope = testRunner.diagnoseEnvelope(diagnosis);
@@ -1798,13 +1838,16 @@ function commandTest() {
       return;
     }
     if (action === 'plan') {
-      const plan = testRunner.selectTestPlan(rootDir, option('--profile'));
+      const plan = testRunner.selectTestPlan(rootDir, option('--profile'), testSelector());
       showEnvelope(testRunner.testPlanEnvelope(plan, rootDir), hasFlag('--json-out'), hasFlag('--details'));
       return;
     }
-    if (action !== 'run') throw new Error('Usa `test diagnose`, `test design --json <matriz>`, `test plan [--profile fast|balanced|full]` o `test run [--cmd "<comando>"] [--profile fast|balanced|full]`.');
-    const profile = option('--profile', option('--cmd') ? 'balanced' : null);
-    const result = testRunner.runTest(rootDir, option('--cmd'), profile);
+    if (action !== 'run') throw new Error('Usa `test diagnose`, `test design --json <matriz>`, `test suites init|list|validate`, `test plan [--suite <id>|--domain <dominio>|--impact]` o `test run [--cmd "<comando>"] [--suite <id>|--domain <dominio>|--impact] [--profile fast|balanced|full]`.');
+    const commandLine = option('--cmd');
+    const selector = testSelector();
+    if (commandLine && (selector.suite || selector.domain || selector.level || selector.impact)) throw new Error('Usa --cmd o un selector de suites, no ambos.');
+    const profile = option('--profile', commandLine ? 'balanced' : null);
+    const result = testRunner.runTest(rootDir, commandLine, profile, selector);
     showEnvelope(result.envelope, hasFlag('--json-out'), hasFlag('--details'));
     if (result.exitCode !== 0) process.exitCode = result.exitCode;
   } catch (error) {
@@ -1844,6 +1887,65 @@ function commandImprove() {
     throw new Error('Usa `improve scan` o `improve feedback --json <payload>`.');
   } catch (error) {
     console.error(`[Agamenon] Improve rechazado: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+function commandUi() {
+  const action = args[1] || 'help';
+  try {
+    if (action === 'init') {
+      const target = path.resolve(rootDir, option('--out', 'docs/ui-system.json'));
+      uiModule.writeJson(target, uiModule.createTemplate(), { overwrite: hasFlag('--force') });
+      const file = relativePath(target);
+      const envelope = uiModule.envelope(
+        'PASS',
+        'El contrato agnóstico de UI fue creado.',
+        'Completar las siete capas, las rutas, los estados y los viewports del proyecto consumidor.',
+        'Ejecutar `agamenon ui audit --file <manifest>` antes de implementar.',
+        ['Entrega una receta neutral respecto al framework.', 'Obliga a declarar layout, flujo y evidencia desde el inicio.'],
+        [],
+        { action: 'init', file },
+        [{ path: file, label: 'Manifiesto UI' }]
+      );
+      showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      return;
+    }
+    if (action === 'audit') {
+      const target = path.resolve(rootDir, option('--file', 'docs/ui-system.json'));
+      const result = uiModule.auditFile(target);
+      const envelope = uiModule.auditEnvelope(result, relativePath(target));
+      showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (!result.ok || result.metrics.expectedCells === 0) process.exitCode = 1;
+      return;
+    }
+    if (action === 'verify') {
+      const manifestFile = option('--file');
+      if (!manifestFile) throw new Error('`ui verify` requiere --file <manifest>.');
+      const manifestPath = path.resolve(rootDir, manifestFile);
+      const manifest = uiModule.readJson(manifestPath);
+      const evidenceDir = path.resolve(rootDir, option('--evidence-dir', manifest.verification?.evidenceDir || 'docs/ui/evidence'));
+      const result = uiModule.verifyManifest(manifest, evidenceDir);
+      const reportPath = path.resolve(rootDir, option('--out', 'docs/agamenon/logs/ui-verify-latest.json'));
+      uiModule.writeJson(reportPath, result, { overwrite: true });
+      const envelope = uiModule.verifyEnvelope(result, relativePath(reportPath));
+      showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (result.status !== 'PASS') process.exitCode = 1;
+      return;
+    }
+    if (action === 'improve') {
+      const reportFile = option('--file');
+      if (!reportFile) throw new Error('`ui improve` requiere --file <reporte>.');
+      const reportPath = path.resolve(rootDir, reportFile);
+      const result = uiModule.improveReport(uiModule.readJson(reportPath));
+      const envelope = uiModule.improveEnvelope(result, relativePath(reportPath));
+      showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (!result.ok) process.exitCode = 1;
+      return;
+    }
+    throw new Error('Usa `ui init`, `ui audit --file <manifest>`, `ui verify --file <manifest> [--evidence-dir <dir>]` o `ui improve --file <reporte>`.');
+  } catch (error) {
+    console.error(`[Agamenón] UI rechazado: ${error.message}`);
     process.exitCode = 1;
   }
 }
@@ -1929,8 +2031,15 @@ function printHelp() {
   spec claim release Libera un claim sin ocupar el módulo release.
   test diagnose     Diagnostica scripts, frameworks, archivos y brechas de confianza.
   test design       Valida y guarda una matriz técnica, de negocio y de usuario: --json|--file|--stdin.
-  test plan         Selecciona la suite según diff y policy: --profile fast|balanced|full.
-  test run          Ejecuta el plan seleccionado o una suite explícita: [--cmd "<comando>"] [--profile fast|balanced|full].
+  test suites init   Crea el registro de suites por nivel e impacto.
+  test suites list   Lista la jerarquía y dependencias declaradas.
+  test suites validate Valida archivos, outcomes, comandos y dependencias.
+  test plan         Selecciona por perfil o alcance: --suite <id>|--domain <dominio>|--level <nivel>|--impact.
+  test run          Ejecuta el plan o una suite: [--cmd "<comando>"] [--suite <id>|--domain <dominio>|--impact] [--profile fast|balanced|full].
+  ui init            Crea un contrato agnóstico de system design: --out <manifest> [--force].
+  ui audit           Valida capas, políticas, rutas, estados y viewports: --file <manifest>.
+  ui verify          Valida evidencia route × viewport × state × fixture: --file <manifest> [--evidence-dir <dir>] [--out <reporte>].
+  ui improve         Clasifica brechas de layout, flujo, fundamentos, runtime y gobernanza: --file <reporte>.
   improve scan      Busca señales reproducibles sin modificar el código.
   improve feedback  Registra feedback.v1 de una instancia o del núcleo.
   release check     Evalúa gates locales y el recibo fresco; no publica por sí solo.
@@ -1972,6 +2081,7 @@ switch (command) {
   case 'output': commandOutput(); break;
   case 'spec': commandSpec(); break;
   case 'test': commandTest(); break;
+  case 'ui': commandUi(); break;
   case 'improve': commandImprove(); break;
   case 'release': commandRelease(); break;
   case 'doctor': commandDoctor(); break;

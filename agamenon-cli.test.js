@@ -77,12 +77,17 @@ test('init instala las skills de Agamenon para Codex y Claude y conserva las aje
 
   const first = run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify');
   assert.equal(first.status, 0, first.stderr);
-  const expected = [
-    '.codex/skills/agamenon/SKILL.md',
-    '.codex/skills/agamenon-testing/SKILL.md',
-    '.claude/skills/agamenon/SKILL.md',
-    '.claude/skills/agamenon-testing/SKILL.md'
+  const managedSkills = [
+    'agamenon',
+    'agamenon-setup',
+    'agamenon-spec',
+    'agamenon-test',
+    'agamenon-release',
+    'agamenon-improve',
+    'agamenon-ui',
+    'agamenon-output'
   ];
+  const expected = ['.codex', '.claude'].flatMap((runtime) => managedSkills.map((skill) => `${runtime}/skills/${skill}/SKILL.md`));
   const snapshot = new Map(expected.map((relativePath) => [
     relativePath,
     fs.readFileSync(path.join(cwd, relativePath), 'utf8')
@@ -92,6 +97,8 @@ test('init instala las skills de Agamenon para Codex y Claude y conserva las aje
   }
   assert.match(snapshot.get('.claude/skills/agamenon/SKILL.md'), /# Agamenon/u);
   assert.equal(fs.readFileSync(customSkillPath, 'utf8'), '# Skill propia\n');
+  assert.equal(fs.existsSync(path.join(cwd, '.codex', 'skills', 'agamenon-testing', 'SKILL.md')), false);
+  assert.equal(fs.existsSync(path.join(cwd, '.claude', 'skills', 'agamenon-testing', 'SKILL.md')), false);
 
   const second = run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify');
   assert.equal(second.status, 0, second.stderr);
@@ -103,7 +110,16 @@ test('init instala las skills de Agamenon para Codex y Claude y conserva las aje
   assert.equal(setup.status, 0, setup.stderr);
   const report = JSON.parse(setup.stdout);
   assert.equal(report.skills.ok, true);
-  assert.equal(report.skills.installed.length, 4);
+  assert.equal(report.skills.installed.length, 16);
+  assert.deepEqual(report.skills.publicModuleSkills, [
+    'agamenon-setup',
+    'agamenon-spec',
+    'agamenon-test',
+    'agamenon-release',
+    'agamenon-improve',
+    'agamenon-ui',
+    'agamenon-output'
+  ]);
 });
 
 test('setup context audita y aplica la parte mecánica sin ocultar ambigüedad', () => {
@@ -416,6 +432,107 @@ test('test plan selecciona balanced o full según el diff y test run lo ejecuta'
   const envelope = JSON.parse(executed.stdout);
   assert.equal(envelope.status, 'PASS');
   assert.equal(envelope.metadata.commands.length, 3);
+});
+
+test('test suites ejecuta un dominio y expande dependencias con recibo exacto', () => {
+  const cwd = workspace();
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({
+    scripts: {
+      test: 'node -e "process.exit(0)"',
+      eval: 'node -e "process.exit(0)"'
+    }
+  }, null, 2), 'utf8');
+  fs.mkdirSync(path.join(cwd, 'tests'), { recursive: true });
+  fs.mkdirSync(path.join(cwd, 'src', 'compras'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'tests', 'fast.test.js'), 'module.exports = true;\n', 'utf8');
+  fs.writeFileSync(path.join(cwd, 'tests', 'compras.business.test.js'), 'module.exports = true;\n', 'utf8');
+  fs.writeFileSync(path.join(cwd, 'src', 'compras', 'purchase.js'), 'module.exports = true;\n', 'utf8');
+  assert.equal(run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  fs.writeFileSync(path.join(cwd, 'docs', 'agamenon', 'test-design.json'), JSON.stringify({
+    schema: 'agamenon.test-design.v1',
+    version: 1,
+    title: 'Compras',
+    objective: 'Proteger compras.',
+    route: 'FULL',
+    businessOutcomes: [{ id: 'BO-COMPRAS', actor: 'comprador', outcome: 'Puede confirmar una compra.', acceptance: 'La compra queda trazable.' }],
+    cases: [
+      { id: 'UNIT-COMPRAS', level: 'unit', objective: 'Validar regla de compra.', expected: 'La regla funciona.', automation: 'tests/fast.test.js' },
+      { id: 'INT-COMPRAS', level: 'integration', objective: 'Persistir compra.', expected: 'La compra queda persistida.', automation: 'tests/fast.test.js' },
+      { id: 'BIZ-COMPRAS-01', level: 'business', businessOutcome: 'BO-COMPRAS', objective: 'Confirmar compra.', expected: 'La compra queda trazable.', automation: 'tests/compras.business.test.js' },
+      { id: 'BIZ-COMPRAS-02', level: 'business', businessOutcome: 'BO-COMPRAS', objective: 'Reintentar compra.', expected: 'No se duplica.', automation: 'tests/compras.business.test.js' }
+    ]
+  }, null, 2), 'utf8');
+  const registry = {
+    schema: 'agamenon.test-suites.v1',
+    version: 1,
+    title: 'Suites de compras',
+    objective: 'Seleccionar compras por impacto.',
+    defaultSuite: 'fast',
+    suites: [
+      { id: 'fast', level: 'fast', kind: 'programmatic', description: 'Pruebas directas.', commands: ['npm test'], testFiles: ['tests/fast.test.js'], businessOutcomes: [], dependsOn: [], pathPatterns: [] },
+      { id: 'business:compras', level: 'business', kind: 'business', domain: 'compras', description: 'Outcomes de compras.', commands: ['npm run eval'], testFiles: ['tests/compras.business.test.js'], businessOutcomes: ['BO-COMPRAS'], dependsOn: ['fast'], pathPatterns: ['src/compras/**'] },
+      { id: 'critical', level: 'critical', kind: 'critical', description: 'Cruces críticos.', commands: [], testFiles: [], businessOutcomes: ['BO-COMPRAS'], dependsOn: ['business:compras'], pathPatterns: [] },
+      { id: 'full', level: 'full', kind: 'regression', description: 'Regresión completa.', commands: [], testFiles: [], businessOutcomes: ['BO-COMPRAS'], dependsOn: ['critical'], includeAll: true, pathPatterns: [] }
+    ]
+  };
+  fs.writeFileSync(path.join(cwd, 'docs', 'agamenon', 'test-suites.json'), `${JSON.stringify(registry, null, 2)}\n`, 'utf8');
+
+  const listed = run(cwd, 'test', 'suites', 'list', '--json-out');
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.deepEqual(JSON.parse(listed.stdout).metadata.suites.map((suite) => suite.id), ['fast', 'business:compras', 'critical', 'full']);
+
+  const planned = run(cwd, 'test', 'plan', '--domain', 'compras', '--json-out');
+  assert.equal(planned.status, 0, planned.stderr);
+  const plan = JSON.parse(planned.stdout).metadata.plan;
+  assert.equal(plan.suite, 'business:compras');
+  assert.deepEqual(plan.suiteIds, ['business:compras']);
+  assert.deepEqual(plan.suites.map((suite) => suite.id), ['fast', 'business:compras']);
+  assert.deepEqual(plan.commands, ['npm test', 'npm run eval']);
+  assert.deepEqual(plan.businessOutcomes, ['BO-COMPRAS']);
+
+  const executed = run(cwd, 'test', 'run', '--domain', 'compras', '--json-out');
+  assert.equal(executed.status, 0, executed.stderr);
+  const envelope = JSON.parse(executed.stdout);
+  assert.equal(envelope.status, 'PASS');
+  assert.equal(envelope.metadata.suite, 'business:compras');
+  const receipt = JSON.parse(fs.readFileSync(path.join(cwd, 'docs', 'agamenon', 'logs', 'test-receipt-latest.json'), 'utf8'));
+  assert.deepEqual(receipt.commands, ['npm test', 'npm run eval']);
+  assert.deepEqual(receipt.businessOutcomes, ['BO-COMPRAS']);
+
+  assert.equal(spawnSync('git', ['init'], { cwd, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['config', 'user.email', 'agamenon@example.invalid'], { cwd, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['config', 'user.name', 'Agamenon Test'], { cwd, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['add', '.'], { cwd, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['commit', '-m', 'baseline'], { cwd, encoding: 'utf8' }).status, 0);
+  fs.appendFileSync(path.join(cwd, 'src', 'compras', 'purchase.js'), 'module.exports.extra = true;\n');
+  const impact = run(cwd, 'test', 'plan', '--impact', '--json-out');
+  assert.equal(impact.status, 0, impact.stderr);
+  const impactPlan = JSON.parse(impact.stdout).metadata.plan;
+  assert.equal(impactPlan.selection.mode, 'impact');
+  assert.deepEqual(impactPlan.matchedSuites.map((suite) => suite.id), ['business:compras']);
+  assert.deepEqual(impactPlan.commands, ['npm test', 'npm run eval']);
+});
+
+test('test suites bloquea archivos inexistentes y dependencias circulares', () => {
+  const cwd = workspace();
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ scripts: { test: 'node -e "process.exit(0)"' } }, null, 2), 'utf8');
+  assert.equal(run(cwd, 'init', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  const registryPath = path.join(cwd, 'docs', 'agamenon', 'test-suites.json');
+  const missingFile = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+  missingFile.suites[0].testFiles = ['tests/no-existe.test.js'];
+  fs.writeFileSync(registryPath, `${JSON.stringify(missingFile, null, 2)}\n`, 'utf8');
+  const missing = run(cwd, 'test', 'suites', 'validate', '--json-out');
+  assert.notEqual(missing.status, 0);
+  assert.match(JSON.stringify(JSON.parse(missing.stdout).metadata.validation.errors), /inexistente/u);
+
+  const circular = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+  circular.suites[0].testFiles = [];
+  circular.suites.find((suite) => suite.id === 'critical').dependsOn = ['full'];
+  circular.suites.find((suite) => suite.id === 'full').dependsOn = ['critical'];
+  fs.writeFileSync(registryPath, `${JSON.stringify(circular, null, 2)}\n`, 'utf8');
+  const cycle = run(cwd, 'test', 'suites', 'validate', '--json-out');
+  assert.notEqual(cycle.status, 0);
+  assert.match(JSON.stringify(JSON.parse(cycle.stdout).metadata.validation.errors), /circular/u);
 });
 
 test('el cierre bloquea una spec activa y exige archivarla antes de continuar', () => {

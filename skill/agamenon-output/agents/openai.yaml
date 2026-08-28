@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agamenon Output"
+  short_description: "Valida y renderiza resultados"
+  default_prompt: "Usa $agamenon-output para validar y renderizar un resultado Agamenon con evidencia y salida ejecutiva."

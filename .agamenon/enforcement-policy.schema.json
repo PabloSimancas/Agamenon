@@ -13,7 +13,7 @@
     "rules": { "type": "array", "minItems": 1 },
     "tests": {
       "type": "object",
-      "required": ["profiles", "allowedCommands", "limits", "triggers"],
+      "required": ["profiles", "allowedCommands", "limits", "triggers", "suites"],
       "properties": {
         "profiles": { "type": "object" },
         "allowedCommands": { "type": "array", "items": { "type": "string", "minLength": 1 } },
@@ -33,6 +33,14 @@
             "requiredFor": { "type": "array", "items": { "enum": ["fast", "balanced", "full"] } },
             "minimumBusinessOutcomes": { "type": "integer", "minimum": 0 },
             "minimumCases": { "type": "object" }
+          }
+        },
+        "suites": {
+          "type": "object",
+          "required": ["path", "requiredFor"],
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "requiredFor": { "type": "array", "items": { "enum": ["fast", "balanced", "full"] } }
           }
         },
         "triggers": { "type": "array" }

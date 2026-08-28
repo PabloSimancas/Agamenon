@@ -22,7 +22,7 @@ npx --no-install agamenon setup doctor --json
 
 La dependencia y su versión quedan registradas en `package.json` y `package-lock.json`. Los artefactos de trabajo —`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `AGAMENON.md`, `RTK.md`, `.agamenon/` y `graphify-out/`— pertenecen al repositorio consumidor, no al paquete npm. El init genera en `.agamenon/` la política de contexto y el mapa de fuentes; la compactación semántica de reglas de negocio se revisa en el repositorio consumidor y no se ejecuta como `postinstall`.
 
-El paquete incluye `skill/agamenon` y `skill/agamenon-testing`. Al ejecutar `init` o `setup init`, ambas se copian a `.codex/skills/` y `.claude/skills/`, por lo que quedan disponibles para Codex y Claude en ese proyecto. La copia es idempotente y actualiza las versiones administradas por Agamenon; las carpetas de skills con otros nombres no se tocan. `npm install` por sí solo no modifica esos directorios.
+El paquete incluye `skill/agamenon` y una skill raíz por cada módulo público: `skill/agamenon-setup`, `skill/agamenon-spec`, `skill/agamenon-test`, `skill/agamenon-release`, `skill/agamenon-improve`, `skill/agamenon-ui` y `skill/agamenon-output`. Al ejecutar `init` o `setup init`, todas se copian recursivamente a `.codex/skills/` y `.claude/skills/`, por lo que quedan disponibles para Codex y Claude en ese proyecto. La copia es idempotente y actualiza las versiones administradas por Agamenon; las carpetas de skills con otros nombres no se tocan. `npm install` por sí solo no modifica esos directorios.
 
 El mismo setup instala los adaptadores de runtime en `.codex/hooks.json` y `.claude/settings.json`, e intenta integrar Graphify en el proyecto. Todos esos cambios son locales y quedan pendientes de revisión en el repositorio consumidor.
 

@@ -40,6 +40,10 @@
       "minimumBusinessOutcomes": 1,
       "minimumCases": { "unit": 1, "integration": 1, "business": 2 }
     },
+    "suites": {
+      "path": "docs/agamenon/test-suites.json",
+      "requiredFor": ["balanced", "full"]
+    },
     "triggers": [
       { "profile": "full", "paths": [".agamenon/**", ".github/workflows/**", "package.json", "package-lock.json", "npm-shrinkwrap.json"] },
       { "profile": "balanced", "paths": ["**/*.js", "**/*.ts", "**/*.tsx", "**/*.py", "src/**", "test/**", "tests/**"] }

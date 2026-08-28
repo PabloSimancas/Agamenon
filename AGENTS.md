@@ -24,6 +24,7 @@ Feedback records reproducible friction as evidence; it never changes rules autom
 References:
 - Method reference: `AGAMENON.md` and the installed package README
 - Output contract: `.agamenon/output-policy.json`
+- UI system-design method: `skill/agamenon-ui/SKILL.md`; use `agamenon ui` for its contracts and evidence
 <!-- AGAMENON:END -->
 
 ## graphify

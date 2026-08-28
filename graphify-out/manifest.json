@@ -10,13 +10,13 @@
     "semantic_hash": ""
   },
   "agamenon-cli.js": {
-    "mtime": 1787696048.191816,
-    "ast_hash": "37b7ffc57d024c023b1cbf4d67ca06d2",
+    "mtime": 1787929427.8612828,
+    "ast_hash": "90a683a167d3bb30f86573481ee120de",
     "semantic_hash": ""
   },
   "agamenon-cli.test.js": {
-    "mtime": 1787761569.9815207,
-    "ast_hash": "18e2cb98813bca760505e16c92cd7f30",
+    "mtime": 1787933605.2385578,
+    "ast_hash": "8472391868714477abbedd91b7d0340a",
     "semantic_hash": ""
   },
   "improve.js": {
@@ -30,23 +30,23 @@
     "semantic_hash": ""
   },
   "release.js": {
-    "mtime": 1787694265.7031565,
-    "ast_hash": "deda5aa05d2b7a8cad1d12574772ec42",
+    "mtime": 1787846754.3628767,
+    "ast_hash": "73496138ed61967a7158e5f1e7b4d144",
     "semantic_hash": ""
   },
   "setup.js": {
-    "mtime": 1787761923.634341,
-    "ast_hash": "4d72a42a99c65ecd3d9ff5451db41676",
+    "mtime": 1787933291.6389647,
+    "ast_hash": "3221deb0115ea48e568cef93c4abd45b",
     "semantic_hash": ""
   },
   "test-runner.js": {
-    "mtime": 1787756983.8884828,
-    "ast_hash": "7d862626659950d182a59fafe672aa64",
+    "mtime": 1787846804.1604302,
+    "ast_hash": "44cf242e06876e18e51a12260081cd78",
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1787756009.5128293,
-    "ast_hash": "53678e1a0d9c046056c1e9547e2168c9",
+    "mtime": 1787933330.5936036,
+    "ast_hash": "255308b2fb6416293790618f3ae8f72f",
     "semantic_hash": ""
   },
   "00-init-estructura-de-proyecto.md": {
@@ -95,28 +95,28 @@
     "semantic_hash": ""
   },
   "AGAMENON.md": {
-    "mtime": 1787616865.7020795,
-    "ast_hash": "831570e0338db0a36f38064f20cb4763",
+    "mtime": 1787933740.9239037,
+    "ast_hash": "aaa6f6d456903fb9d302bac218da8df4",
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1787696048.2011175,
-    "ast_hash": "c13e45c00b6cc7fb2b1b5699be77bfad",
+    "mtime": 1787933741.8794987,
+    "ast_hash": "ff1273f647dfc534fb86cb2e705011d7",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1787696048.205114,
-    "ast_hash": "e0d9274d731e03413277ec748ae19f7d",
+    "mtime": 1787933741.8838925,
+    "ast_hash": "97175a8400aa020a07095bc143c5cd08",
     "semantic_hash": ""
   },
   "GEMINI.md": {
-    "mtime": 1787696048.210116,
-    "ast_hash": "e0d9274d731e03413277ec748ae19f7d",
+    "mtime": 1787933741.8859062,
+    "ast_hash": "97175a8400aa020a07095bc143c5cd08",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1787761587.6737916,
-    "ast_hash": "f7d953176afa7debb8a49db0edba0079",
+    "mtime": 1787933321.0149696,
+    "ast_hash": "4a9e382fc0d1cd1aa793038f8ad66756",
     "semantic_hash": ""
   },
   "plan-template.md": {
@@ -125,8 +125,8 @@
     "semantic_hash": ""
   },
   "skill/agamenon/SKILL.md": {
-    "mtime": 1787108126.9066992,
-    "ast_hash": "98925fd1cbc2234099b8725278e05c00",
+    "mtime": 1787933341.2049918,
+    "ast_hash": "9c5401a97eef868bbc160e47e4f11171",
     "semantic_hash": ""
   },
   "skill/agamenon/agents/openai.yaml": {
@@ -135,13 +135,13 @@
     "semantic_hash": ""
   },
   "RTK.md": {
-    "mtime": 1787616865.7032769,
+    "mtime": 1787933740.924904,
     "ast_hash": "6da4fbfa3c70d087fe3a07d5bbeee2cf",
     "semantic_hash": ""
   },
   "package-check.js": {
-    "mtime": 1787761203.008831,
-    "ast_hash": "321cf72dbb6710b2a90e93b1db9e53cc",
+    "mtime": 1787933330.5973773,
+    "ast_hash": "07356bca13fbe5b3a4b1e6699dfc4cc3",
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
@@ -155,8 +155,8 @@
     "semantic_hash": ""
   },
   "docs/agamenon/distribution.md": {
-    "mtime": 1787761203.0068896,
-    "ast_hash": "ebf16f5515527fa772c44127ca458fd8",
+    "mtime": 1787933321.0228863,
+    "ast_hash": "152190559ca59beff2f8bbe39e17e597",
     "semantic_hash": ""
   },
   "docs/agamenon/feedback-future.md": {
@@ -240,18 +240,18 @@
     "semantic_hash": ""
   },
   ".agamenon/enforcement-policy.json": {
-    "mtime": 1787756009.505827,
-    "ast_hash": "ff1947fd14c6133b50370bff25ef4030",
+    "mtime": 1787846410.729092,
+    "ast_hash": "79bff4c7c9dd3e1272edea167fb5ad7e",
     "semantic_hash": ""
   },
   "enforcement.js": {
-    "mtime": 1787761643.7293773,
-    "ast_hash": "425c059739c9823577b6fc6dab46c16c",
+    "mtime": 1787846348.8878388,
+    "ast_hash": "b40562367407903a239d249ac2b57003",
     "semantic_hash": ""
   },
   "docs/agamenon/enforcement.md": {
-    "mtime": 1787757114.0144641,
-    "ast_hash": "cfc4c3fb9e629282c7f953919161cba7",
+    "mtime": 1787932040.6660204,
+    "ast_hash": "75e32a3c40b17b7ab3fa4b67b6bdcbd8",
     "semantic_hash": ""
   },
   "agamenon-hook.js": {
@@ -265,8 +265,8 @@
     "semantic_hash": ""
   },
   ".agamenon/enforcement-policy.schema.json": {
-    "mtime": 1787756009.508828,
-    "ast_hash": "989db65ca99a6f2a0d2a3a5f2e30d250",
+    "mtime": 1787846410.7388284,
+    "ast_hash": "c533b2b3c44dbdb3035c8ef7ddcede0c",
     "semantic_hash": ""
   },
   ".claude/settings.json": {
@@ -275,28 +275,628 @@
     "semantic_hash": ""
   },
   "docs/agamenon/test-design.json": {
-    "mtime": 1787616839.2188585,
-    "ast_hash": "6da30430e6a51e969d4d42761de22350",
+    "mtime": 1787846772.7072072,
+    "ast_hash": "d4184237252eb9186adaebd038846bbe",
     "semantic_hash": ""
   },
-  "skill/agamenon-testing/SKILL.md": {
-    "mtime": 1787756983.8944135,
-    "ast_hash": "e2ad55138f5fa1a9e1a62c9703e3c05a",
+  ".agamenon/test-suites.schema.json": {
+    "mtime": 1787846430.9245906,
+    "ast_hash": "ecbf4c4a73162a4f85b353fb773a8be0",
     "semantic_hash": ""
   },
-  "skill/agamenon-testing/agents/openai.yaml": {
-    "mtime": 1787616073.2671468,
-    "ast_hash": "b53ed328fe21a050f4cc7b917a91ba26",
+  "docs/agamenon/test-suites.json": {
+    "mtime": 1787846430.9179409,
+    "ast_hash": "380b61a7ad054f3fe11c6b6300699cd7",
     "semantic_hash": ""
   },
-  "skill/agamenon-testing/references/business-flow.md": {
-    "mtime": 1787616643.5981228,
-    "ast_hash": "bb4182cff59cd28fe76bd5ca447ba5ca",
+  ".claude/skills/agamenon/SKILL.md": {
+    "mtime": 1787933341.2049918,
+    "ast_hash": "9c5401a97eef868bbc160e47e4f11171",
     "semantic_hash": ""
   },
-  "skill/agamenon-testing/references/test-matrix.md": {
-    "mtime": 1787616643.593237,
-    "ast_hash": "667a92d998046ba9aae7a708c15c59da",
+  ".claude/skills/agamenon/agents/openai.yaml": {
+    "mtime": 1787108466.2270124,
+    "ast_hash": "614c32a2d454c8d57d6a6ea91b9a790f",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon/SKILL.md": {
+    "mtime": 1787933341.2049918,
+    "ast_hash": "9c5401a97eef868bbc160e47e4f11171",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon/agents/openai.yaml": {
+    "mtime": 1787108466.2270124,
+    "ast_hash": "614c32a2d454c8d57d6a6ea91b9a790f",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/assets/templates/ui-evidence.json": {
+    "mtime": 1787929305.2701495,
+    "ast_hash": "e88f3dedceac10b2213af0351aab97e3",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/assets/templates/ui-system.json": {
+    "mtime": 1787929299.3879619,
+    "ast_hash": "056e50d0c6e39f1f4fd56e3406c87a67",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/assets/templates/ui-evidence.json": {
+    "mtime": 1787929305.2701495,
+    "ast_hash": "e88f3dedceac10b2213af0351aab97e3",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/assets/templates/ui-system.json": {
+    "mtime": 1787929299.3879619,
+    "ast_hash": "056e50d0c6e39f1f4fd56e3406c87a67",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/assets/templates/ui-evidence.json": {
+    "mtime": 1787929305.2701495,
+    "ast_hash": "e88f3dedceac10b2213af0351aab97e3",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/assets/templates/ui-system.json": {
+    "mtime": 1787929299.3879619,
+    "ast_hash": "056e50d0c6e39f1f4fd56e3406c87a67",
+    "semantic_hash": ""
+  },
+  "ui.js": {
+    "mtime": 1787929451.9200304,
+    "ast_hash": "6c76c1b1c50010063d824ec9e83560cd",
+    "semantic_hash": ""
+  },
+  "ui.test.js": {
+    "mtime": 1787933609.0715258,
+    "ast_hash": "970f1ff31d888714bd38b888683cdad7",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/SKILL.md": {
+    "mtime": 1787931931.5573769,
+    "ast_hash": "d11659f04cf66d4775b034fe52c9f4a7",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/agents/openai.yaml": {
+    "mtime": 1787932005.4673293,
+    "ast_hash": "b0be8653e7c71722ad44f0141e5a6371",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/agents/ui-flow-verifier.md": {
+    "mtime": 1787929299.3814373,
+    "ast_hash": "250fe3979bd3305484e5e81ab899e3c3",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/agents/ui-system-architect.md": {
+    "mtime": 1787929299.3754625,
+    "ast_hash": "7a3a98d4f23afdf667552d9bebc2677f",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/references/external-requirements.md": {
+    "mtime": 1787932052.127259,
+    "ast_hash": "759ac777de6310c3076f08085ae16954",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/references/layout-flow-contract.md": {
+    "mtime": 1787931981.8980675,
+    "ast_hash": "36d7ec430e5d8af8ebe2def01bd9175c",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/SKILL.md": {
+    "mtime": 1787931931.5573769,
+    "ast_hash": "d11659f04cf66d4775b034fe52c9f4a7",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/agents/openai.yaml": {
+    "mtime": 1787932005.4673293,
+    "ast_hash": "b0be8653e7c71722ad44f0141e5a6371",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/agents/ui-flow-verifier.md": {
+    "mtime": 1787929299.3814373,
+    "ast_hash": "250fe3979bd3305484e5e81ab899e3c3",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/agents/ui-system-architect.md": {
+    "mtime": 1787929299.3754625,
+    "ast_hash": "7a3a98d4f23afdf667552d9bebc2677f",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/references/external-requirements.md": {
+    "mtime": 1787932052.127259,
+    "ast_hash": "759ac777de6310c3076f08085ae16954",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/references/layout-flow-contract.md": {
+    "mtime": 1787931981.8980675,
+    "ast_hash": "36d7ec430e5d8af8ebe2def01bd9175c",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/SKILL.md": {
+    "mtime": 1787931931.5573769,
+    "ast_hash": "d11659f04cf66d4775b034fe52c9f4a7",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/agents/openai.yaml": {
+    "mtime": 1787932005.4673293,
+    "ast_hash": "b0be8653e7c71722ad44f0141e5a6371",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/agents/ui-flow-verifier.md": {
+    "mtime": 1787929299.3814373,
+    "ast_hash": "250fe3979bd3305484e5e81ab899e3c3",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/agents/ui-system-architect.md": {
+    "mtime": 1787929299.3754625,
+    "ast_hash": "7a3a98d4f23afdf667552d9bebc2677f",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/references/external-requirements.md": {
+    "mtime": 1787932052.127259,
+    "ast_hash": "759ac777de6310c3076f08085ae16954",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/references/layout-flow-contract.md": {
+    "mtime": 1787931981.8980675,
+    "ast_hash": "36d7ec430e5d8af8ebe2def01bd9175c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/agents/ui-decision-analyst.md": {
+    "mtime": 1787931995.788838,
+    "ast_hash": "7bb820189c75d6a0c682e7dce6a7f9d7",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/agents/ui-evidence-evaluator.md": {
+    "mtime": 1787931995.7946105,
+    "ast_hash": "a7c1dad97c7e1e27934553f5bd36bb0e",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/agents/ui-layout-flow-architect.md": {
+    "mtime": 1787931995.7912593,
+    "ast_hash": "9bd1ab46b7dd14eb8f583f1603729816",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/agents/ui-research-librarian.md": {
+    "mtime": 1787931995.7946105,
+    "ast_hash": "7ad9c1db346c0588c1d69aa8965bc159",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/references/research-register.md": {
+    "mtime": 1787931851.7023163,
+    "ast_hash": "6387ea8fd77405429c654593102e2d34",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/audit/SKILL.md": {
+    "mtime": 1787931917.5621257,
+    "ast_hash": "ea704f183832d6d2b7cd020557bb658b",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/components/SKILL.md": {
+    "mtime": 1787931917.5940063,
+    "ast_hash": "291ee30a4a2cc76b7600ed38e2929dbc",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/flow/SKILL.md": {
+    "mtime": 1787931917.6344724,
+    "ast_hash": "8ce25e5d3795500ea5d9f0cac3fdf3b2",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/foundations/SKILL.md": {
+    "mtime": 1787931917.5724185,
+    "ast_hash": "f13016caead7bdd6e287c74ed7bd7f15",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/governance/SKILL.md": {
+    "mtime": 1787931917.6659253,
+    "ast_hash": "6e2ce0f034bfbfe4443ebcf1427e14b8",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/improve/SKILL.md": {
+    "mtime": 1787931917.6588998,
+    "ast_hash": "4967c8654d35c28858b848c5f4c22d8f",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/init/SKILL.md": {
+    "mtime": 1787931917.5527906,
+    "ast_hash": "2374cd4a5f382f04d0e1a475de7044f2",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/layout/SKILL.md": {
+    "mtime": 1787931917.622374,
+    "ast_hash": "815548249c93108541aa64400465ea20",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/measure/SKILL.md": {
+    "mtime": 1787931917.6427038,
+    "ast_hash": "4b491f0b4ccf3a672d7fa65466bbc8f7",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/patterns/SKILL.md": {
+    "mtime": 1787931917.6323078,
+    "ast_hash": "086fa004d885cbe449b59ad1c954e9d6",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/primitives/SKILL.md": {
+    "mtime": 1787931917.5865762,
+    "ast_hash": "c7f0fbe515b895cff742a86f167aa9e4",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/research/SKILL.md": {
+    "mtime": 1787931917.5471022,
+    "ast_hash": "f98d5e2ccc1b9bab1b3b0496bc578f6e",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-ui/subskills/verify/SKILL.md": {
+    "mtime": 1787931917.6523242,
+    "ast_hash": "bf98eefc664e900363f8f11685e6c20d",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/agents/ui-decision-analyst.md": {
+    "mtime": 1787931995.788838,
+    "ast_hash": "7bb820189c75d6a0c682e7dce6a7f9d7",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/agents/ui-evidence-evaluator.md": {
+    "mtime": 1787931995.7946105,
+    "ast_hash": "a7c1dad97c7e1e27934553f5bd36bb0e",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/agents/ui-layout-flow-architect.md": {
+    "mtime": 1787931995.7912593,
+    "ast_hash": "9bd1ab46b7dd14eb8f583f1603729816",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/agents/ui-research-librarian.md": {
+    "mtime": 1787931995.7946105,
+    "ast_hash": "7ad9c1db346c0588c1d69aa8965bc159",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/references/research-register.md": {
+    "mtime": 1787931851.7023163,
+    "ast_hash": "6387ea8fd77405429c654593102e2d34",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/audit/SKILL.md": {
+    "mtime": 1787931917.5621257,
+    "ast_hash": "ea704f183832d6d2b7cd020557bb658b",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/components/SKILL.md": {
+    "mtime": 1787931917.5940063,
+    "ast_hash": "291ee30a4a2cc76b7600ed38e2929dbc",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/flow/SKILL.md": {
+    "mtime": 1787931917.6344724,
+    "ast_hash": "8ce25e5d3795500ea5d9f0cac3fdf3b2",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/foundations/SKILL.md": {
+    "mtime": 1787931917.5724185,
+    "ast_hash": "f13016caead7bdd6e287c74ed7bd7f15",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/governance/SKILL.md": {
+    "mtime": 1787931917.6659253,
+    "ast_hash": "6e2ce0f034bfbfe4443ebcf1427e14b8",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/improve/SKILL.md": {
+    "mtime": 1787931917.6588998,
+    "ast_hash": "4967c8654d35c28858b848c5f4c22d8f",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/init/SKILL.md": {
+    "mtime": 1787931917.5527906,
+    "ast_hash": "2374cd4a5f382f04d0e1a475de7044f2",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/layout/SKILL.md": {
+    "mtime": 1787931917.622374,
+    "ast_hash": "815548249c93108541aa64400465ea20",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/measure/SKILL.md": {
+    "mtime": 1787931917.6427038,
+    "ast_hash": "4b491f0b4ccf3a672d7fa65466bbc8f7",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/patterns/SKILL.md": {
+    "mtime": 1787931917.6323078,
+    "ast_hash": "086fa004d885cbe449b59ad1c954e9d6",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/primitives/SKILL.md": {
+    "mtime": 1787931917.5865762,
+    "ast_hash": "c7f0fbe515b895cff742a86f167aa9e4",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/research/SKILL.md": {
+    "mtime": 1787931917.5471022,
+    "ast_hash": "f98d5e2ccc1b9bab1b3b0496bc578f6e",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-ui/subskills/verify/SKILL.md": {
+    "mtime": 1787931917.6523242,
+    "ast_hash": "bf98eefc664e900363f8f11685e6c20d",
+    "semantic_hash": ""
+  },
+  "docs/agamenon/ui-research.md": {
+    "mtime": 1787932035.297308,
+    "ast_hash": "17eba0aa05bdd4d750f957e0cc18b734",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/agents/ui-decision-analyst.md": {
+    "mtime": 1787931995.788838,
+    "ast_hash": "7bb820189c75d6a0c682e7dce6a7f9d7",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/agents/ui-evidence-evaluator.md": {
+    "mtime": 1787931995.7946105,
+    "ast_hash": "a7c1dad97c7e1e27934553f5bd36bb0e",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/agents/ui-layout-flow-architect.md": {
+    "mtime": 1787931995.7912593,
+    "ast_hash": "9bd1ab46b7dd14eb8f583f1603729816",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/agents/ui-research-librarian.md": {
+    "mtime": 1787931995.7946105,
+    "ast_hash": "7ad9c1db346c0588c1d69aa8965bc159",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/references/research-register.md": {
+    "mtime": 1787931851.7023163,
+    "ast_hash": "6387ea8fd77405429c654593102e2d34",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/audit/SKILL.md": {
+    "mtime": 1787931917.5621257,
+    "ast_hash": "ea704f183832d6d2b7cd020557bb658b",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/components/SKILL.md": {
+    "mtime": 1787931917.5940063,
+    "ast_hash": "291ee30a4a2cc76b7600ed38e2929dbc",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/flow/SKILL.md": {
+    "mtime": 1787931917.6344724,
+    "ast_hash": "8ce25e5d3795500ea5d9f0cac3fdf3b2",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/foundations/SKILL.md": {
+    "mtime": 1787931917.5724185,
+    "ast_hash": "f13016caead7bdd6e287c74ed7bd7f15",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/governance/SKILL.md": {
+    "mtime": 1787931917.6659253,
+    "ast_hash": "6e2ce0f034bfbfe4443ebcf1427e14b8",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/improve/SKILL.md": {
+    "mtime": 1787931917.6588998,
+    "ast_hash": "4967c8654d35c28858b848c5f4c22d8f",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/init/SKILL.md": {
+    "mtime": 1787931917.5527906,
+    "ast_hash": "2374cd4a5f382f04d0e1a475de7044f2",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/layout/SKILL.md": {
+    "mtime": 1787931917.622374,
+    "ast_hash": "815548249c93108541aa64400465ea20",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/measure/SKILL.md": {
+    "mtime": 1787931917.6427038,
+    "ast_hash": "4b491f0b4ccf3a672d7fa65466bbc8f7",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/patterns/SKILL.md": {
+    "mtime": 1787931917.6323078,
+    "ast_hash": "086fa004d885cbe449b59ad1c954e9d6",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/primitives/SKILL.md": {
+    "mtime": 1787931917.5865762,
+    "ast_hash": "c7f0fbe515b895cff742a86f167aa9e4",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/research/SKILL.md": {
+    "mtime": 1787931917.5471022,
+    "ast_hash": "f98d5e2ccc1b9bab1b3b0496bc578f6e",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-ui/subskills/verify/SKILL.md": {
+    "mtime": 1787931917.6523242,
+    "ast_hash": "bf98eefc664e900363f8f11685e6c20d",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-improve/SKILL.md": {
+    "mtime": 1787933214.2656949,
+    "ast_hash": "aa0beb33833f98125ac89bdaa2c02a56",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-improve/agents/openai.yaml": {
+    "mtime": 1787933214.2708774,
+    "ast_hash": "d2f0f4aca1b050f11a7fa9f534687505",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-output/SKILL.md": {
+    "mtime": 1787933214.2775247,
+    "ast_hash": "3a96c0cfc7b2175c4b450f1e225b9f97",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-output/agents/openai.yaml": {
+    "mtime": 1787933214.2822192,
+    "ast_hash": "3d9858f24715338c2381ba242793d7c2",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-release/SKILL.md": {
+    "mtime": 1787933214.2518377,
+    "ast_hash": "90579a40122d99269e52114789817aa7",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-release/agents/openai.yaml": {
+    "mtime": 1787933214.2559078,
+    "ast_hash": "0b7e349138654ffbbe69e7e4ae501584",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-setup/SKILL.md": {
+    "mtime": 1787933214.2090566,
+    "ast_hash": "d707c1a9ffe0a7c60986c8e98539cd78",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-setup/agents/openai.yaml": {
+    "mtime": 1787933214.21637,
+    "ast_hash": "f3e129b351af015c5124f59d2f0a8d90",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-spec/SKILL.md": {
+    "mtime": 1787933214.2226508,
+    "ast_hash": "8f07a5d958536f0efe735386e0563bcf",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-spec/agents/openai.yaml": {
+    "mtime": 1787933214.2256887,
+    "ast_hash": "a11029e4caa9f50a6b60ae528cdd1627",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-test/SKILL.md": {
+    "mtime": 1787933321.013422,
+    "ast_hash": "60f65fc2dea1cdf818f254e732c2472c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/agamenon-test/agents/openai.yaml": {
+    "mtime": 1787933214.2467184,
+    "ast_hash": "1ffb0072473ed0d02b59009ebeaae68a",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-improve/SKILL.md": {
+    "mtime": 1787933214.2656949,
+    "ast_hash": "aa0beb33833f98125ac89bdaa2c02a56",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-improve/agents/openai.yaml": {
+    "mtime": 1787933214.2708774,
+    "ast_hash": "d2f0f4aca1b050f11a7fa9f534687505",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-output/SKILL.md": {
+    "mtime": 1787933214.2775247,
+    "ast_hash": "3a96c0cfc7b2175c4b450f1e225b9f97",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-output/agents/openai.yaml": {
+    "mtime": 1787933214.2822192,
+    "ast_hash": "3d9858f24715338c2381ba242793d7c2",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-release/SKILL.md": {
+    "mtime": 1787933214.2518377,
+    "ast_hash": "90579a40122d99269e52114789817aa7",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-release/agents/openai.yaml": {
+    "mtime": 1787933214.2559078,
+    "ast_hash": "0b7e349138654ffbbe69e7e4ae501584",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-setup/SKILL.md": {
+    "mtime": 1787933214.2090566,
+    "ast_hash": "d707c1a9ffe0a7c60986c8e98539cd78",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-setup/agents/openai.yaml": {
+    "mtime": 1787933214.21637,
+    "ast_hash": "f3e129b351af015c5124f59d2f0a8d90",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-spec/SKILL.md": {
+    "mtime": 1787933214.2226508,
+    "ast_hash": "8f07a5d958536f0efe735386e0563bcf",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-spec/agents/openai.yaml": {
+    "mtime": 1787933214.2256887,
+    "ast_hash": "a11029e4caa9f50a6b60ae528cdd1627",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-test/SKILL.md": {
+    "mtime": 1787933321.013422,
+    "ast_hash": "60f65fc2dea1cdf818f254e732c2472c",
+    "semantic_hash": ""
+  },
+  ".codex/skills/agamenon-test/agents/openai.yaml": {
+    "mtime": 1787933214.2467184,
+    "ast_hash": "1ffb0072473ed0d02b59009ebeaae68a",
+    "semantic_hash": ""
+  },
+  "docs/agamenon/skills.md": {
+    "mtime": 1787933330.5874267,
+    "ast_hash": "8b200aa69a777ed85539b805eee1ee67",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-improve/SKILL.md": {
+    "mtime": 1787933214.2656949,
+    "ast_hash": "aa0beb33833f98125ac89bdaa2c02a56",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-improve/agents/openai.yaml": {
+    "mtime": 1787933214.2708774,
+    "ast_hash": "d2f0f4aca1b050f11a7fa9f534687505",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-output/SKILL.md": {
+    "mtime": 1787933214.2775247,
+    "ast_hash": "3a96c0cfc7b2175c4b450f1e225b9f97",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-output/agents/openai.yaml": {
+    "mtime": 1787933214.2822192,
+    "ast_hash": "3d9858f24715338c2381ba242793d7c2",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-release/SKILL.md": {
+    "mtime": 1787933214.2518377,
+    "ast_hash": "90579a40122d99269e52114789817aa7",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-release/agents/openai.yaml": {
+    "mtime": 1787933214.2559078,
+    "ast_hash": "0b7e349138654ffbbe69e7e4ae501584",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-setup/SKILL.md": {
+    "mtime": 1787933214.2090566,
+    "ast_hash": "d707c1a9ffe0a7c60986c8e98539cd78",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-setup/agents/openai.yaml": {
+    "mtime": 1787933214.21637,
+    "ast_hash": "f3e129b351af015c5124f59d2f0a8d90",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-spec/SKILL.md": {
+    "mtime": 1787933214.2226508,
+    "ast_hash": "8f07a5d958536f0efe735386e0563bcf",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-spec/agents/openai.yaml": {
+    "mtime": 1787933214.2256887,
+    "ast_hash": "a11029e4caa9f50a6b60ae528cdd1627",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-test/SKILL.md": {
+    "mtime": 1787933321.013422,
+    "ast_hash": "60f65fc2dea1cdf818f254e732c2472c",
+    "semantic_hash": ""
+  },
+  "skill/agamenon-test/agents/openai.yaml": {
+    "mtime": 1787933214.2467184,
+    "ast_hash": "1ffb0072473ed0d02b59009ebeaae68a",
     "semantic_hash": ""
   }
 }

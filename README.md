@@ -14,7 +14,7 @@ npx --no-install agamenon setup init --strict
 
 La instalación global (`npm install --global agamenon`) queda disponible como comodidad, pero no sustituye la dependencia local en CI. La guía completa de publicación está en [docs/agamenon/distribution.md](docs/agamenon/distribution.md).
 
-`npm install` sólo instala la CLI en `node_modules`. Las skills se instalan en el proyecto consumidor al ejecutar `init`: `skill/agamenon` y `skill/agamenon-testing` se copian a `.codex/skills/` y `.claude/skills/`. Repetir `init` las actualiza y conserva las skills ajenas del proyecto.
+`npm install` sólo instala la CLI en `node_modules`. Las skills se instalan en el proyecto consumidor al ejecutar `init` o `setup init`: `skill/agamenon` y una skill raíz por cada módulo público (`agamenon-setup`, `agamenon-spec`, `agamenon-test`, `agamenon-release`, `agamenon-improve`, `agamenon-ui` y `agamenon-output`) se copian a `.codex/skills/` y `.claude/skills/`. Repetir `init` las actualiza y conserva las skills ajenas del proyecto.
 
 El diseño de enforcement por capas —política, CLI, hooks, CI y configuración administrada— está documentado en [docs/agamenon/enforcement.md](docs/agamenon/enforcement.md).
 
@@ -42,6 +42,7 @@ Los módulos se pueden ejecutar por separado o encadenar. Todos producen un sobr
 | `test` | Diagnostica, diseña y ejecuta pruebas técnicas y de negocio | diseño válido + exit code + recibo fresco |
 | `release` | Comprueba gates locales | no publica sin autorización |
 | `improve` | Escanea señales y registra feedback reproducible | feedback.v1 |
+| `ui` | Fabrica, audita, mide y mejora un system design agnóstico | contrato + evidencia route × viewport × state × fixture |
 | `output` | Valida, envuelve y renderiza la comunicación | result.v1/output.v2 |
 
 ## Jerarquía canónica de artefactos
@@ -115,6 +116,14 @@ node agamenon-cli.js doctor
 # Diagnostica la base de pruebas y guarda la matriz de confianza del flujo
 node agamenon-cli.js test diagnose --json-out
 node agamenon-cli.js test design --file docs/agamenon/test-design.json --json-out
+node agamenon-cli.js test suites init
+node agamenon-cli.js test suites validate --json-out
+
+# Contrato agnóstico para cualquier implementación de UI
+node agamenon-cli.js ui init --out docs/ui-system.json
+node agamenon-cli.js ui audit --file docs/ui-system.json
+node agamenon-cli.js ui verify --file docs/ui-system.json --evidence-dir docs/ui/evidence
+node agamenon-cli.js ui improve --file docs/agamenon/logs/ui-verify-latest.json
 
 # Sólo para un proyecto que necesita el flujo completo
 node agamenon-cli.js init --full
@@ -124,7 +133,7 @@ Después de `init`, inicia una sesión nueva del agente: Codex, Claude y Gemini 
 
 `init` reemplaza un bloque administrado entre marcadores y conserva el resto de cada archivo. Repetirlo con el mismo estado produce los mismos bytes. También migra el bloque XML legado sin duplicarlo.
 
-`init` crea o actualiza `.agamenon/output-policy.json`, `.agamenon/context-policy.json`, `.agamenon/context-map.json`, `AGAMENON.md`, las skills de Agamenon y el perfil determinista de proyecto en los archivos de agente. `setup init --strict` instala silenciosamente RTK/Graphify sólo cuando faltan, registra la integración de Graphify en el proyecto y falla cerrado si no puede verificar sus gates. `--no-tools` y `--no-graphify` permiten diagnosticar sin instalar, pero no convierten el setup en PASS cuando falta una integración requerida.
+`init` crea o actualiza `.agamenon/output-policy.json`, `.agamenon/context-policy.json`, `.agamenon/context-map.json`, `.agamenon/enforcement-policy.json`, `docs/agamenon/test-suites.json`, `AGAMENON.md`, las skills de Agamenon y el perfil determinista de proyecto en los archivos de agente. `setup init --strict` instala silenciosamente RTK/Graphify sólo cuando faltan, registra la integración de Graphify en el proyecto y falla cerrado si no puede verificar sus gates. `--no-tools` y `--no-graphify` permiten diagnosticar sin instalar, pero no convierten el setup en PASS cuando falta una integración requerida.
 
 El contexto sigue una regla de kernel y mapa: `AGENTS.md` contiene las instrucciones que cambian decisiones del agente y un mapa breve; `CLAUDE.md` y `GEMINI.md` son entradas de compatibilidad. Las reglas de negocio, arquitectura, operaciones, verificación, seguridad detallada e historial deben vivir en una fuente canónica y cargarse bajo demanda. Los objetivos de aproximadamente 100 líneas/1.200 palabras y las advertencias de 140/1.800 son heurísticos: el auditor marca exceso, pero no borra contenido crítico.
 
@@ -134,7 +143,33 @@ La especificación operativa completa está en [docs/agamenon/context-philosophy
 
 `setup audit` es de sólo lectura. `setup migrate` requiere `--apply` para escribir; `--legacy` mueve únicamente archivos con nomenclatura reconocible a `docs/agamenon/` y se detiene ante conflictos o archivos no reconocidos.
 
-El módulo de pruebas no considera suficiente que un botón “haga click” o que una función devuelva el valor esperado. La matriz debe declarar qué resultado de negocio cambia, quién lo ejecuta, qué precondiciones tiene, qué estado persistente y feedback debe producir, y cómo se recupera ante rechazo o repetición. La skill especializada está en `skill/agamenon-testing/SKILL.md`.
+El módulo de pruebas no considera suficiente que un botón “haga click” o que una función devuelva el valor esperado. La matriz debe declarar qué resultado de negocio cambia, quién lo ejecuta, qué precondiciones tiene, qué estado persistente y feedback debe producir, y cómo se recupera ante rechazo o repetición. La skill especializada está en `skill/agamenon-test/SKILL.md`.
+
+La skill `skill/agamenon-ui/SKILL.md` contiene el know-how agnóstico de system design: siete capas, contratos de layout/flujo, estado, autoridad, fixtures y evidencia. Su familia de subskills cubre `research`, `init`, `foundations`, `primitives`, `components`, `layout`, `patterns`, `flow`, `measure`, `audit`, `verify`, `improve` y `governance`. La investigación está registrada en `docs/agamenon/ui-research.md` y `skill/agamenon-ui/references/research-register.md`, separando normas, modelos empíricos y heurísticas. No contiene los tokens, componentes ni decisiones de negocio de ningún producto. El proyecto consumidor implementa su adaptador y sus rutas; `ui verify` valida el resultado medido. Los roles de agente están en `skill/agamenon-ui/agents/` y no requieren hooks.
+
+### Suites por nivel e impacto
+
+Agamenon separa el perfil de ejecución del alcance de negocio. `fast|balanced|full` conserva profundidad, límites y triggers; `fast`, `business:<dominio>`, `critical` y `full` seleccionan qué se ejecuta. El registro canónico está en `docs/agamenon/test-suites.json`.
+
+```text
+fast → business:<dominio> → critical → full
+```
+
+Cada suite declara comandos allowlisted, archivos de automatización, outcomes, dependencias y `pathPatterns`. El cierre transitivo ejecuta primero las dependencias y deduplica comandos. Para un cambio de compras:
+
+```bash
+# Sólo compras y las dependencias declaradas, por ejemplo inventario y contabilidad
+node agamenon-cli.js test plan --domain compras --json-out
+node agamenon-cli.js test run --domain compras --json-out
+
+# Resolver por los paths del diff
+node agamenon-cli.js test run --impact --json-out
+
+# Recorrer toda la regresión
+node agamenon-cli.js test run --suite full --json-out
+```
+
+`test suites validate` bloquea suites con archivos inexistentes, outcomes desconocidos, comandos fuera de allowlist o dependencias circulares. Los cambios de policy, CI, configuración o dependencias conservan el escalamiento automático a `full`; la selección por dominio no elimina el gate de evidencia fresca.
 
 ### Salida ejecutiva obligatoria
 
@@ -233,7 +268,7 @@ node agamenon-cli.js archive 001-001-001-spec-login.md --owner agent-auth
 
 # Flujo modular operativo
 node agamenon-cli.js spec doctor
-node agamenon-cli.js test run --cmd "npm test" --profile balanced
+node agamenon-cli.js test run --domain <dominio> --json-out
 node agamenon-cli.js improve scan
 node agamenon-cli.js release check --cmd "npm test"
 ```
