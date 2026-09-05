@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es"
+  data-agamenon-review-board="agamenon.ui-review-board.v1"
+  data-agamenon-review-version="2"
+  data-agamenon-review-status="draft">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UI · Showroom de revisión</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; background: #f4f6f8; color: #17202a; }
+    body { max-width: 1180px; margin: 0 auto; padding: 32px; }
+    header, section { background: white; border: 1px solid #d8dee5; border-radius: 12px; padding: 24px; margin: 0 0 20px; }
+    .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    article { border: 1px solid #c9d2dc; border-radius: 10px; padding: 16px; min-height: 160px; }
+    iframe, img { width: 100%; min-height: 180px; border: 1px solid #d8dee5; background: #eef2f5; }
+    code { background: #eef2f5; padding: 2px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p><strong>Showroom de revisión visual</strong></p>
+    <h1>Autoridades reutilizables antes de migrar páginas</h1>
+    <p>Este tablero es una superficie de conversación y aprobación humana. No es una pantalla de producto, un
+      template, una primitive ni una fuente automática de código.</p>
+    <p>El proyecto consumidor debe cargar aquí propuestas de <code>layout-family</code> y <code>pattern</code>.
+      Una página sólo demuestra cómo se expresa una autoridad; no se convierte en autoridad de página. La excepción
+      de ruta requiere una razón explícita y no se hereda a otras rutas.</p>
+  </header>
+
+  <section>
+    <h2>Propuestas y autoridades</h2>
+    <div class="board">
+      <article
+        data-agamenon-review-item="example-layout-family"
+        data-agamenon-review-family="standard-module"
+        data-agamenon-review-family-kind="layout-family"
+        data-agamenon-review-scope="family"
+        data-agamenon-review-status="draft"
+        data-agamenon-review-source="docs/ui/mockups/standard-module.html"
+        data-agamenon-placeholder="true">
+        <h3>Reemplazar por una familia o patrón real</h3>
+        <p>Registrar una composición reusable, su fuente visual reproducible y el estado de revisión. La propuesta
+          debe mostrar jerarquía, agrupación, densidad, recorrido, estados e iconografía con contenido real.</p>
+        <p><code>status: draft</code> · requiere revisión y correcciones.</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Gate de aprobación</h2>
+    <ol>
+      <li>Revisar las autoridades visuales existentes y qué debe preservarse.</li>
+      <li>Preparar propuestas para las familias y patrones que todavía no tienen autoridad.</li>
+      <li>Aprobar el layout-family y el pattern como unidades reutilizables; la ruta consumidora sólo declara su linaje.</li>
+      <li>Revisar la composición completa: tarea, primer viewport, agrupación, densidad, jerarquía, pesos, recorrido e iconografía.</li>
+      <li>La persona responsable aprueba o corrige cada item; nunca se infiere aprobación por estar renderizado.</li>
+      <li>Registrar en el manifiesto el <code>itemId</code> aprobado, el linaje <code>layout-family → pattern → shell</code>,
+        contract, fixture, estados, viewports e invariantes.</li>
+      <li>Ejecutar las pasadas independientes visual y de flujo, crear o refactorizar una sola ruta, verificarla y recién entonces continuar con la siguiente.</li>
+    </ol>
+    <p>Para cerrar este gate, cada autoridad reusable revisable debe dejar de ser placeholder, tener
+      <code>status="approved"</code> y el documento debe cambiar a <code>data-agamenon-review-status="approved"</code>.
+      Una ruta no puede elevarse a autoridad salvo como excepción documentada.</p>
+  </section>
+</body>
+</html>

@@ -6,7 +6,7 @@
   "viewport": { "id": "desktop", "width": 1280, "height": 720 },
   "fixture": { "id": "orders-seed-v1" },
   "source": { "commit": "<project-commit>", "diffHash": "<diff-hash>", "adapterVersion": "<adapter-version>" },
-  "status": "PASS",
+  "status": "NOT_RUN",
   "assertions": {
     "contentReachable": true,
     "pageHorizontalOverflowFree": true,
@@ -23,5 +23,12 @@
     "stateRendered": true,
     "authorityMatch": true
   },
-  "geometry": { "checks": [{ "id": "content-region-visible", "pass": true }] }
+  "geometry": { "checks": [{ "id": "content-region-visible", "pass": true }] },
+  "visualQuality": {
+    "schema": "agamenon.ui-visual-review.v1",
+    "artifact": "docs/ui/evidence/orders-visual-review.json",
+    "status": "NOT_RUN",
+    "composition": "NOT_RUN",
+    "reviews": { "composition": "NOT_RUN", "visual": "NOT_RUN", "flow": "NOT_RUN" }
+  }
 }

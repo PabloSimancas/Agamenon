@@ -52,6 +52,16 @@ Un diálogo modal contiene el foco, ofrece cierre visible, y devuelve el foco al
 
 **Prueba:** navegación por teclado completa, captura del elemento enfocado y verificación de su visibilidad.
 
+### L6 — La composición tiene una densidad y un recorrido deliberados
+
+La página debe declarar sus regiones, su densidad relativa y el orden de percepción esperado. No se acepta una
+columna de controles grandes, gaps repetidos o superficies vacías como estado por defecto si aumentan el recorrido
+ocular o esconden la tarea. El tamaño de un control se decide por contenido, frecuencia, riesgo y modalidad de input,
+no por la conveniencia aislada de la primitiva.
+
+**Prueba:** captura de la página completa con datos reales; señalar primer foco, siguiente decisión, acción, feedback,
+regiones dominantes y la razón de cada separación mayor. Comparar contra la autoridad y el estado anterior.
+
 ## Invariantes de flujo
 
 ### F1 — El flujo tiene una tarea y una jerarquía de acciones identificables
@@ -97,6 +107,15 @@ la relación control-objeto y la ruta de tarea. Una adaptación que sólo oculta
 
 **Prueba:** comparar la misma tarea en floor, transición y viewport amplio; verificar relaciones semánticas y foco.
 
+### F8 — La jerarquía visual conserva el flujo
+
+La jerarquía, el peso, la proximidad, el ritmo y la iconografía deben llevar de orientación a decisión, acción y
+resultado. Compartir shell o tokens no demuestra coherencia visual. Si el usuario necesita buscar el siguiente paso,
+la ruta falla el contrato aunque sea accesible y geométricamente válida.
+
+**Prueba:** revisión perceptual independiente con la rúbrica `agamenon.ui-visual-review.v1` y una pasada separada de
+flujo. Ambas deben explicar la evidencia y aprobar la composición completa.
+
 ## Diagnóstico por capa
 
 | Síntoma | Capa probable | Primera intervención |
@@ -111,8 +130,10 @@ la relación control-objeto y la ruta de tarea. Una adaptación que sólo oculta
 ## Fuerza del gate
 
 `MUST`: contenido alcanzable, scroll con dueño, no clipping accidental, orden/foco operables, estados y errores
-declarados, autoridad/fixture reproducibles. `SHOULD`: localidad de acción, reducción de alternativas, spacing y
-density derivados del contexto. `MAY`: paleta, nombre, retícula, Atomic Design, framework o forma de implementación.
+declarados, autoridad/fixture reproducibles, densidad y recorrido declarados, jerarquía coherente con la tarea,
+rúbrica perceptual completa y revisión visual/flujo separada. `SHOULD`: localidad de acción y reducción de
+alternativas derivados del contexto. `MAY`: paleta, nombre, retícula, Atomic Design, framework o forma de
+implementación.
 
 ## Excepciones
 

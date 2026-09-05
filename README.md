@@ -67,7 +67,11 @@ docs/agamenon/
 └── logs/
 ```
 
-Cada feature del roadmap debe declarar `investigation` y `plan`. `doctor` rechaza referencias huérfanas o cruzadas.
+Cada feature del roadmap debe declarar `investigation` y `plan`. `doctor` rechaza referencias huérfanas o cruzadas,
+deriva en `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`, specs activas huérfanas y mezcla entre la CLI activa y el paquete
+instalado. Antes de abrir trabajo usa la misma secuencia: `npx --no-install agamenon setup doctor`, `doctor`,
+`spec doctor` y `plan validate`. Un `improve feedback` puede registrar un bloqueo, pero no lo convierte en
+autorización para continuar.
 
 ## Router: NONE, DIRECT, MICRO y FULL
 
@@ -122,6 +126,9 @@ node agamenon-cli.js test suites validate --json-out
 # Contrato agnóstico para cualquier implementación de UI
 node agamenon-cli.js ui init --out docs/ui-system.json --intent docs/ui-intent.html
 node agamenon-cli.js ui audit --file docs/ui-system.json
+node agamenon-cli.js ui showroom --file docs/ui-system.json
+node agamenon-cli.js ui visual-review --file docs/ui/evidence/<route>-visual-review.json
+node agamenon-cli.js ui create --file docs/ui-system.json --route <route> --mode create
 node agamenon-cli.js ui verify --file docs/ui-system.json --evidence-dir docs/ui/evidence
 node agamenon-cli.js ui improve --file docs/agamenon/logs/ui-verify-latest.json
 
@@ -145,7 +152,7 @@ La especificación operativa completa está en [docs/agamenon/context-philosophy
 
 El módulo de pruebas no considera suficiente que un botón “haga click” o que una función devuelva el valor esperado. La matriz debe declarar qué resultado de negocio cambia, quién lo ejecuta, qué precondiciones tiene, qué estado persistente y feedback debe producir, y cómo se recupera ante rechazo o repetición. La skill especializada está en `skill/agamenon-test/SKILL.md`.
 
-La skill `skill/agamenon-ui/SKILL.md` contiene el know-how agnóstico de system design: siete capas, brief HTML de intención, bootstrap, autoridad, expansión, contratos de layout/flujo, estado, fixtures y evidencia. Su familia de subskills cubre `intent`, `research`, `init`, `bootstrap`, `authority`, `expand`, `create`, `foundations`, `primitives`, `components`, `layout`, `patterns`, `flow`, `measure`, `audit`, `verify`, `improve` y `governance`. Toda pantalla debe pasar por `agamenon ui create` después de consumir un brief HTML completo y aprobado; sólo `SCREEN_READY` libera al consumer. La investigación está registrada en `docs/agamenon/ui-research.md` y `skill/agamenon-ui/references/research-register.md`, separando normas, modelos empíricos y heurísticas. No contiene los tokens, componentes ni decisiones de negocio de ningún producto. El proyecto consumidor implementa su adaptador y sus rutas; `ui verify` valida el resultado medido. Los roles de agente están en `skill/agamenon-ui/agents/` y no requieren hooks.
+La skill `skill/agamenon-ui/SKILL.md` contiene el know-how agnóstico de system design: siete capas, brief HTML de intención con 1–5 páginas visuales de muestra, showroom con aprobación humana por familia/pattern, bootstrap, autoridad, composición semántica, calidad perceptual, expansión, contratos de layout/flujo, estado, fixtures y evidencia. Su familia de subskills cubre `intent`, `research`, `init`, `bootstrap`, `authority`, `showroom`, `expand`, `create`, `foundations`, `primitives`, `components`, `layout`, `patterns`, `flow`, `measure`, `audit`, `verify`, `improve` y `governance`. Toda pantalla debe pasar por `agamenon ui create` después de consumir un brief completo y un item del showroom aprobado; el artefacto `agamenon.ui-visual-review.v1` cierra composición, calidad perceptual y flujo antes de liberar una ruta. La investigación está registrada en `docs/agamenon/ui-research.md` y `skill/agamenon-ui/references/research-register.md`, separando normas, modelos empíricos y heurísticas. No contiene los tokens, componentes ni decisiones de negocio de ningún producto. El proyecto consumidor implementa su adaptador y sus rutas; `ui verify` valida el resultado medido. Los roles de agente están en `skill/agamenon-ui/agents/` y no requieren hooks.
 
 ### Suites por nivel e impacto
 

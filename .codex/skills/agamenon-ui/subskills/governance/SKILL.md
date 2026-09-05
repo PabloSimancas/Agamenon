@@ -12,6 +12,10 @@ existe autoridad, adopción y evolución controlada.
 
 - owner por foundation, token, core layout, primitive, component, pattern y guideline;
 - autoridad visual y de código, con reconciliación explícita;
+- matriz de aprobación: el usuario aprueba `layout-family` y `pattern/template`; las rutas registran linaje y sólo
+  elevan una excepción cuando se apartan de la autoridad reusable;
+- cada component debe declarar sus patterns/familias consumidoras o demostrar que es neutral a la composición; cada
+  primitive debe estar gobernada por foundations/tokens y un contrato técnico, nunca por una página aislada;
 - brief HTML de intención, con owner, versión, estado de aprobación y alcance;
 - versión de contrato, adapter, tokens y componentes;
 - changelog, deprecación, migración y compatibilidad;
@@ -21,7 +25,7 @@ existe autoridad, adopción y evolución controlada.
 
 La gobernanza es parte del bootstrap, no una tarea posterior. El brief de intención es la fuente conceptual inicial;
 no se debe duplicar su filosofía en templates, componentes o reglas locales. Cada decisión debe tener una sola fuente de verdad y
-cada consumidor debe poder demostrar adopción. Las salidas generadas se regeneran desde la fuente; no se mantienen
+cada consumidor debe poder demostrar adopción y su linaje `route → pattern → layout-family → shell`. Las salidas generadas se regeneran desde la fuente; no se mantienen
 copias manuales "en lockstep".
 
 ## Versionamiento

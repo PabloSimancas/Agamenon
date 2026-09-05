@@ -1,0 +1,117 @@
+{
+  "schema": "agamenon.ui-visual-review.v1",
+  "version": 1,
+  "routeId": "replace-with-route-id",
+  "mode": "refactor",
+  "reviewMode": "separate-pass",
+  "intent": { "path": "docs/ui-intent.html", "approved": false },
+  "authority": {
+    "path": "docs/ui/authority.html",
+    "approved": false,
+    "scope": "family",
+    "itemId": "replace-with-family-item",
+    "familyKind": "pattern"
+  },
+  "authorityLineage": {
+    "layoutFamily": "replace-with-layout-family-id",
+    "pattern": "replace-with-pattern-id",
+    "shell": "replace-with-shell-id",
+    "routeOverride": false
+  },
+  "task": {
+    "primary": "Describir el objetivo principal de la pantalla.",
+    "firstDecision": "Describir qué debe reconocer o decidir primero la persona.",
+    "nextAction": "Describir la siguiente acción visible.",
+    "scanNarrative": "Contexto → decisión → acción → resultado."
+  },
+  "composition": {
+    "pattern": "replace-with-page-pattern",
+    "hierarchy": ["page", "group:replace", "row-or-unit:replace", "control-or-action:replace"],
+    "semanticGroups": [
+      {
+        "id": "replace-with-group-id",
+        "purpose": "Describir la responsabilidad del grupo.",
+        "itemIds": ["replace-with-row-id"],
+        "order": 1,
+        "density": "comfortable",
+        "boundary": "proximity",
+        "boundaryReason": "La proximidad expresa pertenencia al grupo."
+      }
+    ],
+    "rowAnatomy": {
+      "shared": true,
+      "label": "Columna de contexto alineada.",
+      "helper": "Ayuda opcional sólo cuando agrega información.",
+      "valueOrControl": "Columna estable de valor o control.",
+      "state": "Estado junto al control o contexto que afecta.",
+      "action": "Acción adyacente al objeto que modifica."
+    },
+    "relationships": {
+      "withinGroup": "Label, valor/control, estado y acción se perciben como una unidad.",
+      "betweenGroups": "El espacio y la frontera expresan cambio de responsabilidad.",
+      "semanticOrder": ["replace-with-page", "replace-with-group", "replace-with-row", "replace-with-control"]
+    },
+    "boundaryPolicy": {
+      "default": "proximity-and-alignment",
+      "oneMechanismPerLevel": true,
+      "surfaceUsage": "none",
+      "surfaceReason": ""
+    },
+    "contentBudget": {
+      "status": "NOT_RUN",
+      "deletionPass": false,
+      "redundancyCheck": false,
+      "roles": [{ "role": "label", "count": 0, "keepReason": "Completar con evidencia de necesidad." }]
+    },
+    "scanTest": {
+      "status": "NOT_RUN",
+      "firstGlance": "Completar con lo que se reconoce sin leer todo el copy.",
+      "firstDecision": "Completar con la primera decisión.",
+      "nextAction": "Completar con la siguiente acción visible.",
+      "evidence": "Completar con evidencia de la página completa."
+    }
+  },
+  "density": {
+    "regions": [{ "id": "main", "mode": "comfortable", "reason": "Reemplazar por una razón de contenido, riesgo o input." }]
+  },
+  "visualWeights": { "dominant": "replace", "supporting": ["replace"], "quiet": ["replace"] },
+  "beforeAfter": {
+    "sameFixture": false,
+    "sameViewport": false,
+    "current": "docs/ui/evidence/before.png",
+    "authority": "docs/ui/mockups/approved.html",
+    "implemented": "docs/ui/evidence/after.png",
+    "notes": "Describir el cambio de densidad, jerarquía y recorrido."
+  },
+  "behaviorPreserved": false,
+  "functionalInventory": { "status": "NOT_RUN", "diff": "replace-with-inventory" },
+  "rubric": {
+    "orientation": { "status": "NOT_RUN", "evidence": "" },
+    "composition": { "status": "NOT_RUN", "evidence": "" },
+    "patternFit": { "status": "NOT_RUN", "evidence": "" },
+    "hierarchy": { "status": "NOT_RUN", "evidence": "" },
+    "copyNecessity": { "status": "NOT_RUN", "evidence": "" },
+    "grouping": { "status": "NOT_RUN", "evidence": "" },
+    "boundaryGrammar": { "status": "NOT_RUN", "evidence": "" },
+    "density": { "status": "NOT_RUN", "evidence": "" },
+    "scanPath": { "status": "NOT_RUN", "evidence": "" },
+    "rhythm": { "status": "NOT_RUN", "evidence": "" },
+    "controlCoherence": { "status": "NOT_RUN", "evidence": "" },
+    "controlSizing": { "status": "NOT_RUN", "evidence": "" },
+    "contentFit": { "status": "NOT_RUN", "evidence": "" },
+    "firstViewport": { "status": "NOT_RUN", "evidence": "" },
+    "iconGrammar": { "status": "NOT_RUN", "evidence": "" },
+    "actionLocality": { "status": "NOT_RUN", "evidence": "" },
+    "flowContinuity": { "status": "NOT_RUN", "evidence": "" },
+    "functionalPreservation": { "status": "NOT_RUN", "evidence": "" }
+  },
+  "reviews": {
+    "composition": { "status": "NOT_RUN", "independentPass": false, "reviewer": "", "evidence": "" },
+    "visual": { "status": "NOT_RUN", "independentPass": false, "reviewer": "", "evidence": "" },
+    "flow": { "status": "NOT_RUN", "independentPass": false, "reviewer": "", "evidence": "" }
+  },
+  "exceptions": [],
+  "status": "NOT_RUN"
+}
+
+

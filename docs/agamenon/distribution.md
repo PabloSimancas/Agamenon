@@ -24,6 +24,8 @@ La dependencia y su versión quedan registradas en `package.json` y `package-loc
 
 El paquete incluye `skill/agamenon` y una skill raíz por cada módulo público: `skill/agamenon-setup`, `skill/agamenon-spec`, `skill/agamenon-test`, `skill/agamenon-release`, `skill/agamenon-improve`, `skill/agamenon-ui` y `skill/agamenon-output`. Al ejecutar `init` o `setup init`, todas se copian recursivamente a `.codex/skills/` y `.claude/skills/`, por lo que quedan disponibles para Codex y Claude en ese proyecto. La copia es idempotente y actualiza las versiones administradas por Agamenon; las carpetas de skills con otros nombres no se tocan. `npm install` por sí solo no modifica esos directorios.
 
+La CLI canónica también vive en el paquete fijado por el proyecto. Un consumidor no debe mantener una copia ejecutable de `agamenon-cli.js` dentro de su propio código: si existe una copia legacy, debe delegar explícitamente en la instalación fijada o fallar cerrado ante una discrepancia. `doctor`, `setup doctor` y las operaciones protegidas validan esta procedencia antes de avanzar.
+
 El mismo setup instala los adaptadores de runtime en `.codex/hooks.json` y `.claude/settings.json`, e intenta integrar Graphify en el proyecto. Todos esos cambios son locales y quedan pendientes de revisión en el repositorio consumidor.
 
 Para probar una revisión de GitHub sin npm remoto, instala un tarball HTTPS fijado a un commit: `npm install --save-dev https://github.com/PabloSimancas/Agamenon/archive/<commit>.tar.gz`. El commit debe quedar registrado en `package-lock.json`.

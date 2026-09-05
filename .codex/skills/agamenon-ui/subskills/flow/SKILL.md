@@ -17,6 +17,9 @@ visualmente correcta falle al usarla.
 - feedback visible y asociado al objeto modificado;
 - idempotencia, duplicados, undo/rollback o confirmación según riesgo;
 - navegación, foco, persistencia de selección y retorno al contexto.
+- recorrido perceptual: orientación, primera decisión, acción próxima, resultado visible y siguiente paso;
+- relación entre la jerarquía visual y la secuencia de la tarea; no presentar como equivalentes decisiones que tienen
+  distinto riesgo o prioridad.
 
 ## Preguntas del agente
 
@@ -25,3 +28,5 @@ decisión? ¿El resultado se ve en el lugar esperado? ¿El flujo sigue funcionan
 insuficiente?
 
 Una pantalla no obtiene PASS por mostrar todos sus componentes si la tarea no puede completarse y recuperarse.
+Tampoco obtiene PASS si la tarea funciona pero la persona debe buscar visualmente el siguiente paso, recorrer vacíos
+innecesarios o distinguir por intuición qué bloque domina. Registrar la pasada de flujo separada de la revisión visual.

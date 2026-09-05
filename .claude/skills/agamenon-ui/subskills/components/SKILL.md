@@ -6,7 +6,8 @@ description: Diseñar componentes compuestos con contexto, estados, comportamien
 # UI Components
 
 Un componente reúne primitivas para una responsabilidad de interfaz estable. Debe ser reutilizable sin volverse una
-mini-página ni absorber reglas de negocio que pertenecen al consumidor.
+mini-página ni absorber reglas de negocio que pertenecen al consumidor. Su contrato debe declarar qué `layout-family`
+o `pattern` lo gobierna y en qué contextos puede ser consumidor; no es una autoridad visual independiente.
 
 ## Debe declarar
 
@@ -16,7 +17,8 @@ mini-página ni absorber reglas de negocio que pertenecen al consumidor.
 - jerarquía, acción primaria/secundaria y relación entre control y objeto afectado;
 - comportamiento de keyboard/focus, responsive, overflow y contenido largo;
 - contrato visual/behavioral, ejemplos representativos y anti-ejemplos;
-- pruebas aisladas y pruebas de composición en template/page.
+- pruebas aisladas y pruebas de composición en template/page;
+- `governedBy` con family/pattern consumidor, o declaración explícita de que es neutral a la composición.
 
 ## Decisión de reutilización
 
@@ -27,8 +29,9 @@ de agregar props.
 Antes de crear o extenderlo, comprobar si la necesidad es sólo un token, una restricción de layout o una composición
 de pattern. Un componente nuevo debe tener owner, fuente de tokens, anatomía, API, matriz de estados, accesibilidad,
 ejemplos/anti-ejemplos, pruebas y consumidor objetivo. Un componente aprobado no autoriza a usarlo en cualquier
-layout: la composición debe pasar `ui verify`.
+layout: debe respetar el pattern consumidor y pasar `ui verify`.
 
 No dejar tokens, colores, tamaños, shell ni reglas de negocio dentro de una pantalla para compensar una carencia del
-componente. Si la necesidad aparece en una sola ruta, mantenerla como composición local hasta que exista evidencia
-de reutilización.
+componente. Si la necesidad aparece en una sola ruta, mantenerla como excepción de composición sólo si no pretende ser
+reusable; si define una relación visual o espacial que debe repetirse, promover primero el pattern/layout-family y no
+esconderla en un componente local.

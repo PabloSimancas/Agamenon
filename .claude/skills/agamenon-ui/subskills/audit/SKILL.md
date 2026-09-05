@@ -5,8 +5,8 @@ description: Auditar un system design existente y distinguir fallas de foundatio
 
 # UI Audit
 
-Auditar es inspeccionar sin arreglar a ciegas. Leer el manifiesto, la autoridad, el corpus, los componentes y las
-rutas; después reproducir el síntoma con el fixture más pequeño. La auditoría siempre precede a `create`, incluso
+Auditar es inspeccionar sin arreglar a ciegas. Leer el manifiesto, el showroom, la autoridad, el corpus, los componentes
+y las rutas; después reproducir el síntoma con el fixture más pequeño. La auditoría siempre precede a `create`, incluso
 cuando el usuario pide una pantalla nueva o dice que "no hay nada".
 
 ## Orden de inspección

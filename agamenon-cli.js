@@ -49,6 +49,8 @@ const SPEC_RE = /^(\d{3}-\d{3}-\d{3})-spec-[a-z0-9][a-z0-9-]*\.md$/;
 const PLAN_RE = /^(\d{3}-\d{3})-plan-[a-z0-9][a-z0-9-]*\.md$/;
 const INVESTIGATION_RE = /^(\d{3})-investigacion-[a-z0-9][a-z0-9-]*\.md$/;
 const AGENT_FILES = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'];
+const CLI_PROVENANCE_SCHEMA = 'agamenon.cli-provenance.v1';
+const HARNESS_SCHEMA = 'agamenon.harness.v1';
 
 const ROUTING_KERNEL = `${START}
 ## Agamenon v4.6 — required router
@@ -67,6 +69,8 @@ AGENTS.md is the short kernel and map. Apply progressive disclosure through '.ag
 For Agamenon-planned work, completion is a local state transition: after PASS, archive the active spec with its claim owner so the Master Roadmap is marked done and linked to evidence. If a plan runner is configured, run \`plan checkpoint --id <feature>\` and obey its result. Do not report the task complete before this closes cleanly. Git commit and push remain separate, explicit user decisions.
 
 Master Roadmap is the global index, not the concrete plan. Use \`plan apply --id <feature> --owner <agent> --json\` to load the Investigación→Plan→Spec execution packet, and \`plan validate\` to detect lineage drift.
+
+Before planned work or a UI screen change, run the same canonical CLI: \`npx --no-install agamenon setup doctor --json\`, \`doctor --json\`, \`spec doctor --json-out\` and \`plan validate --json\`. Any agent-file drift, schema/lineage error, orphan active spec, runner inconsistency or CLI provenance mismatch is a hard stop: diagnose or repair only, then repeat the preflight. Do not open, claim, apply or advance a unit while it is blocked.
 
 Output contract: every operation must produce \`agamenon.result.v1\`; persisted handoffs use \`agamenon.output.v2\` and pass \`output lint\` before communication. Stop/SubagentStop capture \`last_assistant_message\` in Claude and Codex and block responses that fail the selected profile. Start with decision and recommendation, then a small benefits/risks table, then technical justification only when decision-relevant, then one next action. Executive output is the default, short, non-technical, and free of raw code, logs, traces, dense charts, and ceremonial prose. \`@output compact|standard|deep\` changes detail only; \`@style executive|handoff|research|diagnostic\` selects the JSON-driven presentation profile.
 
@@ -547,8 +551,110 @@ function classifyRoute() {
   return { lane: 'DIRECT', reason: 'cambio claro, local y de bajo riesgo' };
 }
 
+function realPathOrPath(candidate) {
+  try {
+    return fs.realpathSync(candidate);
+  } catch (_) {
+    return path.resolve(candidate);
+  }
+}
+
+function packageManifest(packageDir) {
+  const manifestPath = path.join(packageDir, 'package.json');
+  if (!fs.existsSync(manifestPath)) return null;
+  try {
+    return { path: manifestPath, ...JSON.parse(fs.readFileSync(manifestPath, 'utf8')) };
+  } catch (_) {
+    return { path: manifestPath, name: null, version: null };
+  }
+}
+
+function cliProvenance() {
+  const activePath = path.resolve(__filename);
+  const activeRoot = path.resolve(methodDir);
+  const activeManifest = packageManifest(activeRoot) || {};
+  let installedPath = null;
+  let installedRoot = null;
+  let installedManifest = null;
+  let resolutionError = null;
+  try {
+    const packageJsonPath = require.resolve('agamenon/package.json', { paths: [rootDir] });
+    installedPath = path.resolve(packageJsonPath);
+    installedRoot = path.dirname(installedPath);
+    installedManifest = packageManifest(installedRoot) || {};
+  } catch (error) {
+    resolutionError = error.code || error.message;
+  }
+
+  const samePackage = Boolean(installedRoot && realPathOrPath(activeRoot) === realPathOrPath(installedRoot));
+  const repositorySource = activeManifest.name === 'agamenon' && realPathOrPath(rootDir) === realPathOrPath(activeRoot);
+  const noInstalledPackage = !installedRoot;
+  const ok = samePackage || noInstalledPackage;
+  let detail;
+  if (samePackage) {
+    detail = `CLI canónica ${installedManifest.version || VERSION} (${installedRoot}).`;
+  } else if (noInstalledPackage && repositorySource) {
+    detail = `CLI del repositorio Agamenon ${activeManifest.version || VERSION}; no hay paquete instalado competidor.`;
+  } else if (noInstalledPackage) {
+    detail = `No se resolvió un paquete instalado; se está usando ${activePath}.`;
+  } else {
+    detail = `CLI activa ${activeManifest.version || VERSION} (${activeRoot}) ≠ paquete instalado ${installedManifest.version || 'desconocido'} (${installedRoot}). Usa npx --no-install agamenon.`;
+  }
+
+  return {
+    schema: CLI_PROVENANCE_SCHEMA,
+    ok,
+    source: samePackage ? 'installed-canonical' : repositorySource ? 'repository' : noInstalledPackage ? 'unresolved-installed-package' : 'mismatch',
+    active: { path: activePath, root: activeRoot, version: activeManifest.version || VERSION },
+    installed: installedRoot ? { path: installedPath, root: installedRoot, version: installedManifest.version || null } : null,
+    samePackage,
+    resolutionError,
+    detail,
+    nextAction: ok ? null : 'Cierra la ejecución y repite todos los comandos con npx --no-install agamenon; no mezcles una CLI local con otra instalada.'
+  };
+}
+
+function harnessGate(action = 'operación') {
+  const health = doctor();
+  const failed = health.checks.filter((check) => !check.ok);
+  return {
+    schema: HARNESS_SCHEMA,
+    action,
+    ok: health.ok,
+    status: health.ok ? 'PASS' : 'BLOCKED',
+    cli: health.cli,
+    checks: health.checks,
+    blockers: failed.map((check) => `${check.check}: ${check.detail}`),
+    nextAction: health.ok
+      ? null
+      : 'Resolver todos los checks fallidos y volver a ejecutar el preflight con la misma CLI canónica antes de continuar.'
+  };
+}
+
+function requireCanonicalCli(action) {
+  const provenance = cliProvenance();
+  if (!provenance.ok) {
+    throw new Error(`${action} bloqueado: ${provenance.detail} ${provenance.nextAction}`);
+  }
+  return provenance;
+}
+
+function requireHarness(action) {
+  const gate = harnessGate(action);
+  if (!gate.ok) {
+    throw new Error(`${action} bloqueado por el arnés: ${gate.blockers.join(' | ')}. ${gate.nextAction}`);
+  }
+  return gate;
+}
+
 function doctor() {
   const checks = [];
+  const cli = cliProvenance();
+  checks.push({
+    check: 'CLI canónica',
+    ok: cli.ok,
+    detail: cli.detail
+  });
   const legacyFolders = ['research', 'plans', 'specs'].filter((name) => fs.existsSync(path.join(docsDir, name)));
   checks.push({
     check: 'Topología documental',
@@ -571,10 +677,28 @@ function doctor() {
   }
 
   const configuredPolicy = output.policyPath(rootDir);
+  let outputPolicyValid = false;
+  let outputPolicyDetail = 'ausente; ejecuta init';
+  if (fs.existsSync(configuredPolicy)) {
+    try {
+      const parsedPolicy = JSON.parse(fs.readFileSync(configuredPolicy, 'utf8'));
+      const policyValidation = output.validatePolicy(parsedPolicy);
+      outputPolicyValid = policyValidation.ok;
+      outputPolicyDetail = policyValidation.ok ? path.relative(rootDir, configuredPolicy) : policyValidation.errors.join(' ');
+    } catch (error) {
+      outputPolicyDetail = `JSON inválido: ${error.message}`;
+    }
+  }
   checks.push({
-    check: 'Política de salida',
-    ok: fs.existsSync(configuredPolicy),
-    detail: fs.existsSync(configuredPolicy) ? path.relative(rootDir, configuredPolicy) : 'ausente; ejecuta init'
+    check: 'Esquema de política de salida',
+    ok: outputPolicyValid,
+    detail: outputPolicyDetail
+  });
+  const contextAudit = setup.context.auditContext(rootDir);
+  checks.push({
+    check: 'Esquema de contexto',
+    ok: contextAudit.ok,
+    detail: contextAudit.ok ? 'policy y map válidos' : contextAudit.errors.map((error) => error.message || error).join(' ')
   });
   const indexPath = path.join(rootDir, 'AGAMENON.md');
   const indexContent = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : '';
@@ -656,7 +780,7 @@ function doctor() {
   }
 
   const ok = checks.every((item) => item.ok);
-  return { ok, version: VERSION, state: fs.existsSync(roadmapPath) ? 'configured' : 'not-configured', checks, note: 'Reinicia la sesión del agente después de instalar o actualizar reglas.' };
+  return { ok, version: VERSION, state: fs.existsSync(roadmapPath) ? 'configured' : 'not-configured', cli, checks, note: 'Reinicia la sesión del agente después de instalar o actualizar reglas.' };
 }
 
 function oneLine(value, field) {
@@ -800,6 +924,7 @@ function commandMemory() {
     return;
   }
   try {
+    requireHarness(`memory ${action}`);
     withLock(() => {
       const latest = fs.readFileSync(roadmapPath, 'utf8');
       if (loopId) {
@@ -1083,6 +1208,7 @@ function commandClaim() {
     return;
   }
   try {
+    requireHarness('claim');
     withLock(() => {
       const content = fs.readFileSync(roadmapPath, 'utf8');
       const result = claimInContent(content, id, owner);
@@ -1107,6 +1233,7 @@ function commandSpecClaimRelease() {
     return;
   }
   try {
+    requireCanonicalCli('spec claim release');
     withLock(() => {
       const content = fs.readFileSync(roadmapPath, 'utf8');
       const model = parseItems(content);
@@ -1134,6 +1261,13 @@ function commandSpecClaimRelease() {
 }
 
 function commandInit() {
+  try {
+    requireCanonicalCli('init');
+  } catch (error) {
+    console.error(`[Agamenón] Init rechazado: ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
   ensureDir(docsDir);
   ensureDir(archiveDir);
   ensureDir(logsDir);
@@ -1268,6 +1402,7 @@ function commandNext() {
   }
   ensureDir(archiveDir);
   try {
+    requireHarness('next');
     let selected;
     withLock(() => {
       let content = fs.readFileSync(roadmapPath, 'utf8');
@@ -1320,14 +1455,31 @@ function commandNext() {
 }
 
 function commandPlan() {
+  const action = args[1] || 'status';
   if (!fs.existsSync(roadmapPath)) {
+    if (action === 'validate') {
+      const harness = harnessGate('plan validate');
+      const result = {
+        action: 'VALIDATE',
+        ok: harness.ok,
+        configured: false,
+        state: 'not-configured',
+        errors: harness.blockers,
+        plans: 0,
+        investigations: 0,
+        harness
+      };
+      console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `[Agamenón] ${result.ok ? 'VALID (not-configured)' : 'INVALID'} ${result.errors.join(' ')}`);
+      if (!result.ok) process.exitCode = 1;
+      return;
+    }
     console.error('[Agamenón] Falta Master Roadmap.');
     process.exitCode = 1;
     return;
   }
-  const action = args[1] || 'status';
   try {
     if (action === 'configure') {
+      requireCanonicalCli('plan configure');
       const mode = option('--mode');
       const boundary = option('--boundary', 'loop');
       const owner = option('--owner', process.env.AGAMENON_OWNER);
@@ -1348,12 +1500,16 @@ function commandPlan() {
     const content = fs.readFileSync(roadmapPath, 'utf8');
     if (action === 'validate') {
       const planning = validatePlanning(content);
-      const result = { action: 'VALIDATE', ...planning };
-      console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `[Agamenón] ${planning.ok ? 'VALID' : 'INVALID'} ${planning.errors.join(' ')}`);
-      if (!planning.ok) process.exitCode = 1;
+      const harness = harnessGate('plan validate');
+      const harnessErrors = harness.blockers;
+      const errors = [...planning.errors, ...harnessErrors];
+      const result = { action: 'VALIDATE', ...planning, ok: planning.ok && harness.ok, errors, harness };
+      console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `[Agamenón] ${result.ok ? 'VALID' : 'INVALID'} ${errors.join(' ')}`);
+      if (!result.ok) process.exitCode = 1;
       return;
     }
     if (action === 'apply') {
+      requireHarness('plan apply');
       const featureId = option('--id');
       const owner = option('--owner', process.env.AGAMENON_OWNER);
       const packet = buildApplyPacket(content, featureId, owner);
@@ -1372,6 +1528,21 @@ function commandPlan() {
     const config = execution.config;
 
     if (action === 'status') {
+      const harness = harnessGate('plan status');
+      if (!harness.ok) {
+        const result = {
+          mode: config.mode,
+          boundary: config.boundary,
+          owner: config.owner,
+          status: 'blocked',
+          pointer: 'HARNESS BLOCKED',
+          blocked: harness.blockers.join(' | '),
+          harness
+        };
+        console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : `[Agamenón] BLOCKED ${result.blocked}`);
+        process.exitCode = 1;
+        return;
+      }
       let selection = null;
       let blocked = null;
       try {
@@ -1393,6 +1564,7 @@ function commandPlan() {
     }
 
     if (action === 'next') {
+      requireHarness('plan next');
       let selected = null;
       withLock(() => {
         let latest = fs.readFileSync(roadmapPath, 'utf8');
@@ -1422,6 +1594,7 @@ function commandPlan() {
     }
 
     if (action === 'checkpoint') {
+      requireHarness('plan checkpoint');
       const completedId = option('--id');
       if (!completedId) throw new Error('`plan checkpoint` requiere --id.');
       const model = parseItems(content);
@@ -1436,9 +1609,6 @@ function commandPlan() {
         ? fs.readdirSync(docsDir).find((name) => name.startsWith(`${completedId}-spec-`) && SPEC_RE.test(name))
         : null;
       if (active) throw new Error(`Aún existe spec activa: ${active}.`);
-      const health = doctor();
-      if (!health.ok) throw new Error(`Doctor no está verde: ${health.checks.filter((check) => !check.ok).map((check) => check.check).join(', ')}.`);
-
       const completedUnit = unitForItem(content, completedId);
       const nextSelection = nextPlanSelection(content, config.owner);
       if (!nextSelection) {
@@ -1546,6 +1716,7 @@ function commandArchive() {
   const id = filename.slice(0, 11);
   const owner = option('--owner', process.env.AGAMENON_OWNER);
   try {
+    requireCanonicalCli('archive');
     withLock(() => {
       const roadmap = fs.existsSync(roadmapPath) ? fs.readFileSync(roadmapPath, 'utf8') : null;
       const roadmapItem = roadmap ? parseItems(roadmap).items.find((candidate) => candidate.id === id) : null;
@@ -1694,8 +1865,12 @@ function commandOutput() {
 function commandSetup() {
   const action = args[1] || 'doctor';
   try {
+    const contextAction = args[2] || 'audit';
+    const diagnostic = action === 'doctor' || action === 'audit'
+      || (action === 'context' && ['audit', 'plan'].includes(contextAction))
+      || (action === 'migrate' && !hasFlag('--apply'));
+    if (!diagnostic) requireCanonicalCli(`setup ${action}`);
     if (action === 'context') {
-      const contextAction = args[2] || 'audit';
       if (contextAction === 'audit' || contextAction === 'plan') {
         const result = setup.context.auditContext(rootDir);
         if (hasFlag('--json')) console.log(JSON.stringify(result, null, 2));
@@ -1729,12 +1904,20 @@ function commandSetup() {
       });
       installAgentRules();
       const finalized = setup.finalizeSetup(rootDir, result);
+      finalized.cli = cliProvenance();
       console.log(hasFlag('--json') ? JSON.stringify(finalized, null, 2) : `[Agamenon] Setup ${finalized.ok ? 'PASS' : 'INCOMPLETE'}: ${finalized.checks.filter((item) => item.ok).length}/${finalized.checks.length} gates; agentes=${finalized.agents.filter((agent) => agent.ok).length}/${finalized.agents.length}.`);
       if (!finalized.ok && hasFlag('--strict')) process.exitCode = 1;
       return;
     }
     if (action === 'audit') {
-      const result = setup.auditProject(rootDir);
+      const base = setup.auditProject(rootDir);
+      const cli = cliProvenance();
+      const result = {
+        ...base,
+        ok: base.ok && cli.ok,
+        cli,
+        nextActions: [...base.nextActions, ...(cli.ok ? [] : [cli.nextAction])]
+      };
       if (hasFlag('--json')) console.log(JSON.stringify(result, null, 2));
       else {
         console.log(`${result.ok ? 'PASS' : 'FAIL'} setup audit`);
@@ -1767,7 +1950,14 @@ function commandSetup() {
       return;
     }
     if (action === 'doctor') {
-      const result = setup.inspectProject(rootDir);
+      const base = setup.inspectProject(rootDir);
+      const cli = cliProvenance();
+      const result = {
+        ...base,
+        ok: base.ok && cli.ok,
+        cli,
+        checks: [...base.checks, { check: 'CLI canónica', ok: cli.ok, detail: cli.detail }]
+      };
       console.log(hasFlag('--json') ? JSON.stringify(result, null, 2) : result.checks.map((item) => `${item.ok ? 'OK' : 'FAIL'} ${item.check}: ${item.detail}`).join('\n'));
       if (!result.ok) process.exitCode = 1;
       return;
@@ -1860,28 +2050,39 @@ function commandImprove() {
   const action = args[1] || 'scan';
   try {
     if (action === 'scan') {
-      const result = improveModule.scan(rootDir);
+      const gate = harnessGate('improve scan');
+      const result = improveModule.scan(rootDir, gate);
       showEnvelope(result.envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (!gate.ok) process.exitCode = 1;
       return;
     }
     if (action === 'feedback') {
       const input = inputForOutput();
-      const result = improveModule.recordFeedback(rootDir, input);
+      const gate = harnessGate('improve feedback');
+      const result = improveModule.recordFeedback(rootDir, { ...input, harness: gate });
+      const blocked = !gate.ok;
       const envelope = {
         schema: output.SCHEMA,
-        status: 'PASS',
-        decision: 'El feedback reproducible quedó registrado.',
-        recommendation: result.feedback.scope === 'core' ? 'Evaluar un cambio al núcleo mediante una spec.' : 'Corregir primero la instancia y conservar este registro.',
+        status: blocked ? 'BLOCKED' : 'PASS',
+        decision: blocked
+          ? 'El feedback quedó registrado como bloqueo; no autoriza continuar el trabajo.'
+          : 'El feedback reproducible quedó registrado.',
+        recommendation: blocked
+          ? 'Reparar el arnés global y repetir el preflight antes de abrir, reclamar o aplicar una spec.'
+          : result.feedback.scope === 'core' ? 'Evaluar un cambio al núcleo mediante una spec.' : 'Corregir primero la instancia y conservar este registro.',
         benefits: ['Conserva el caso y su evidencia.', 'Evita convertir una intuición en una regla global.'],
-        risks: [],
+        risks: blocked ? [{ description: gate.blockers[0], mitigation: 'Resolver todos los checks fallidos y repetir con la misma CLI.' }] : [],
         technical_required: false,
         technical_basis: [],
-        next_action: result.feedback.scope === 'core' ? 'Abrir una mejora del núcleo con owner y criterios de aceptación.' : 'Aplicar la corrección local y volver a probar.',
+        next_action: blocked
+          ? gate.nextAction
+          : result.feedback.scope === 'core' ? 'Abrir una mejora del núcleo con owner y criterios de aceptación.' : 'Aplicar la corrección local y volver a probar.',
         evidence: [{ path: path.relative(rootDir, result.target), label: 'feedback registrado' }],
         artifacts: [path.relative(rootDir, result.target)],
-        metadata: { feedback: result.feedback }
+        metadata: { feedback: result.feedback, harness: gate }
       };
       showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (blocked) process.exitCode = 1;
       return;
     }
     throw new Error('Usa `improve scan` o `improve feedback --json <payload>`.');
@@ -1897,24 +2098,29 @@ function commandUi() {
     if (action === 'init') {
       const target = path.resolve(rootDir, option('--out', 'docs/ui-system.json'));
       const intentTarget = path.resolve(rootDir, option('--intent', 'docs/ui-intent.html'));
+      const reviewTarget = path.resolve(rootDir, option('--review-board', 'docs/ui-review-board.html'));
       const overwrite = hasFlag('--force');
       if (!overwrite && fs.existsSync(target)) throw new Error(`El archivo ya existe: ${target}. Usa --force para reemplazarlo.`);
       if (!overwrite && fs.existsSync(intentTarget)) throw new Error(`El archivo ya existe: ${intentTarget}. Usa --force para reemplazarlo.`);
+      if (!overwrite && fs.existsSync(reviewTarget)) throw new Error(`El archivo ya existe: ${reviewTarget}. Usa --force para reemplazarlo.`);
       const template = uiModule.createTemplate();
       template.intentDocument.path = relativePath(intentTarget);
+      template.reviewBoard.path = relativePath(reviewTarget);
       uiModule.writeJson(target, template, { overwrite });
       uiModule.writeText(intentTarget, uiModule.createIntentTemplate(), { overwrite });
+      uiModule.writeText(reviewTarget, uiModule.createReviewBoardTemplate(), { overwrite });
       const file = relativePath(target);
       const intentFile = relativePath(intentTarget);
+      const reviewFile = relativePath(reviewTarget);
       const envelope = uiModule.envelope(
         'PASS',
-        'El contrato UI y el brief HTML de intención fueron creados.',
-        'Completar y aprobar primero la intención macro; después completar el manifiesto, las rutas, los estados y los viewports.',
-        'Editar el brief HTML y cambiar su estado a approved antes de ejecutar `agamenon ui audit --file <manifest>`.',
-        ['Separa la filosofía del cliente de templates, primitivas y componentes.', 'Obliga a declarar intención, layout, flujo y evidencia desde el inicio.'],
+        'El contrato UI, el brief HTML y el showroom de revisión fueron creados.',
+        'Completar y aprobar la intención macro y después revisar/aprobar el showroom por familia o ruta antes de migrar páginas.',
+        'Editar el brief y el showroom; sólo después registrar rutas con `review.itemId` aprobado y ejecutar `agamenon ui audit --file <manifest>`.',
+        ['Separa la filosofía del cliente de templates, primitivas y componentes.', 'Hace visible la decisión visual antes de cualquier cambio masivo.', 'Conserva el flujo de ruta por ruta y la evidencia reproducible.'],
         [],
-        { action: 'init', file, intentDocument: intentFile },
-        [{ path: file, label: 'Manifiesto UI' }, { path: intentFile, label: 'Brief HTML de intención' }]
+        { action: 'init', file, intentDocument: intentFile, reviewBoard: reviewFile },
+        [{ path: file, label: 'Manifiesto UI' }, { path: intentFile, label: 'Brief HTML de intención' }, { path: reviewFile, label: 'Showroom de revisión visual' }]
       );
       showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
       return;
@@ -1932,10 +2138,40 @@ function commandUi() {
       const routeId = option('--route');
       if (!routeId) throw new Error('`ui create` requiere --route <route>.');
       const manifestPath = path.resolve(rootDir, manifestFile);
-      const result = uiModule.creationPlanFile(manifestPath, routeId, rootDir);
+      const operation = option('--mode', option('--operation', 'create'));
+      if (!['create', 'refactor'].includes(operation)) throw new Error('`ui create --mode` debe ser create o refactor.');
+      const result = uiModule.creationPlanFile(manifestPath, routeId, rootDir, { operation });
+      const harness = result.decision === 'SCREEN_READY' ? harnessGate(`ui create ${routeId}`) : null;
       const envelope = uiModule.createEnvelope(result, relativePath(manifestPath));
+      if (harness && !harness.ok) {
+        envelope.status = 'BLOCKED';
+        envelope.decision = 'HARNESS_REQUIRED';
+        envelope.recommendation = 'Reparar el arnés global antes de modificar la pantalla, aunque la ruta UI ya tenga autoridad y capacidad reusable.';
+        envelope.next_action = harness.nextAction;
+        envelope.risks = harness.blockers.slice(0, 3).map((description) => ({ description, mitigation: harness.nextAction }));
+        envelope.metadata = { ...envelope.metadata, harness };
+      }
       showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
-      if (result.decision !== 'SCREEN_READY') process.exitCode = 1;
+      if (result.decision !== 'SCREEN_READY' || (harness && !harness.ok)) process.exitCode = 1;
+      return;
+    }
+    if (action === 'showroom') {
+      const manifestFile = option('--file', 'docs/ui-system.json');
+      const manifestPath = path.resolve(rootDir, manifestFile);
+      const result = uiModule.showroomFile(manifestPath, rootDir);
+      const envelope = uiModule.showroomEnvelope(result, relativePath(manifestPath));
+      showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (result.status !== 'PASS') process.exitCode = 1;
+      return;
+    }
+    if (action === 'visual-review') {
+      const reviewFile = option('--file');
+      if (!reviewFile) throw new Error('`ui visual-review` requiere --file <artefacto>.');
+      const reviewPath = path.resolve(rootDir, reviewFile);
+      const result = uiModule.validateVisualReviewFile(reviewPath);
+      const envelope = uiModule.visualReviewEnvelope(result, relativePath(reviewPath));
+      showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
+      if (!result.ok) process.exitCode = 1;
       return;
     }
     if (action === 'verify') {
@@ -1962,7 +2198,7 @@ function commandUi() {
       if (!result.ok) process.exitCode = 1;
       return;
     }
-    throw new Error('Usa `ui init`, `ui audit --file <manifest>`, `ui create --file <manifest> --route <route>`, `ui verify --file <manifest> [--evidence-dir <dir>]` o `ui improve --file <reporte>`.');
+    throw new Error('Usa `ui init`, `ui audit --file <manifest>`, `ui showroom --file <manifest>`, `ui visual-review --file <artefacto>`, `ui create --file <manifest> --route <route> [--mode create|refactor]`, `ui verify --file <manifest> [--evidence-dir <dir>]` o `ui improve --file <reporte>`.');
   } catch (error) {
     console.error(`[Agamenón] UI rechazado: ${error.message}`);
     process.exitCode = 1;
@@ -1984,25 +2220,43 @@ function commandSpec() {
     return;
   }
   if (action === 'doctor') {
-    const planning = fs.existsSync(roadmapPath)
+    const configured = fs.existsSync(roadmapPath);
+    const planning = configured
       ? validatePlanning(fs.readFileSync(roadmapPath, 'utf8'))
       : { ok: true, errors: [] };
+    const harness = harnessGate('spec doctor');
+    const errors = [...planning.errors, ...harness.blockers];
+    const clean = planning.ok && harness.ok;
     const envelope = {
       schema: output.SCHEMA,
-      status: planning.ok ? 'PASS' : 'FAIL',
-      decision: planning.ok ? 'La estructura de especificación es consistente.' : 'La estructura de especificación tiene deriva.',
-      recommendation: planning.ok ? 'Continuar con la siguiente spec elegible.' : 'Corregir el linaje Investigación→Plan→Spec antes de implementar.',
+      status: !configured && clean ? 'NOT_RUN' : clean ? 'PASS' : 'FAIL',
+      decision: !clean
+        ? 'El arnés global o la estructura de especificación tienen bloqueos; no se puede avanzar.'
+        : !configured
+          ? 'No hay planificación configurada; no se evaluaron specs.'
+          : 'La estructura de especificación y el arnés son consistentes.',
+      recommendation: !clean
+        ? 'Corregir todos los bloqueos del arnés y el linaje Investigación→Plan→Spec antes de implementar.'
+        : !configured
+          ? 'Si el trabajo requiere planificación, ejecutar `init --full` y volver a auditar.'
+          : 'Continuar con la siguiente spec elegible.',
       benefits: ['Reduce trabajo fuera de alcance.', 'Mantiene contexto y ownership verificables.'],
-      risks: planning.ok ? [] : planning.errors.slice(0, 3).map((item) => ({ description: item, mitigation: 'Ejecutar spec doctor después de corregir.' })),
+      risks: errors.slice(0, 3).map((item) => ({ description: item, mitigation: 'Ejecutar spec doctor después de corregir.' })),
       technical_required: false,
       technical_basis: [],
-      next_action: planning.ok ? 'Seleccionar una spec con `spec next`.' : 'Reparar los artefactos señalados.',
-      evidence: [{ path: path.relative(rootDir, roadmapPath), label: 'Master Roadmap' }],
+      next_action: !clean
+        ? harness.nextAction || 'Reparar los artefactos señalados.'
+        : !configured
+          ? 'Continuar con bootstrap o ejecutar `init --full` cuando se necesite un plan.'
+          : 'Seleccionar una spec con `spec next`.',
+      evidence: configured
+        ? [{ path: path.relative(rootDir, roadmapPath), label: 'Master Roadmap' }]
+        : [{ path: path.relative(rootDir, path.join(rootDir, '.agamenon', 'context-map.json')), label: 'Contexto canónico; Master Roadmap no configurado' }],
       artifacts: [],
-      metadata: planning
+      metadata: { ...planning, errors, harness }
     };
     showEnvelope(envelope, hasFlag('--json-out'), hasFlag('--details'));
-    if (!planning.ok) process.exitCode = 1;
+    if (!planning.ok || !harness.ok) process.exitCode = 1;
     return;
   }
   console.error('[Agamenon] Spec desconocida. Usa spec doctor, spec next, spec apply o spec claim release.');
@@ -2055,10 +2309,12 @@ function printHelp() {
   test suites validate Valida archivos, outcomes, comandos y dependencias.
   test plan         Selecciona por perfil o alcance: --suite <id>|--domain <dominio>|--level <nivel>|--impact.
   test run          Ejecuta el plan o una suite: [--cmd "<comando>"] [--suite <id>|--domain <dominio>|--impact] [--profile fast|balanced|full].
-  ui init            Crea contrato agnóstico y brief HTML de intención: --out <manifest> [--intent <html>] [--force].
-  ui audit           Valida brief, capas, políticas, rutas, estados y viewports: --file <manifest>.
-  ui create          Ejecuta el gate de intención → audit → classify → authority/expansion antes de crear una pantalla: --file <manifest> --route <route>.
-  ui verify          Valida brief y evidencia route × viewport × state × fixture: --file <manifest> [--evidence-dir <dir>] [--out <reporte>].
+  ui init            Crea contrato, brief HTML de intención y showroom visual: --out <manifest> [--intent <html>] [--review-board <html>] [--force].
+  ui audit           Valida brief, showroom, capas, políticas, rutas, estados y viewports: --file <manifest>.
+  ui showroom        Audita la revisión/aprobación visual humana por ruta o familia antes de migrar: --file <manifest>.
+  ui visual-review   Valida composición, calidad perceptual y flujo: --file <artefacto>.
+  ui create          Ejecuta el gate de intención → showroom → audit → classify → authority → quality contract; una ruta por vez: --file <manifest> --route <route> [--mode create|refactor].
+  ui verify          Valida brief, showroom y evidencia route × viewport × state × fixture: --file <manifest> [--evidence-dir <dir>] [--out <reporte>].
   ui improve         Clasifica brechas de layout, flujo, fundamentos, runtime y gobernanza: --file <reporte>.
   improve scan      Busca señales reproducibles sin modificar el código.
   improve feedback  Registra feedback.v1 de una instancia o del núcleo.

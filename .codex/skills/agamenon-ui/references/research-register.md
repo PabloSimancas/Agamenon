@@ -42,6 +42,15 @@ en requisito universal sin fuente, contexto y mecanismo de verificación.
 | H-02 | [Atomic Design](https://atomicdesign.bradfrost.com/outline/) | Modelo operativo | Átomos, moléculas, organismos, templates y páginas conectan abstracción con contexto. | Usar como vocabulario de composición, no como jerarquía rígida ni prueba de calidad. |
 | Q-01 | [SUS: A quick and dirty usability scale](https://hci-studies.org/methods-and-measures/downloads/SUS_Brooke1996.pdf) | Instrumento | Medida breve y agnóstica de percepción global de usabilidad. | Medir satisfacción con contexto, muestra y fecha; reportar incertidumbre. |
 | R-01 | [Systematic literature review on UI design for web applications](https://jtec.utem.edu.my/jtec/article/view/2918/2045) | Revisión | Organiza problemas y propuestas de la literatura de UI web. | Usar como mapa de búsqueda, no como autoridad normativa aislada. |
+| G-01 | [Apple HIG — Layout](https://developer.apple.com/design/human-interface-guidelines/layout) | Guía oficial de práctica | Alineación, proximidad, jerarquía, agrupación lógica y divulgación progresiva mejoran comprensión y escaneabilidad. | `SHOULD INFORM`: declarar la jerarquía, la relación entre elementos y el primer recorrido; no copiar valores de plataforma. |
+| G-02 | [Microsoft Fluent 2 — Layout](https://fluent2.microsoft.design/layout) | Guía oficial de sistema | La proximidad comunica relación; el espacio crea grupos y foco; los espaciadores no deben aplicarse ciegamente si rompen el patrón. | `SHOULD INFORM`: declarar relaciones, ritmo por nivel y motivos de densidad; permitir excepciones justificadas. |
+| G-03 | [Material Design — Settings](https://m1.material.io/patterns/settings.html) | Guía oficial de patrón | Settings debe ser organizado, predecible y manejable; se priorizan y agrupan opciones; los labels deben ser breves. | `RECOMMENDED`: clasificar `settings-list` o `settings-form`, ordenar por frecuencia/riesgo y registrar grupos semánticos. |
+| G-04 | [Material Design — Structure](https://m1.material.io/layout/structure.html) | Guía oficial de layout | Hay que evitar demasiadas regiones; las cards se reservan para separar contenido o aportar comportamiento que lo justifique. | `RECOMMENDED`: no usar cards, bordes o fondos como sustituto de una composición semántica. |
+| G-05 | [Carbon — Forms pattern](https://carbondesignsystem.com/patterns/forms-pattern/) | Guía oficial de sistema | Agrupar tareas relacionadas, seguir un orden predecible, pedir sólo información necesaria y revelar inputs cuando son relevantes. | `SHOULD INFORM`: exigir orden de grupos, economía de contenido y disclosure declarado. |
+| G-06 | [Carbon — Form usage](https://carbondesignsystem.com/components/form/usage/) | Guía oficial de componentes | Labels concisos, helper text sólo cuando es necesario y anatomía distinguible de header, body y footer. | `SHOULD INFORM`: separar label, ayuda, valor/control y acción; validar una anatomía común de filas. |
+| G-07 | [GOV.UK — Question pages](https://design-system.service.gov.uk/patterns/question-pages/) | Guía oficial de servicio | Hint text debe ser una frase corta; una explicación larga debe vivir en contenido apropiado, no junto a cada control. | `SHOULD INFORM`: exigir presupuesto de copy, roles y prueba de borrado; bloquear ayuda repetida o extensa. |
+| N-10 | [W3C — Meaningful Sequence](https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence) | Normativo web | Cuando el orden afecta significado, el orden programático debe preservarlo. | `MUST` dentro de web/WCAG: validar orden de contenido, DOM y composición significativa. |
+| N-11 | [W3C — Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) | Normativo web | El foco debe preservar significado y operabilidad, y no saltar entre grupos sin razón. | `MUST` dentro de web/WCAG: comparar secuencia visual, DOM y foco. |
 
 ## Lo que sí puede ser un mínimo universal
 
@@ -59,6 +68,18 @@ canvas o controles nativos:
 - las decisiones de estilo, componentes y patrones tienen una fuente, owner, versión y ruta de migración;
 - una captura aislada no es evidencia suficiente: la unidad mínima es `route × viewport × state × fixture`.
 
+### Mínimo transversal de composición
+
+Estas reglas describen relaciones, no estilos concretos:
+
+- toda pantalla debe declarar el patrón de página antes de escoger componentes;
+- toda pantalla debe declarar sus grupos semánticos, propósito, miembros, orden y frontera;
+- cada familia de elementos hermanos debe compartir una anatomía reconocible;
+- cada texto visible debe tener rol, información nueva y resultado de una prueba de borrado;
+- espacio, divisor, título, superficie y disclosure deben tener una responsabilidad declarada;
+- el primer recorrido debe poder explicarse como contexto → decisión → acción → resultado;
+- una revisión independiente debe evaluar la composición completa, no sólo el shell o las primitivas.
+
 ## Lo que no debe fijarse como ley universal
 
 No existe una fuente que obligue a usar exactamente una retícula de 4/8, un spacing concreto, un número fijo de
@@ -72,10 +93,12 @@ Antes de crear una primitiva, recorrer en este orden:
 
 1. **Tarea:** ¿qué intenta completar la persona y qué resultado demuestra éxito?
 2. **Contexto:** ¿qué datos, permisos, dispositivo, idioma, densidad y estado existen?
-3. **Composición:** ¿el problema aparece al combinar elementos, al dimensionar, al desplazar o al ordenar?
-4. **Interacción:** ¿la acción está cerca del objeto, tiene feedback, evita errores y permite recuperar?
-5. **Capacidad:** sólo si el fallo es mecánico, falta un primitive/component/pattern nuevo.
-6. **Evidencia:** ¿qué medida, tarea, inspección o fixture falsará la decisión?
+3. **Patrón:** ¿la página es una lista de settings, un formulario, un master-detail, datos densos u otra composición ya gobernada?
+4. **Composición:** ¿qué grupos existen, qué relación expresa cada frontera y qué anatomía se repite?
+5. **Contenido:** ¿qué textos son necesarios, cuáles compiten y qué desaparece en la prueba de borrado?
+6. **Interacción:** ¿la acción está cerca del objeto, tiene feedback, evita errores y permite recuperar?
+7. **Capacidad:** sólo si el fallo es mecánico, falta un primitive/component/pattern nuevo.
+8. **Evidencia:** ¿qué medida, tarea, inspección o fixture falsará la decisión?
 
-Esta secuencia protege contra el error observado en MesaOnce: perfeccionar un botón o tarjeta mientras el shell,
+Esta secuencia protege contra el error observado en un proyecto consumidor: perfeccionar un botón o tarjeta mientras el shell,
 el scroll, el layout o el flujo de negocio permanecen rotos.

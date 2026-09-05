@@ -13,8 +13,10 @@ mantener; no es un template de pantalla, una primitive, un componente ni una aut
 1. Ejecutar `agamenon ui init` para crear el manifiesto y `docs/ui-intent.html`.
 2. Completar el documento con la voz del cliente: objetivo macro, persona y contexto, filosofía, tono, dirección
    visual, límites y criterio de éxito.
-3. Incorporar imágenes o enlaces como referencias. Traducir cada referencia a texto: qué comunica, qué conservar,
-   qué evitar y por qué; nunca copiar una imagen literalmente ni convertirla en baseline automáticamente.
+3. Incorporar de 1 a 5 páginas visuales de muestra reales como imágenes o enlaces. Traducir cada referencia a texto:
+   qué comunica, qué conservar y evitar en composición, densidad, jerarquía, recorrido, ritmo, iconografía y tono, y
+   por qué; nunca copiar una imagen literalmente ni convertirla en baseline automáticamente. El placeholder no cuenta
+   y una sexta referencia bloquea el brief.
 4. Mantener dentro del documento el suelo general de Agamenon: contenido alcanzable, dueño de scroll, ausencia de
    overflow horizontal accidental, reflow, foco no obstruido, acciones contextualizadas, estados y recuperación.
    La sección de invariantes debe conservar sus marcadores `data-agamenon-invariant`; son el vínculo verificable con
@@ -26,7 +28,8 @@ mantener; no es un template de pantalla, una primitive, un componente ni una aut
 ## Límites
 
 - El brief define dirección y criterios de decisión, no tokens, grids, componentes, markup ni CSS.
-- Una referencia visual no sustituye autoridad de ruta, fixture, estados, viewports ni evidencia runtime.
+- Una referencia visual no sustituye autoridad reusable de family/pattern, `authorityLineage`, fixture, estados,
+  viewports ni evidencia runtime.
 - Las invariantes generales no pueden relajarse por una preferencia estética; una excepción necesita alcance, owner,
   vencimiento y evidencia alternativa.
 - Si la intención es ambigua, devolver `INTENT_REQUIRED` o `AUTHORITY_REQUIRED`; no inventar una filosofía.

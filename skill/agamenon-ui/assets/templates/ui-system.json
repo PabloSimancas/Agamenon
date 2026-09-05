@@ -11,6 +11,23 @@
     "owner": "project-owner",
     "version": 1
   },
+  "reviewBoard": {
+    "path": "docs/ui-review-board.html",
+    "format": "html",
+    "status": "draft",
+    "owner": "project-owner",
+    "version": 2,
+    "approvalPolicy": "per-family-or-pattern",
+    "authorityRegistry": "docs/ui-authority-registry.json",
+    "authorityModel": {
+      "humanApprovalScopes": ["family"],
+      "familyKinds": ["layout-family", "pattern"],
+      "routeMode": "conformance-by-lineage",
+      "routeReviewTriggers": ["new-layout-family", "new-pattern", "pattern-deviation", "unexpressible-flow"],
+      "componentMode": "technical-contract-and-in-context-evidence",
+      "primitiveMode": "foundation-token-contract-and-in-context-evidence"
+    }
+  },
   "layers": {
     "foundations": { "source": "docs/ui/foundations.md", "owner": "project-owner" },
     "tokens": { "source": "docs/ui/tokens.md", "owner": "project-owner" },
@@ -57,8 +74,19 @@
     "recoveryDeclared": true,
     "mutationRepeatSemantics": "declared-per-mutation"
   },
+  "visualQualityPolicy": {
+    "schema": "agamenon.ui-visual-review.v1",
+    "required": true,
+    "requiredDimensions": ["orientation", "composition", "patternFit", "hierarchy", "copyNecessity", "grouping", "boundaryGrammar", "density", "scanPath", "rhythm", "controlCoherence", "controlSizing", "contentFit", "firstViewport", "iconGrammar", "actionLocality", "flowContinuity", "functionalPreservation"],
+    "compositionContract": "references/composition-contract.md",
+    "independentReviewRoles": ["composition", "visual", "flow"],
+    "independentPassRequired": true,
+    "beforeAfterSameFixture": true,
+    "beforeAfterSameViewport": true,
+    "visualOnlyRefactorPreservesBehavior": true
+  },
   "creationPolicy": {
-    "defaultLoop": ["audit", "classify", "capability-check", "authority-or-bootstrap", "expand-or-screen", "verify", "improve"],
+    "defaultLoop": ["audit", "intent", "showroom", "classify", "capability-check", "authority-or-bootstrap", "quality-contract", "composition-review", "expand-or-screen", "perceptual-flow-review", "verify", "improve"],
     "emptySystemDecision": "BOOTSTRAP_REQUIRED",
     "missingAuthorityDecision": "AUTHORITY_REQUIRED",
     "missingCapabilityDecision": "EXPANSION_REQUIRED"
