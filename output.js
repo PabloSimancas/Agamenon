@@ -116,8 +116,7 @@ function readPolicy(rootDir) {
   const policy = {
     ...DEFAULT_POLICY,
     ...parsed,
-    styleProfiles: { ...DEFAULT_STYLE_PROFILES, ...(parsed.styleProfiles || {}) },
-    schema: SCHEMA
+    styleProfiles: { ...DEFAULT_STYLE_PROFILES, ...(parsed.styleProfiles || {}) }
   };
   const validation = validatePolicy(policy);
   if (!validation.ok) throw new Error(`Política de output inválida: ${validation.errors.join('; ')}`);

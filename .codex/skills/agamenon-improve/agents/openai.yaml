@@ -1,4 +1,4 @@
 interface:
   display_name: "Agamenon Improve"
   short_description: "Convierte fallos en mejoras verificables"
-  default_prompt: "Usa $agamenon-improve para registrar una fricción reproducible y priorizar su mejora con evidencia."
+  default_prompt: "Usa $agamenon-improve: ejecuta el preflight con la misma CLI, registra la fricción reproducible y, si el arnés falla, deja el caso en BLOCKED sin avanzar trabajo."

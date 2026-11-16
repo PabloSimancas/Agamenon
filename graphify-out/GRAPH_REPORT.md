@@ -1,23 +1,23 @@
-# Graph Report - Agamenon  (2026-08-28)
+# Graph Report - Agamenon  (2026-09-05)
 
 ## Corpus Check
-- 175 files · ~112,302 words
+- 202 files · ~153,045 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1679 nodes · 2190 edges · 178 communities (160 shown, 18 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 110 edges (avg confidence: 0.5)
+- 1915 nodes · 2507 edges · 201 communities (188 shown, 13 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 123 edges (avg confidence: 0.5)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d12fef70`
+- Built from commit: `d95757b6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - agamenon-cli.js
 - output.js
-- README.md
+- properties
 - agamenon-cli.eval.js
 - Método Agamenon v4.6
 - 4. Inventario Vivo de Micro-Features FDD (Nivel 3 - ÍNDICE VIVO)
@@ -61,7 +61,7 @@
 - lifecycle
 - Agamenon project profile
 - test-runner.js
-- authority
+- requires
 - Invariantes de flujo
 - Invariantes de flujo
 - Filosofía de contexto de Agamenon
@@ -82,17 +82,17 @@
 - Agamenon UI
 - Agamenon UI
 - repository
-- release.js
+- Contrato agnóstico de composición semántica
 - enforcement-policy.json
 - Agamenon UI
-- improve.js
+- UI Showroom Curator
 - package-check.js
 - profiles
 - design
 - requiredFields
-- properties
-- Agente: UI Evidence Evaluator
-- Agente: UI Evidence Evaluator
+- Contrato agnóstico de composición semántica
+- .claude/skills/agamenon-ui/SKILL.md
+- .codex/skills/agamenon-ui/SKILL.md
 - Agente: UI Flow Verifier
 - Agente: UI System Architect
 - Fuentes externas para el contrato UI
@@ -116,7 +116,7 @@
 - Agente: UI Layout & Flow Architect
 - UI Init
 - Agamenon Spec
-- enforcement.md
+- Agamenon Setup
 - Agente: UI Research Librarian
 - UI Audit
 - UI Components
@@ -126,7 +126,7 @@
 - UI Improve
 - UI Layout
 - UI Primitives
-- .claude/skills/agamenon-ui/SKILL.md
+- Contrato agnóstico de composición semántica
 - UI Verify
 - Agente: UI Research Librarian
 - UI Audit
@@ -137,7 +137,7 @@
 - UI Improve
 - UI Layout
 - UI Primitives
-- .codex/skills/agamenon-ui/SKILL.md
+- required
 - UI Verify
 - Agente: UI Evidence Evaluator
 - Agente: UI Research Librarian
@@ -191,40 +191,62 @@
 - UI Create
 - UI Expand
 - ui.test.js
-- required
+- UI Showroom
+- enforcement.md
+- improve.js
+- UI Showroom Curator
+- UI Showroom Curator
+- UI Showroom
+- UI Showroom
+- Contrato agnóstico de calidad visual y comprensión
+- .claude/skills/agamenon-ui/scripts/validate-visual-review.mjs
+- Contrato agnóstico de calidad visual y comprensión
+- .codex/skills/agamenon-ui/scripts/validate-visual-review.mjs
+- Estado actual
+- Roadmap de implementación
+- Contrato agnóstico de calidad visual y comprensión
+- skill/agamenon-ui/scripts/validate-visual-review.mjs
+- Agente: UI Composition Reviewer
+- Agente: UI Perceptual Reviewer
+- Agente: UI Composition Reviewer
+- Agente: UI Perceptual Reviewer
+- Agente: UI Composition Reviewer
+- Agente: UI Perceptual Reviewer
+- UI Authority Hierarchy
+- UI Authority Hierarchy
+- UI Authority Hierarchy
 
 ## God Nodes (most connected - your core abstractions)
 1. `files` - 28 edges
-2. `commandPlan()` - 25 edges
-3. `parseItems()` - 19 edges
-4. `commandNext()` - 19 edges
-5. `hasFlag()` - 18 edges
-6. `atomicWrite()` - 15 edges
-7. `option()` - 15 edges
-8. `validateManifest()` - 15 edges
-9. `Agamenon UI` - 15 edges
-10. `Agamenon UI` - 15 edges
+2. `commandPlan()` - 27 edges
+3. `nonEmptyString()` - 21 edges
+4. `commandNext()` - 20 edges
+5. `isObject()` - 20 edges
+6. `validateManifest()` - 20 edges
+7. `parseItems()` - 19 edges
+8. `hasFlag()` - 18 edges
+9. `Agamenon UI` - 18 edges
+10. `Agamenon UI` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `requires` --extends--> `owner`  [EXTRACTED]
-  .agamenon/enforcement-policy.json → .agamenon/enforcement-policy.json  _Bridges community 46 → community 40_
+- None detected - all connections are within the same source files.
 
 ## Import Cycles
 - None detected.
 
-## Communities (178 total, 18 thin omitted)
+## Communities (201 total, 13 thin omitted)
 
 ### Community 0 - "agamenon-cli.js"
 Cohesion: 0.05
-Nodes (108): acquireLock(), AGENT_FILES, archiveDir, args, atomicWrite(), buildApplyPacket(), bullets(), canonicalizeCase() (+100 more)
+Nodes (114): acquireLock(), AGENT_FILES, archiveDir, args, atomicWrite(), buildApplyPacket(), bullets(), canonicalizeCase() (+106 more)
 
 ### Community 1 - "output.js"
 Cohesion: 0.07
 Nodes (44): assert, cli, fs, guard, os, output, path, { spawnSync } (+36 more)
 
-### Community 2 - "README.md"
-Cohesion: 0.25
-Nodes (4): Agamenon Setup, Contexto y migración, Flujo mínimo, Límites
+### Community 2 - "properties"
+Cohesion: 0.20
+Nodes (10): items, type, minLength, type, type, allowedCommands, profiles, triggers (+2 more)
 
 ### Community 3 - "agamenon-cli.eval.js"
 Cohesion: 0.16
@@ -295,8 +317,8 @@ Cohesion: 0.40
 Nodes (4): Comandos, Defaults ligeros, Operación ligera y presupuesto de contexto, Qué medir
 
 ### Community 20 - "Diseño de enforcement de Agamenon"
-Cohesion: 0.08
-Nodes (25): 1. Política de enforcement, 2. Guardas del CLI, 3. Hooks de runtime, 4. Output enforcement, 5. Test enforcement, Arquitectura objetivo, Criterios de aceptación, Decisión (+17 more)
+Cohesion: 0.18
+Nodes (11): 1. Política de enforcement, 2. Guardas del CLI, 3. Hooks de runtime, 4. Output enforcement, 5. Test enforcement, Arquitectura objetivo, Criterios de aceptación, Decisión (+3 more)
 
 ### Community 21 - "enforcement.js"
 Cohesion: 0.14
@@ -311,12 +333,12 @@ Cohesion: 0.29
 Nodes (6): Agamenon project profile, Agamenon v4.6 — required router, Context policy, Gates y contexto canónico, Reglas y herramientas obligatorias, Stack
 
 ### Community 24 - "Base de evidencia y diseño de Agamenón v4"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (13): Base de evidencia y diseño de Agamenón v4, Conclusión, Contrato operativo de v4.4, Decisión mínima, Estado de las afirmaciones, Evidencia científica y empírica primaria, Evidencia sobre SDD y flujos observados, Extensión v4.1: loops y concurrencia (+5 more)
 
 ### Community 26 - "guard.js"
-Cohesion: 0.12
-Nodes (39): baselineFiles(), check(), crypto, enforcement, findActiveSpecs(), findSpec(), fs, isLocalWorkflowCommand() (+31 more)
+Cohesion: 0.09
+Nodes (47): baselineFiles(), check(), crypto, enforcement, findActiveSpecs(), findSpec(), fs, isLocalWorkflowCommand() (+39 more)
 
 ### Community 27 - "context.js"
 Cohesion: 0.14
@@ -331,8 +353,8 @@ Cohesion: 0.33
 Nodes (5): For /graphify explain, For /graphify path, graphify reference: query, path, explain, Step 0 — Constrained query expansion (REQUIRED before traversal), Step 1 — Traversal
 
 ### Community 30 - "properties"
-Cohesion: 0.14
-Nodes (15): properties, type, minimum, type, type, minLength, type, design (+7 more)
+Cohesion: 0.12
+Nodes (17): properties, type, minimum, type, type, minLength, type, design (+9 more)
 
 ### Community 31 - "graphify reference: add a URL and watch a folder"
 Cohesion: 0.50
@@ -347,8 +369,8 @@ Cohesion: 0.50
 Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphify reference: incremental update and cluster-only
 
 ### Community 37 - "Invariantes de flujo"
-Cohesion: 0.11
-Nodes (18): Contrato agnóstico de layout y flujo, Diagnóstico por capa, Excepciones, F1 — El flujo tiene una tarea y una jerarquía de acciones identificables, F2 — El orden conserva significado, F3 — Cada cambio tiene estado y feedback, F4 — La repetición y la recuperación son parte del contrato, F5 — La navegación repetida es predecible (+10 more)
+Cohesion: 0.10
+Nodes (20): Contrato agnóstico de layout y flujo, Diagnóstico por capa, Excepciones, F1 — El flujo tiene una tarea y una jerarquía de acciones identificables, F2 — El orden conserva significado, F3 — Cada cambio tiene estado y feedback, F4 — La repetición y la recuperación son parte del contrato, F5 — La navegación repetida es predecible (+12 more)
 
 ### Community 38 - "UI Intent Brief"
 Cohesion: 0.40
@@ -359,16 +381,16 @@ Cohesion: 0.15
 Nodes (13): maxBufferBytes, timeoutMs, tests, allowedCommands, invalidatePassOn, limits, triggers, changed-files (+5 more)
 
 ### Community 40 - "allowed"
-Cohesion: 0.11
-Nodes (19): requiredFor, FULL, route, spec, allowed, noneAllowsWrites, requiredBeforeWrite, requiredFor (+11 more)
+Cohesion: 0.14
+Nodes (15): requiredFor, FULL, route, spec, allowed, noneAllowsWrites, requiredBeforeWrite, requiredFor (+7 more)
 
 ### Community 41 - "failClosed"
 Cohesion: 0.17
 Nodes (13): failClosed, test, cannotBypass, receiptMustBeFresh, requiredAfter, code, config, external-effects (+5 more)
 
 ### Community 42 - "path"
-Cohesion: 0.29
-Nodes (8): required, suites, required, type, minimumBusinessOutcomes, minimumCases, path, requiredFor
+Cohesion: 0.40
+Nodes (6): required, required, minimumBusinessOutcomes, minimumCases, path, requiredFor
 
 ### Community 43 - "lifecycle"
 Cohesion: 0.15
@@ -382,25 +404,25 @@ Nodes (7): Agamenon project profile, Agamenon v4.6 — required router, Context 
 Cohesion: 0.09
 Nodes (48): collectFiles(), commandText(), crypto, DEFAULT_LIMITS, defaultSuiteRegistry(), DESIGN_PATH, designPath(), diagnose() (+40 more)
 
-### Community 46 - "authority"
+### Community 46 - "requires"
 Cohesion: 0.20
-Nodes (10): authority, ciRequired, overrides, source, verifier, evidence, allowed, requires (+2 more)
+Nodes (10): overrides, evidence, allowed, requires, requires, active-spec, claim, owner (+2 more)
 
 ### Community 47 - "Invariantes de flujo"
-Cohesion: 0.11
-Nodes (18): Contrato agnóstico de layout y flujo, Diagnóstico por capa, Excepciones, F1 — El flujo tiene una tarea y una jerarquía de acciones identificables, F2 — El orden conserva significado, F3 — Cada cambio tiene estado y feedback, F4 — La repetición y la recuperación son parte del contrato, F5 — La navegación repetida es predecible (+10 more)
+Cohesion: 0.10
+Nodes (20): Contrato agnóstico de layout y flujo, Diagnóstico por capa, Excepciones, F1 — El flujo tiene una tarea y una jerarquía de acciones identificables, F2 — El orden conserva significado, F3 — Cada cambio tiene estado y feedback, F4 — La repetición y la recuperación son parte del contrato, F5 — La navegación repetida es predecible (+12 more)
 
 ### Community 48 - "Invariantes de flujo"
-Cohesion: 0.11
-Nodes (18): Contrato agnóstico de layout y flujo, Diagnóstico por capa, Excepciones, F1 — El flujo tiene una tarea y una jerarquía de acciones identificables, F2 — El orden conserva significado, F3 — Cada cambio tiene estado y feedback, F4 — La repetición y la recuperación son parte del contrato, F5 — La navegación repetida es predecible (+10 more)
+Cohesion: 0.10
+Nodes (20): Contrato agnóstico de layout y flujo, Diagnóstico por capa, Excepciones, F1 — El flujo tiene una tarea y una jerarquía de acciones identificables, F2 — El orden conserva significado, F3 — Cada cambio tiene estado y feedback, F4 — La repetición y la recuperación son parte del contrato, F5 — La navegación repetida es predecible (+12 more)
 
 ### Community 49 - "Filosofía de contexto de Agamenon"
 Cohesion: 0.25
 Nodes (8): Decisión, Evidencia y límites, Filosofía de contexto de Agamenon, Jerarquía, Longitud y carga, Protocolo de `init`, Qué debe permanecer en el kernel, Qué debe salir del kernel
 
 ### Community 50 - "Agamenon"
-Cohesion: 0.20
-Nodes (10): Agamenon, Contratos mínimos, Distribución, Filosofía de contexto, Flujo, Init con corrección de contexto, Límites, Regla de salida (+2 more)
+Cohesion: 0.15
+Nodes (11): Skills por módulo público, Agamenon, Contratos mínimos, Distribución, Filosofía de contexto, Flujo, Init con corrección de contexto, Límites (+3 more)
 
 ### Community 51 - "Distribución y despliegue de Agamenon"
 Cohesion: 0.29
@@ -411,20 +433,20 @@ Cohesion: 0.05
 Nodes (49): items, type, items, type, items, type, minLength, type (+41 more)
 
 ### Community 53 - "Feedback de instancias y Agamenon Hub — diseño futuro"
-Cohesion: 0.22
-Nodes (7): Contrato previsto, Criterios de activación, Feedback de instancias y Agamenon Hub — diseño futuro, Primera implementación futura: GitHub como Hub, Segunda implementación futura: API Hub, Agamenon Improve, Flujo
+Cohesion: 0.18
+Nodes (9): Contrato previsto, Criterios de activación, Feedback de instancias y Agamenon Hub — diseño futuro, Primera implementación futura: GitHub como Hub, Segunda implementación futura: API Hub, Agamenon Improve, Flujo, Preflight obligatorio y hard stop (+1 more)
 
 ### Community 54 - "test-suites.schema.json"
 Cohesion: 0.07
 Nodes (29): additionalProperties, minLength, type, $id, schema, suites, version, minLength (+21 more)
 
 ### Community 55 - "Agamenon Setup"
-Cohesion: 0.40
-Nodes (4): Agamenon Setup, Contexto y migración, Flujo mínimo, Límites
+Cohesion: 0.33
+Nodes (5): Agamenon Setup, Autoridad única de CLI, Contexto y migración, Flujo mínimo, Límites
 
 ### Community 56 - "Agamenon Setup"
-Cohesion: 0.40
-Nodes (4): Agamenon Setup, Contexto y migración, Flujo mínimo, Límites
+Cohesion: 0.33
+Nodes (5): Agamenon Setup, Autoridad única de CLI, Contexto y migración, Flujo mínimo, Límites
 
 ### Community 57 - "agamenon-hook.js"
 Cohesion: 0.21
@@ -447,40 +469,40 @@ Cohesion: 0.29
 Nodes (6): defaultSuite, objective, $schema, suites, title, version
 
 ### Community 62 - "ui.js"
-Cohesion: 0.10
-Nodes (47): asArray(), auditEnvelope(), auditFile(), AUTHORITY_KINDS, CAPABILITY_STATUSES, cellKey(), createEnvelope(), creationPlan() (+39 more)
+Cohesion: 0.07
+Nodes (71): asArray(), auditEnvelope(), auditFile(), AUTHORITY_KINDS, authorityRegistryActiveItems(), authorityRegistryErrors(), authorityRegistryForManifest(), authorityRegistryRouteErrors() (+63 more)
 
 ### Community 63 - "scripts"
 Cohesion: 0.29
 Nodes (7): scripts, doctor, eval, package:check, prepublishOnly, setup, test
 
 ### Community 64 - "Agamenon UI"
-Cohesion: 0.13
-Nodes (15): Agamenon UI, Autoridad y reproducibilidad, Bootstrap y modos de creación, Brief inicial de intención, CLI del arnés, Contrato mínimo de layout y flujo, El problema que esta skill evita, Familia de subskills (+7 more)
+Cohesion: 0.11
+Nodes (18): Agamenon UI, Autoridad y reproducibilidad, Bootstrap y modos de creación, Brief inicial de intención, Camino de construcción hacia arriba, CLI del arnés, Contrato mínimo de layout y flujo, Dónde se aprueba la UI (+10 more)
 
 ### Community 65 - "Agamenon UI"
-Cohesion: 0.13
-Nodes (15): Agamenon UI, Autoridad y reproducibilidad, Bootstrap y modos de creación, Brief inicial de intención, CLI del arnés, Contrato mínimo de layout y flujo, El problema que esta skill evita, Familia de subskills (+7 more)
+Cohesion: 0.11
+Nodes (18): Agamenon UI, Autoridad y reproducibilidad, Bootstrap y modos de creación, Brief inicial de intención, Camino de construcción hacia arriba, CLI del arnés, Contrato mínimo de layout y flujo, Dónde se aprueba la UI (+10 more)
 
 ### Community 66 - "repository"
 Cohesion: 0.67
 Nodes (3): repository, type, url
 
-### Community 67 - "release.js"
-Cohesion: 0.28
-Nodes (8): check(), designCheck(), fs, guard, output, packageCheck(), path, testRunner
+### Community 67 - "Contrato agnóstico de composición semántica"
+Cohesion: 0.22
+Nodes (9): Anatomía de filas y unidades compuestas, Bloqueos, Contrato agnóstico de composición semántica, Contrato mínimo por ruta, Economía de contenido, Modelo de composición, Política de fronteras, Pruebas de composición (+1 more)
 
 ### Community 68 - "enforcement-policy.json"
-Cohesion: 0.25
-Nodes (7): evidence, directory, receiptSchema, $schema, mode, rules, version
+Cohesion: 0.22
+Nodes (8): authority, ciRequired, source, verifier, $schema, mode, rules, version
 
 ### Community 69 - "Agamenon UI"
-Cohesion: 0.13
-Nodes (15): Agamenon UI, Autoridad y reproducibilidad, Bootstrap y modos de creación, Brief inicial de intención, CLI del arnés, Contrato mínimo de layout y flujo, El problema que esta skill evita, Familia de subskills (+7 more)
+Cohesion: 0.11
+Nodes (18): Agamenon UI, Autoridad y reproducibilidad, Bootstrap y modos de creación, Brief inicial de intención, Camino de construcción hacia arriba, CLI del arnés, Contrato mínimo de layout y flujo, Dónde se aprueba la UI (+10 more)
 
-### Community 70 - "improve.js"
-Cohesion: 0.29
-Nodes (6): fs, output, path, recordFeedback(), { spawnSync }, writeJson()
+### Community 70 - "UI Showroom Curator"
+Cohesion: 0.33
+Nodes (5): Handoff, Límites, Misión, Responsabilidades, UI Showroom Curator
 
 ### Community 71 - "package-check.js"
 Cohesion: 0.18
@@ -495,20 +517,20 @@ Cohesion: 0.29
 Nodes (7): minimumBusinessOutcomes, minimumCases, path, business, integration, unit, design
 
 ### Community 74 - "requiredFields"
-Cohesion: 0.29
-Nodes (7): requiredFields, artifacts, command, diffHash, finishedAt, startedAt, status
-
-### Community 75 - "properties"
 Cohesion: 0.20
-Nodes (10): items, type, minLength, type, type, allowedCommands, profiles, triggers (+2 more)
+Nodes (10): evidence, directory, receiptSchema, requiredFields, artifacts, command, diffHash, finishedAt (+2 more)
 
-### Community 76 - "Agente: UI Evidence Evaluator"
-Cohesion: 0.50
-Nodes (3): Agente: UI Evidence Evaluator, Debe comprobar, Misión
+### Community 75 - "Contrato agnóstico de composición semántica"
+Cohesion: 0.22
+Nodes (9): Anatomía de filas y unidades compuestas, Bloqueos, Contrato agnóstico de composición semántica, Contrato mínimo por ruta, Economía de contenido, Modelo de composición, Política de fronteras, Pruebas de composición (+1 more)
 
-### Community 77 - "Agente: UI Evidence Evaluator"
-Cohesion: 0.50
-Nodes (3): Agente: UI Evidence Evaluator, Debe comprobar, Misión
+### Community 76 - ".claude/skills/agamenon-ui/SKILL.md"
+Cohesion: 0.18
+Nodes (6): Agente: UI Evidence Evaluator, Debe comprobar, Misión, Procedimiento, Salida mínima, UI Research
+
+### Community 77 - ".codex/skills/agamenon-ui/SKILL.md"
+Cohesion: 0.18
+Nodes (6): Agente: UI Evidence Evaluator, Debe comprobar, Misión, Procedimiento, Salida mínima, UI Research
 
 ### Community 78 - "Agente: UI Flow Verifier"
 Cohesion: 0.33
@@ -523,8 +545,8 @@ Cohesion: 0.33
 Nodes (6): Fuentes externas para el contrato UI, Modelos y evidencia HCI, Normas de ciclo de vida y diseño, Referencias técnicas de CSS y viewport, Requisitos normativos y guías W3C, Traducción a gates
 
 ### Community 81 - "Registro de investigación: creación, reproducción y evolución de UI"
-Cohesion: 0.33
-Nodes (6): Cómo se usa este registro, Lo que no debe fijarse como ley universal, Lo que sí puede ser un mínimo universal, Modelo de decisión derivado, Registro de fuentes, Registro de investigación: creación, reproducción y evolución de UI
+Cohesion: 0.29
+Nodes (7): Cómo se usa este registro, Lo que no debe fijarse como ley universal, Lo que sí puede ser un mínimo universal, Modelo de decisión derivado, Mínimo transversal de composición, Registro de fuentes, Registro de investigación: creación, reproducción y evolución de UI
 
 ### Community 82 - "Agente: UI Flow Verifier"
 Cohesion: 0.33
@@ -539,8 +561,8 @@ Cohesion: 0.33
 Nodes (6): Fuentes externas para el contrato UI, Modelos y evidencia HCI, Normas de ciclo de vida y diseño, Referencias técnicas de CSS y viewport, Requisitos normativos y guías W3C, Traducción a gates
 
 ### Community 85 - "Registro de investigación: creación, reproducción y evolución de UI"
-Cohesion: 0.33
-Nodes (6): Cómo se usa este registro, Lo que no debe fijarse como ley universal, Lo que sí puede ser un mínimo universal, Modelo de decisión derivado, Registro de fuentes, Registro de investigación: creación, reproducción y evolución de UI
+Cohesion: 0.29
+Nodes (7): Cómo se usa este registro, Lo que no debe fijarse como ley universal, Lo que sí puede ser un mínimo universal, Modelo de decisión derivado, Mínimo transversal de composición, Registro de fuentes, Registro de investigación: creación, reproducción y evolución de UI
 
 ### Community 86 - "Agente: UI Flow Verifier"
 Cohesion: 0.33
@@ -555,8 +577,8 @@ Cohesion: 0.33
 Nodes (6): Fuentes externas para el contrato UI, Modelos y evidencia HCI, Normas de ciclo de vida y diseño, Referencias técnicas de CSS y viewport, Requisitos normativos y guías W3C, Traducción a gates
 
 ### Community 89 - "Registro de investigación: creación, reproducción y evolución de UI"
-Cohesion: 0.33
-Nodes (6): Cómo se usa este registro, Lo que no debe fijarse como ley universal, Lo que sí puede ser un mínimo universal, Modelo de decisión derivado, Registro de fuentes, Registro de investigación: creación, reproducción y evolución de UI
+Cohesion: 0.29
+Nodes (7): Cómo se usa este registro, Lo que no debe fijarse como ley universal, Lo que sí puede ser un mínimo universal, Modelo de decisión derivado, Mínimo transversal de composición, Registro de fuentes, Registro de investigación: creación, reproducción y evolución de UI
 
 ### Community 90 - "Agente: UI Decision Analyst"
 Cohesion: 0.40
@@ -602,9 +624,9 @@ Nodes (4): Debe caracterizar, Debe producir, Preguntas de detención, UI Init
 Cohesion: 0.50
 Nodes (3): Agamenon Spec, Flujo, Invariantes
 
-### Community 102 - "enforcement.md"
-Cohesion: 0.25
-Nodes (4): Agamenon, Contrato de salida, Orden de uso, Skills por módulo público
+### Community 102 - "Agamenon Setup"
+Cohesion: 0.40
+Nodes (5): Agamenon Setup, Autoridad única de CLI, Contexto y migración, Flujo mínimo, Límites
 
 ### Community 103 - "Agente: UI Research Librarian"
 Cohesion: 0.50
@@ -635,16 +657,16 @@ Cohesion: 0.50
 Nodes (3): Algoritmo, Regla de decisión, UI Improve
 
 ### Community 110 - "UI Layout"
-Cohesion: 0.50
-Nodes (3): Invariantes mínimos, Medidas recomendadas, UI Layout
+Cohesion: 0.40
+Nodes (4): Invariantes mínimos, Layout-family frente a composición de ruta, Medidas recomendadas, UI Layout
 
 ### Community 111 - "UI Primitives"
 Cohesion: 0.50
 Nodes (3): Contrato de cada primitiva, Regla de frontera, UI Primitives
 
-### Community 112 - ".claude/skills/agamenon-ui/SKILL.md"
-Cohesion: 0.33
-Nodes (3): Procedimiento, Salida mínima, UI Research
+### Community 112 - "Contrato agnóstico de composición semántica"
+Cohesion: 0.22
+Nodes (9): Anatomía de filas y unidades compuestas, Bloqueos, Contrato agnóstico de composición semántica, Contrato mínimo por ruta, Economía de contenido, Modelo de composición, Política de fronteras, Pruebas de composición (+1 more)
 
 ### Community 113 - "UI Verify"
 Cohesion: 0.50
@@ -679,16 +701,16 @@ Cohesion: 0.50
 Nodes (3): Algoritmo, Regla de decisión, UI Improve
 
 ### Community 121 - "UI Layout"
-Cohesion: 0.50
-Nodes (3): Invariantes mínimos, Medidas recomendadas, UI Layout
+Cohesion: 0.40
+Nodes (4): Invariantes mínimos, Layout-family frente a composición de ruta, Medidas recomendadas, UI Layout
 
 ### Community 122 - "UI Primitives"
 Cohesion: 0.50
 Nodes (3): Contrato de cada primitiva, Regla de frontera, UI Primitives
 
-### Community 123 - ".codex/skills/agamenon-ui/SKILL.md"
-Cohesion: 0.33
-Nodes (3): Procedimiento, Salida mínima, UI Research
+### Community 123 - "required"
+Cohesion: 0.25
+Nodes (8): suites, tests, required, type, allowedCommands, limits, profiles, triggers
 
 ### Community 124 - "UI Verify"
 Cohesion: 0.50
@@ -727,8 +749,8 @@ Cohesion: 0.50
 Nodes (3): Algoritmo, Regla de decisión, UI Improve
 
 ### Community 133 - "UI Layout"
-Cohesion: 0.50
-Nodes (3): Invariantes mínimos, Medidas recomendadas, UI Layout
+Cohesion: 0.40
+Nodes (4): Invariantes mínimos, Layout-family frente a composición de ruta, Medidas recomendadas, UI Layout
 
 ### Community 134 - "UI Primitives"
 Cohesion: 0.50
@@ -741,6 +763,18 @@ Nodes (3): Procedimiento, Salida mínima, UI Research
 ### Community 136 - "UI Verify"
 Cohesion: 0.50
 Nodes (3): Capas de verificación, Celda de evidencia, UI Verify
+
+### Community 138 - "UI Patterns"
+Cohesion: 0.50
+Nodes (3): Cada pattern debe declarar, Relación con layout y capacidades inferiores, UI Patterns
+
+### Community 140 - "UI Patterns"
+Cohesion: 0.50
+Nodes (3): Cada pattern debe declarar, Relación con layout y capacidades inferiores, UI Patterns
+
+### Community 142 - "UI Patterns"
+Cohesion: 0.50
+Nodes (3): Cada pattern debe declarar, Relación con layout y capacidades inferiores, UI Patterns
 
 ### Community 143 - "Agamenon Test"
 Cohesion: 0.50
@@ -762,17 +796,25 @@ Nodes (3): Agamenon Spec, Flujo, Invariantes
 Cohesion: 0.50
 Nodes (3): Agamenon Test, Flujo, Suelo de confianza
 
+### Community 148 - "Agamenon Improve"
+Cohesion: 0.40
+Nodes (4): Agamenon Improve, Flujo, Preflight obligatorio y hard stop, Recuperación de un arnés bloqueado
+
+### Community 151 - "Agamenon Improve"
+Cohesion: 0.40
+Nodes (4): Agamenon Improve, Flujo, Preflight obligatorio y hard stop, Recuperación de un arnés bloqueado
+
 ### Community 156 - "Loop de creación y evolución de UI"
-Cohesion: 0.22
-Nodes (8): Autoridad y promoción, Bootstrap desde cero, Estado de una solicitud, Loop de creación y evolución de UI, Loop obligatorio antes de crear una pantalla, Modificación de una capacidad reusable, Modos de evolución, Verificación de la ruta
+Cohesion: 0.20
+Nodes (9): Autoridad y promoción, Bootstrap desde cero, Creación o refactorización, página por página, Estado de una solicitud, Loop de creación y evolución de UI, Loop obligatorio antes de crear una pantalla, Modificación de una capacidad reusable, Modos de evolución (+1 more)
 
 ### Community 157 - "Loop de creación y evolución de UI"
-Cohesion: 0.22
-Nodes (8): Autoridad y promoción, Bootstrap desde cero, Estado de una solicitud, Loop de creación y evolución de UI, Loop obligatorio antes de crear una pantalla, Modificación de una capacidad reusable, Modos de evolución, Verificación de la ruta
+Cohesion: 0.20
+Nodes (9): Autoridad y promoción, Bootstrap desde cero, Creación o refactorización, página por página, Estado de una solicitud, Loop de creación y evolución de UI, Loop obligatorio antes de crear una pantalla, Modificación de una capacidad reusable, Modos de evolución (+1 more)
 
 ### Community 158 - "Loop de creación y evolución de UI"
-Cohesion: 0.25
-Nodes (8): Autoridad y promoción, Bootstrap desde cero, Estado de una solicitud, Loop de creación y evolución de UI, Loop obligatorio antes de crear una pantalla, Modificación de una capacidad reusable, Modos de evolución, Verificación de la ruta
+Cohesion: 0.22
+Nodes (9): Autoridad y promoción, Bootstrap desde cero, Creación o refactorización, página por página, Estado de una solicitud, Loop de creación y evolución de UI, Loop obligatorio antes de crear una pantalla, Modificación de una capacidad reusable, Modos de evolución (+1 more)
 
 ### Community 159 - "Agente: UI Bootstrap Orchestrator"
 Cohesion: 0.33
@@ -787,8 +829,8 @@ Cohesion: 0.33
 Nodes (5): Agente: UI Bootstrap Orchestrator, Misión, Reglas de coordinación, Salida, Secuencia obligatoria
 
 ### Community 162 - "UI Authority"
-Cohesion: 0.50
-Nodes (3): Límites, Secuencia, UI Authority
+Cohesion: 0.40
+Nodes (4): Límites, Resolución de autoridad, Secuencia, UI Authority
 
 ### Community 163 - "UI Bootstrap"
 Cohesion: 0.50
@@ -803,8 +845,8 @@ Cohesion: 0.50
 Nodes (3): Decisión de palanca, Secuencia, UI Expand
 
 ### Community 166 - "UI Authority"
-Cohesion: 0.50
-Nodes (3): Límites, Secuencia, UI Authority
+Cohesion: 0.40
+Nodes (4): Límites, Resolución de autoridad, Secuencia, UI Authority
 
 ### Community 167 - "UI Bootstrap"
 Cohesion: 0.50
@@ -827,8 +869,8 @@ Cohesion: 0.40
 Nodes (4): Consumo posterior, Flujo, Límites, UI Intent Brief
 
 ### Community 172 - "UI Authority"
-Cohesion: 0.50
-Nodes (3): Límites, Secuencia, UI Authority
+Cohesion: 0.40
+Nodes (4): Límites, Resolución de autoridad, Secuencia, UI Authority
 
 ### Community 173 - "UI Bootstrap"
 Cohesion: 0.50
@@ -843,31 +885,123 @@ Cohesion: 0.50
 Nodes (3): Decisión de palanca, Secuencia, UI Expand
 
 ### Community 176 - "ui.test.js"
-Cohesion: 0.15
-Nodes (7): assert, fs, os, path, { spawnSync }, test, ui
+Cohesion: 0.12
+Nodes (9): approvedReview(), approvedReviewBoardHtml(), assert, fs, os, path, { spawnSync }, test (+1 more)
 
-### Community 177 - "required"
-Cohesion: 0.25
-Nodes (8): suites, tests, required, type, allowedCommands, limits, profiles, triggers
+### Community 177 - "UI Showroom"
+Cohesion: 0.40
+Nodes (4): Contrato, Salidas, Secuencia obligatoria, UI Showroom
+
+### Community 178 - "enforcement.md"
+Cohesion: 0.28
+Nodes (3): Agamenon, Contrato de salida, Orden de uso
+
+### Community 179 - "improve.js"
+Cohesion: 0.27
+Nodes (9): blockedEnvelope(), blockerEvidence(), fs, output, path, recordFeedback(), scan(), { spawnSync } (+1 more)
+
+### Community 180 - "UI Showroom Curator"
+Cohesion: 0.33
+Nodes (5): Handoff, Límites, Misión, Responsabilidades, UI Showroom Curator
+
+### Community 181 - "UI Showroom Curator"
+Cohesion: 0.33
+Nodes (5): Handoff, Límites, Misión, Responsabilidades, UI Showroom Curator
+
+### Community 182 - "UI Showroom"
+Cohesion: 0.40
+Nodes (4): Contrato, Salidas, Secuencia obligatoria, UI Showroom
+
+### Community 183 - "UI Showroom"
+Cohesion: 0.40
+Nodes (4): Contrato, Salidas, Secuencia obligatoria, UI Showroom
+
+### Community 184 - "Contrato agnóstico de calidad visual y comprensión"
+Cohesion: 0.29
+Nodes (7): Bloqueos duros, Contrato agnóstico de calidad visual y comprensión, Dos pasadas y aprobación, Evidencia mínima, Qué debe declarar cada ruta, Refactor exclusivamente visual, Rúbrica obligatoria
+
+### Community 185 - ".claude/skills/agamenon-ui/scripts/validate-visual-review.mjs"
+Cohesion: 0.33
+Nodes (5): dimensions, document, errors, nonEmpty(), validate()
+
+### Community 186 - "Contrato agnóstico de calidad visual y comprensión"
+Cohesion: 0.29
+Nodes (7): Bloqueos duros, Contrato agnóstico de calidad visual y comprensión, Dos pasadas y aprobación, Evidencia mínima, Qué debe declarar cada ruta, Refactor exclusivamente visual, Rúbrica obligatoria
+
+### Community 187 - ".codex/skills/agamenon-ui/scripts/validate-visual-review.mjs"
+Cohesion: 0.33
+Nodes (5): dimensions, document, errors, nonEmpty(), validate()
+
+### Community 188 - "Estado actual"
+Cohesion: 0.29
+Nodes (7): Estado actual, Onboarding y contexto, Release, output e improve, Routing, Specs y planificación, System design UI, Tests
+
+### Community 189 - "Roadmap de implementación"
+Cohesion: 0.29
+Nodes (7): P0 — Kernel de enforcement, P1 — Enforcement de tests (completo), P2 — Guardas de specs y escritura (completo dentro de las APIs disponibles), P3 — Cierre, release y output (completo), P4 — Onboarding confiable (completo en instalación local), P5 — Roles, feedback y distribución, Roadmap de implementación
+
+### Community 190 - "Contrato agnóstico de calidad visual y comprensión"
+Cohesion: 0.29
+Nodes (7): Bloqueos duros, Contrato agnóstico de calidad visual y comprensión, Dos pasadas y aprobación, Evidencia mínima, Qué debe declarar cada ruta, Refactor exclusivamente visual, Rúbrica obligatoria
+
+### Community 191 - "skill/agamenon-ui/scripts/validate-visual-review.mjs"
+Cohesion: 0.33
+Nodes (5): dimensions, document, errors, nonEmpty(), validate()
+
+### Community 192 - "Agente: UI Composition Reviewer"
+Cohesion: 0.33
+Nodes (5): Agente: UI Composition Reviewer, Debe comprobar, Misión, Reglas de decisión, Salida
+
+### Community 193 - "Agente: UI Perceptual Reviewer"
+Cohesion: 0.33
+Nodes (5): Agente: UI Perceptual Reviewer, Debe comprobar, Misión, Reglas de decisión, Salida
+
+### Community 194 - "Agente: UI Composition Reviewer"
+Cohesion: 0.33
+Nodes (5): Agente: UI Composition Reviewer, Debe comprobar, Misión, Reglas de decisión, Salida
+
+### Community 195 - "Agente: UI Perceptual Reviewer"
+Cohesion: 0.33
+Nodes (5): Agente: UI Perceptual Reviewer, Debe comprobar, Misión, Reglas de decisión, Salida
+
+### Community 196 - "Agente: UI Composition Reviewer"
+Cohesion: 0.33
+Nodes (5): Agente: UI Composition Reviewer, Debe comprobar, Misión, Reglas de decisión, Salida
+
+### Community 197 - "Agente: UI Perceptual Reviewer"
+Cohesion: 0.33
+Nodes (5): Agente: UI Perceptual Reviewer, Debe comprobar, Misión, Reglas de decisión, Salida
+
+### Community 198 - "UI Authority Hierarchy"
+Cohesion: 0.40
+Nodes (4): Criterio de promoción, Niveles, Regla de aprobación, UI Authority Hierarchy
+
+### Community 199 - "UI Authority Hierarchy"
+Cohesion: 0.40
+Nodes (4): Criterio de promoción, Niveles, Regla de aprobación, UI Authority Hierarchy
+
+### Community 200 - "UI Authority Hierarchy"
+Cohesion: 0.40
+Nodes (4): Criterio de promoción, Niveles, Regla de aprobación, UI Authority Hierarchy
 
 ## Knowledge Gaps
-- **891 isolated node(s):** `$schema`, `version`, `mode`, `source`, `verifier` (+886 more)
+- **1034 isolated node(s):** `$schema`, `version`, `mode`, `source`, `verifier` (+1029 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `path` connect `path` to `agamenon-cli.js`, `output.js`, `release.js`, `improve.js`, `package-check.js`, `setup.js`, `test-runner.js`, `enforcement.js`, `agamenon-hook.js`, `guard.js`, `context.js`, `ui.js`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
-- **Why does `properties` connect `properties` to `required`, `path`, `properties`, `limits`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+- **Why does `path` connect `path` to `agamenon-cli.js`, `output.js`, `package-check.js`, `setup.js`, `test-runner.js`, `improve.js`, `enforcement.js`, `agamenon-hook.js`, `guard.js`, `context.js`, `ui.js`?**
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+- **Why does `properties` connect `properties` to `required`, `properties`, `limits`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Why does `design` connect `properties` to `path`, `properties`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **What connects `$schema`, `version`, `mode` to the rest of the system?**
-  _891 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1034 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `agamenon-cli.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.05354462051709758 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.051874062968515745 - nodes in this community are weakly interconnected._
 - **Should `output.js` be split into smaller, more focused modules?**
   _Cohesion score 0.07215686274509804 - nodes in this community are weakly interconnected._
 - **Should `Método Agamenon v4.6` be split into smaller, more focused modules?**

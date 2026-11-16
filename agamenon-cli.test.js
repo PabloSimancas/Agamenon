@@ -621,6 +621,68 @@ test('improve feedback separa la instancia del núcleo', () => {
   assert.equal(feedback.scope, 'core');
 });
 
+test('improve registra un bloqueo pero no permite continuar con un arnés inválido', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--full', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  fs.appendFileSync(path.join(cwd, 'CLAUDE.md'), '\n<!-- AGAMENON:START -->\nderiva deliberada\n<!-- AGAMENON:END -->\n', 'utf8');
+  const payload = JSON.stringify({
+    source: 'audit-002',
+    scope: 'instance',
+    trigger: 'preflight-fallido',
+    symptom: 'El arnés tiene deriva.',
+    reproduction: 'Ejecutar doctor --json.',
+    expected: 'La auditoría no se abre.',
+    actual: 'El contexto está desalineado.',
+    evidence: ['CLAUDE.md']
+  });
+  const feedback = run(cwd, 'improve', 'feedback', '--json', payload, '--json-out');
+  assert.notEqual(feedback.status, 0);
+  const envelope = JSON.parse(feedback.stdout);
+  assert.equal(envelope.status, 'BLOCKED');
+  assert.match(envelope.next_action, /preflight|arnés/u);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(cwd, 'docs', 'agamenon', 'logs', 'feedback-latest.json'), 'utf8')).harness.status, 'BLOCKED');
+  const next = run(cwd, 'next', '--id', '001-001-001', '--owner', 'agent-a');
+  assert.notEqual(next.status, 0);
+  assert.match(next.stderr, /bloqueado por el arnés/u);
+  assert.doesNotMatch(fs.readFileSync(path.join(cwd, 'docs', 'agamenon', '01-roadmap-maestro.md'), 'utf8'), /\[~\].*001-001-001/u);
+});
+
+test('doctor detecta CLI mezclada y plan next no abre una unidad', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--full', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  assert.equal(run(cwd, 'plan', 'configure', '--mode', 'soft', '--boundary', 'spec', '--owner', 'agent-a').status, 0);
+  const installed = path.join(cwd, 'node_modules', 'agamenon');
+  fs.mkdirSync(installed, { recursive: true });
+  fs.writeFileSync(path.join(installed, 'package.json'), JSON.stringify({ name: 'agamenon', version: '4.5.0' }), 'utf8');
+  const doctor = run(cwd, 'doctor', '--json');
+  assert.notEqual(doctor.status, 0);
+  const report = JSON.parse(doctor.stdout);
+  assert.equal(report.cli.ok, false);
+  assert.equal(report.cli.source, 'mismatch');
+  assert.match(report.cli.detail, /npx --no-install agamenon/u);
+  const setupDoctor = run(cwd, 'setup', 'doctor', '--json');
+  assert.notEqual(setupDoctor.status, 0);
+  assert.equal(JSON.parse(setupDoctor.stdout).cli.ok, false);
+  const next = run(cwd, 'plan', 'next');
+  assert.notEqual(next.status, 0);
+  assert.match(next.stderr, /CLI canónica|arnés/u);
+  assert.doesNotMatch(fs.readFileSync(path.join(cwd, 'docs', 'agamenon', '01-roadmap-maestro.md'), 'utf8'), /\[~\].*001-001-001/u);
+});
+
+test('doctor y next bloquean una spec activa huérfana', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init', '--full', '--no-graph', '--no-tools', '--no-graphify').status, 0);
+  fs.writeFileSync(path.join(cwd, 'docs', 'agamenon', '999-999-999-spec-huerfana.md'), '# Spec huérfana\n', 'utf8');
+  const doctor = run(cwd, 'doctor', '--json');
+  assert.notEqual(doctor.status, 0);
+  const report = JSON.parse(doctor.stdout);
+  assert.equal(report.checks.find((check) => check.check === 'Specs activas').ok, false);
+  assert.match(report.checks.find((check) => check.check === 'Specs activas').detail, /huérfana/u);
+  const next = run(cwd, 'next', '--id', '001-001-001', '--owner', 'agent-a');
+  assert.notEqual(next.status, 0);
+  assert.match(next.stderr, /Specs activas|arnés/u);
+});
+
 test('next reutiliza la micro-spec activa en vez de duplicarla', () => {
   const cwd = workspace();
   const init = run(cwd, 'init', '--full');
@@ -719,6 +781,17 @@ test('doctor detecta instalación sana', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).ok, true);
   assert.equal(JSON.parse(result.stdout).state, 'not-configured');
+});
+
+test('spec doctor devuelve un diagnóstico válido sin roadmap', () => {
+  const cwd = workspace();
+  assert.equal(run(cwd, 'init').status, 0);
+  const result = run(cwd, 'spec', 'doctor', '--json-out');
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = JSON.parse(result.stdout);
+  assert.equal(envelope.status, 'NOT_RUN');
+  assert.ok(envelope.evidence.length > 0);
+  assert.equal(envelope.metadata.harness.ok, true);
 });
 
 test('setup audit planifica la migración y legacy apply deja doctor verde', () => {

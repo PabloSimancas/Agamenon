@@ -60,6 +60,12 @@ Usar `output render` para la respuesta. Mantener código, trazas, logs y detalle
 
 ## Flujo
 
+Antes de cualquier operación planificada o cambio de UI, hacer un preflight con una única CLI canónica:
+`npx --no-install agamenon setup doctor --json`, `doctor --json`, `spec doctor --json-out` y
+`plan validate --json`. Si hay deriva en `AGENTS.md`, `CLAUDE.md` o `GEMINI.md`, un error de esquema/linaje,
+una spec activa huérfana o una CLI local distinta de la instalada, el estado es `BLOCKED`: se puede diagnosticar
+y reparar el arnés, pero no abrir, reclamar, aplicar ni continuar una unidad de trabajo.
+
 1. Identificar el proyecto y ejecutar `setup audit --json` y `setup context audit --json`. Si el arnés está incompleto, ejecutar `setup init --strict` y detenerse si falla.
 2. Ejecutar `setup context apply --json` cuando falten la política, el mapa o los perfiles. Leer sus `actions`; aplicar la compactación semántica sólo con evidencia, destino canónico y procedencia.
 3. Si la auditoría reporta documentos legacy, leer el plan de `setup migrate --legacy --json`; aplicar sólo después de confirmar que no hay conflictos. `setup migrate --agents --apply` es la reparación segura del perfil de agentes.

@@ -16,6 +16,8 @@ For Agamenon-planned work, completion is a local state transition: after PASS, a
 
 Master Roadmap is the global index, not the concrete plan. Use `plan apply --id <feature> --owner <agent> --json` to load the Investigación→Plan→Spec execution packet, and `plan validate` to detect lineage drift.
 
+Before planned work or a UI screen change, run the same canonical CLI: `npx --no-install agamenon setup doctor --json`, `doctor --json`, `spec doctor --json-out` and `plan validate --json`. Any agent-file drift, schema/lineage error, orphan active spec, runner inconsistency or CLI provenance mismatch is a hard stop: diagnose or repair only, then repeat the preflight. Do not open, claim, apply or advance a unit while it is blocked.
+
 Output contract: every operation must produce `agamenon.result.v1`; persisted handoffs use `agamenon.output.v2` and pass `output lint` before communication. Stop/SubagentStop capture `last_assistant_message` in Claude and Codex and block responses that fail the selected profile. Start with decision and recommendation, then a small benefits/risks table, then technical justification only when decision-relevant, then one next action. Executive output is the default, short, non-technical, and free of raw code, logs, traces, dense charts, and ceremonial prose. `@output compact|standard|deep` changes detail only; `@style executive|handoff|research|diagnostic` selects the JSON-driven presentation profile.
 
 For software work, respect architecture boundaries, preserve unrelated worktree changes, and use the narrowest test capable of falsifying the change.

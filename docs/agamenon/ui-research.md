@@ -7,9 +7,19 @@ skill:
 - [Contrato agnóstico de layout y flujo](../../skill/agamenon-ui/references/layout-flow-contract.md)
 - [Loop único de creación, bootstrap, autoridad y expansión](../../skill/agamenon-ui/references/creation-loop.md)
 - [Brief HTML de intención del cliente](../../skill/agamenon-ui/assets/templates/ui-intent.html)
+- [Showroom HTML de revisión y aprobación](../../skill/agamenon-ui/assets/templates/ui-review-board.html)
 - [Router de la skill UI](../../skill/agamenon-ui/SKILL.md)
 
 ## Decisión
+
+La autoridad visual se revisa en un showroom antes de migrar páginas. Las propuestas para familias faltantes se
+presentan como items versionados y la persona responsable debe aprobar o corregir cada item. La aprobación del tablero
+no autoriza una migración masiva: la unidad de cambio sigue siendo una ruta, con su propio contract, fixture, estados,
+viewports, invariantes y evidencia.
+
+La construcción y el refactor siguen un camino ascendente por ruta: `foundations → tokens → core systems/shell →
+primitives → components → patterns → layout/flow → negocio → verify`. Una capacidad faltante se cierra primero en su
+capa compartida; cuando no falta, se modifica sólo la composición local de la página.
 
 Agamenon no debe imponer un estilo visual concreto; debe imponer un método para que cada consumidor fabrique,
 reproduzca, mida y mejore su propio system design. Cada flujo comienza consumiendo un brief HTML de intención donde
@@ -19,7 +29,7 @@ La unidad de reproducibilidad sigue siendo:
 
 `route × viewport × state × fixture`
 
-Toda creación de pantalla exige brief aprobado y usa el loop `audit → classify → capability check → authority/bootstrap
+Toda creación de pantalla exige brief aprobado con entre 1 y 5 páginas visuales de muestra reales y usa el loop `audit → classify → capability check → authority/bootstrap
 → expand o screen adoption → verify → improve`. Si falta el brief, la salida es `INTENT_REQUIRED`; si no existe
 system design, `BOOTSTRAP_REQUIRED`; si falta autoridad, `AUTHORITY_REQUIRED`; si falta capacidad reusable,
 `EXPANSION_REQUIRED`. La pantalla sólo puede comenzar con `SCREEN_READY`.

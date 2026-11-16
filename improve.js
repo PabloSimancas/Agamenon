@@ -27,6 +27,7 @@ function recordFeedback(rootDir, input) {
     actual: String(input.actual || '').trim(),
     evidence: Array.isArray(input.evidence) ? input.evidence : input.evidence ? [input.evidence] : [],
     proposedChange: String(input.proposedChange || input.proposed_change || '').trim(),
+    harness: input.harness || null,
     createdAt: new Date().toISOString()
   };
   const errors = ['source', 'trigger', 'symptom', 'reproduction', 'expected', 'actual'].filter((field) => !feedback[field]).map((field) => `${field} es obligatorio`);
@@ -35,7 +36,37 @@ function recordFeedback(rootDir, input) {
   return { feedback, target, errors: [] };
 }
 
-function scan(rootDir) {
+function blockerEvidence(harness) {
+  return (harness?.checks || [])
+    .filter((check) => !check.ok)
+    .slice(0, 3)
+    .map((check) => ({ path: check.evidence || 'doctor --json', label: check.check }));
+}
+
+function blockedEnvelope(rootDir, harness, operation = 'improve') {
+  const reportPath = path.join(rootDir, 'docs', 'agamenon', 'logs', 'improve-latest.json');
+  const blockers = harness?.blockers || ['El arnés no está disponible.'];
+  const envelope = {
+    schema: output.SCHEMA,
+    status: 'BLOCKED',
+    decision: `La operación ${operation} quedó bloqueada por el estado global del arnés.`,
+    recommendation: 'Registrar el bloqueo como evidencia, reparar el arnés y repetir el preflight con la misma CLI canónica.',
+    benefits: ['Evita abrir trabajo sobre contexto inconsistente.', 'Conserva la causa exacta para una reparación reproducible.'],
+    risks: [{ description: blockers[0], mitigation: 'Resolver los checks fallidos antes de continuar.' }],
+    technical_required: false,
+    technical_basis: [],
+    next_action: harness?.nextAction || 'Ejecutar setup doctor, doctor y plan validate con la misma CLI.',
+    evidence: blockerEvidence(harness),
+    artifacts: [path.relative(rootDir, reportPath)],
+    metadata: { harness, blockers }
+  };
+  fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+  fs.writeFileSync(reportPath, `${JSON.stringify(envelope, null, 2)}\n`, 'utf8');
+  return { envelope, reportPath };
+}
+
+function scan(rootDir, harness = null) {
+  if (harness && !harness.ok) return blockedEnvelope(rootDir, harness, 'improve scan');
   const git = spawnSync('git', ['status', '--short'], { cwd: rootDir, encoding: 'utf8', shell: true, windowsHide: true });
   const statusLines = String(git.stdout || '').split(/\r?\n/u).filter(Boolean);
   const candidates = [];
@@ -66,11 +97,11 @@ function scan(rootDir) {
     next_action: candidates.length ? 'Abrir los candidatos y registrar feedback reproducible.' : 'Continuar la operación y capturar el próximo incidente reproducible.',
     evidence: candidates.length ? candidates.slice(0, 3).map((item) => ({ path: item.path, label: 'candidato' })) : statusLines.slice(0, 3).map((line) => ({ path: line, label: 'git status' })),
     artifacts: [path.relative(rootDir, reportPath)],
-    metadata: { changedFiles: statusLines.length, candidates }
+    metadata: { changedFiles: statusLines.length, candidates, ...(harness ? { harness } : {}) }
   };
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, `${JSON.stringify(envelope, null, 2)}\n`, 'utf8');
   return { envelope, reportPath };
 }
 
-module.exports = { FEEDBACK_SCHEMA, recordFeedback, scan };
+module.exports = { FEEDBACK_SCHEMA, blockedEnvelope, recordFeedback, scan };

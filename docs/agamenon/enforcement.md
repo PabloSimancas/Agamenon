@@ -99,7 +99,15 @@ La selección usa el mismo plan en CI y la invalidación por hash del estado act
 
 El JSON de política puede conducir el formato, tono, instrucciones y secciones requeridas de cada perfil. No modifica el system prompt interno principal de Codex: esa superficie no es una API pública. Sí controla la política determinista, los bloques administrados de agentes y la representación de salida que el CLI puede validar.
 
-`improve feedback` conserva casos reproducibles y distingue `instance` de `core`. La promoción de un caso a regla global debe requerir repetición, evidencia y una spec aprobada; nunca debe ocurrir automáticamente por una señal aislada.
+`improve feedback` conserva casos reproducibles y distingue `instance` de `core`. Si el preflight del arnés falla,
+el feedback se conserva con estado `BLOCKED` para no perder la causa, pero ninguna transición de planificación puede
+continuar. La promoción de un caso a regla global debe requerir repetición, evidencia y una spec aprobada; nunca debe
+ocurrir automáticamente por una señal aislada.
+
+El preflight también comprueba `agamenon.cli-provenance.v1`: la CLI activa y el paquete que resolvería
+`npx --no-install agamenon` deben ser la misma instalación. `doctor`, `plan validate` y `spec doctor` exponen esta
+evidencia. `next`, `claim`, `plan next`, `plan apply`, `plan checkpoint` y la autorización `ui create` fallan cerrado
+si el arnés no está verde; las operaciones de diagnóstico y las reparaciones explícitas permanecen disponibles.
 
 ## Arquitectura objetivo
 
